@@ -115,7 +115,7 @@ nav button.on{color:var(--acc);background:var(--grad-soft)}nav button.on b{filte
 .cin .ib.send{background:var(--grad);color:#fff;box-shadow:0 4px 12px rgba(2,132,199,.3)}
 .cin .ib.rec{background:linear-gradient(135deg,#f87171,#dc2626);color:#fff;animation:pulse 1s infinite}
 .cohd{display:flex;align-items:center;gap:10px;margin:4px 0 2px}.cohd b{flex:1;font-size:18px}.cohd .ib{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--tx);font-size:17px;cursor:pointer}
-.copr{align-self:stretch;margin-top:6px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:var(--shadow-s)}.coretry{margin-left:6px;border:1px solid var(--line);background:var(--card2);color:var(--tx);border-radius:12px;padding:3px 10px;font:600 13px inherit;cursor:pointer}.copr h3{margin:0 0 6px}.copr p{margin:4px 0}.copf{margin:10px 0;padding:10px 12px;border-radius:12px;background:var(--card2);white-space:pre-wrap;font-size:14px}
+.covc{margin:6px 0 4px}.copr{align-self:stretch;margin-top:6px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:var(--shadow-s)}.coretry{margin-left:6px;border:1px solid var(--line);background:var(--card2);color:var(--tx);border-radius:12px;padding:3px 10px;font:600 13px inherit;cursor:pointer}.copr h3{margin:0 0 6px}.copr p{margin:4px 0}.copf{margin:10px 0;padding:10px 12px;border-radius:12px;background:var(--card2);white-space:pre-wrap;font-size:14px}
 .chips2{display:flex;gap:6px;overflow-x:auto;padding:0 2px 8px;scrollbar-width:none}.chips2::-webkit-scrollbar{display:none}
 .chips2 button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:16px;padding:6px 12px;font:600 13px inherit;cursor:pointer;white-space:nowrap;box-shadow:var(--shadow-s)}
 .badge{position:absolute;top:2px;left:55%;min-width:17px;padding:0 4px;border-radius:9px;background:linear-gradient(135deg,#f87171,#dc2626);color:#fff;font:700 10px/17px inherit;font-style:normal}
@@ -335,12 +335,13 @@ function coachShow(r) {
   V.innerHTML = `<div class="cohd"><button class="ib" onclick="go('tutor')" title="${t("back")}">←</button><b>✨ ${TT("AI yordamchi", "AI-помощник", "AI assistant")}</b>
       <button class="ib" onclick="coachRestart()" title="↻">🔄</button></div>
     <p class="hint">${TT("Sizni yaxshilab tanib oladi — maqsad, tajriba, daraja (qisqa tekshiruv savollari), vaqt — keyin sizga mos kurs tuzadi.", "Сначала узнаёт вас — цель, опыт, уровень (короткие проверочные вопросы), время — затем составит курс.", "It gets to know you first — goal, background, level (short check questions), time — then builds your course.")}</p>
+    ${waiting || r.msgs.length > 1 ? "" : `<button class="btn covc" onclick="coachVoice()">🎙 ${TT("Ovozli suhbat — gaplashib tushuntiring", "Голосовой разговор — просто расскажите", "Voice chat — just talk")}</button>`}
     <div class="chat" id="coc">${r.msgs.map((m) => `<div class="msg ${m.me ? "me" : "bot"}">${esc(m.text)}</div>`).join("")}
       ${waiting ? `<div class="typing">✨ ${TT("O'ylayapman", "Думаю", "Thinking")}…</div>` : ""}
       ${stuck ? `<div class="msg me">${esc(K.sent)}</div><div class="msg bot">⚠️ ${TT("Javob kelmadi.", "Ответ не пришёл.", "No reply came.")} <button class="coretry" onclick="coachSend(K.sent)">↻ ${TT("Qayta yuborish", "Отправить снова", "Send again")}</button></div>` : ""}
       ${card}</div>
     <div class="cin"><div class="chips2">${waiting ? "" : (r.options || []).map((o, i) => `<button onclick="coachSend(K.r.options[${i}])">${esc(o)}</button>`).join("")}</div>
-      <div class="row2"><textarea id="comsg" rows="1" placeholder="${TT("Javobingizni yozing…", "Ваш ответ…", "Your answer…")}"></textarea><button class="ib send" id="cosend">➤</button></div></div>`;
+      <div class="row2"><button class="ib" ${waiting ? "disabled" : ""} onclick="coachVoice()" title="🎙">🎙</button><textarea id="comsg" rows="1" placeholder="${TT("Javobingizni yozing…", "Ваш ответ…", "Your answer…")}"></textarea><button class="ib send" id="cosend">➤</button></div></div>`;
   const ta = $("#comsg"); ta.value = keep;
   ta.oninput = () => { ta.style.height = "auto"; ta.style.height = Math.min(120, ta.scrollHeight) + "px"; };
   ta.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); coachSend(ta.value); } };
@@ -349,6 +350,17 @@ function coachShow(r) {
   window.scrollTo(0, document.body.scrollHeight);
   clearTimeout(K.t);
   if (waiting) K.t = setTimeout(coachPoll, 1500);
+}
+function coachVoice() {
+  K.on = false; clearTimeout(K.t);
+  liveCall({
+    lesson: false, course: 0, kick: "(The learner opened the voice consultation in the app. Greet them briefly and ask your first question now.)",
+    wrap: "(About one minute left: in 2–3 sentences tell the course you suggest, say goodbye, then call end_call.)",
+    start: (alt) => api("coach_live_start", { alt }),
+    end: (transcript, secs) => api("coach_live_end", { transcript, secs }),
+    after: () => coachOpen(),
+    fail: `<button class="btn" onclick="coachOpen()">✍️ ${TT("Yozib davom etish", "Продолжить текстом", "Continue by typing")}</button><button class="btn ghost" onclick="go('tutor')">${t("back")}</button>`,
+  });
 }
 async function coachPoll() { if (!K.on) return; try { coachShow(await api("coach_get")); } catch { K.t = setTimeout(coachPoll, 3000); } }
 async function coachSend(text) {
@@ -653,6 +665,7 @@ async function endLive(silent) {
   V.innerHTML = `<div class="ok"><b>⏳</b></div>`;
   try { await L.mode.end(transcript, Math.round((Date.now() - L.t0) / 1000)); } catch {}
   if (silent) return;
+  if (L.mode.after) return L.mode.after();
   done(L.mode.doneText || t("liveDone"));
 }
 function connectLive(info) {
@@ -787,7 +800,7 @@ async function liveCall(mode) {
             : s < L.min ? `NEW MATERIAL and PRACTICE — do NOT wrap up (at least ${Math.ceil((L.min - s) / 60)} more minutes)` : "you may wrap up once today's topic is practised (summary + homework); otherwise keep practising";
           wsSend({ realtimeInput: { text: `(Time: ${Math.floor(s / 60)} of ${Math.floor(L.max / 60)} min — phase: ${ph}.)` } });
         }
-        if (!L.warned && s > L.max - 90) { L.warned = true; wsSend({ realtimeInput: { text: mode.lesson ? "(Time: about one minute left. Wrap up now: short summary, say the homework and write it on the board, then goodbye.)" : "(About one minute left: thank the parent, say goodbye, then call end_call.)" } }); }
+        if (!L.warned && s > L.max - 90) { L.warned = true; wsSend({ realtimeInput: { text: mode.lesson ? "(Time: about one minute left. Wrap up now: short summary, say the homework and write it on the board, then goodbye.)" : (mode.wrap || "(About one minute left: thank the parent, say goodbye, then call end_call.)") } }); }
         if (s >= L.max - 5) endLive();
       }, 1000);
       return;
