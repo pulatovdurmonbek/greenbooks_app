@@ -114,6 +114,8 @@ nav button.on{color:var(--acc);background:var(--grad-soft)}nav button.on b{filte
 .cin .ib{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:var(--card2);color:var(--tx);font-size:18px;cursor:pointer}
 .cin .ib.send{background:var(--grad);color:#fff;box-shadow:0 4px 12px rgba(2,132,199,.3)}
 .cin .ib.rec{background:linear-gradient(135deg,#f87171,#dc2626);color:#fff;animation:pulse 1s infinite}
+.cohd{display:flex;align-items:center;gap:10px;margin:4px 0 2px}.cohd b{flex:1;font-size:18px}.cohd .ib{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--tx);font-size:17px;cursor:pointer}
+.copr{align-self:stretch;margin-top:6px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:var(--shadow-s)}.coretry{margin-left:6px;border:1px solid var(--line);background:var(--card2);color:var(--tx);border-radius:12px;padding:3px 10px;font:600 13px inherit;cursor:pointer}.copr h3{margin:0 0 6px}.copr p{margin:4px 0}.copf{margin:10px 0;padding:10px 12px;border-radius:12px;background:var(--card2);white-space:pre-wrap;font-size:14px}
 .chips2{display:flex;gap:6px;overflow-x:auto;padding:0 2px 8px;scrollbar-width:none}.chips2::-webkit-scrollbar{display:none}
 .chips2 button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:16px;padding:6px 12px;font:600 13px inherit;cursor:pointer;white-space:nowrap;box-shadow:var(--shadow-s)}
 .badge{position:absolute;top:2px;left:55%;min-width:17px;padding:0 4px;border-radius:9px;background:linear-gradient(135deg,#f87171,#dc2626);color:#fff;font:700 10px/17px inherit;font-style:normal}
@@ -301,13 +303,87 @@ function coursesHtml(cs) {
       ${LANGRE.test(c.subject) ? `<div class="acts"><button onclick="pressGo('upr:go:${c.id}')">🗣 ${TT("Talaffuz", "Произношение", "Pronunciation")}</button><button onclick="go('exam')">📝 ${TT("Imtihon", "Экзамены", "Exams")}</button></div>` : ""}
       <div class="acts"><button onclick="lessonsView(${c.id})">📋 ${TT("Darslar", "Уроки", "Lessons")}</button><button onclick="pressGo('ut:open:${c.id}')">⚙️</button><button onclick="delCourse(${c.id})">🗑</button></div></div>`).join("")}<p class="hint">🎧 ${t("liveHint")}</p></div>` : "";
 }
+// ✨ AI yordamchi — alohida oyna: o'quvchini savollar bilan tanib (maqsad, tajriba, 2–3 tekshiruv savoli, vaqt), unga mos kurs tuzadi
+const K = { on: false, t: 0, r: null, sent: null, sentAt: 0 };
+const COSTY = { kind: "😊 Hushmuomala", demanding: "📏 Talabchan", motivational: "🔥 Ruhlantiruvchi", strict: "⚡ Qattiqqul" };
+const COLVL = { simple: "🙂 Oddiy", pro: "🎓 Professional", genius: "🧠 Geniy" };
+const COSTU = { zero: "🌱 Noldan", mid: "🌿 O'rtacha", good: "🌳 Yaxshi" };
+async function coachOpen(fresh) {
+  K.on = true; clearTimeout(K.t); V.innerHTML = loading();
+  try { coachShow(await api("coach_start", { fresh: !!fresh })); }
+  catch (e) { K.on = false; if (e.message === "action") return pressGo("ut:ai"); toast(t("err")); tutor(); } // server hali yangilanmagan bo'lsa — chatdagi yordamchi
+}
+function coachShow(r) {
+  if (!K.on) return;
+  if (!r || r.error || !r.active) { K.on = false; return tutor(); }
+  const keep = $("#comsg")?.value || "";
+  K.r = r;
+  const waiting = r.pending;
+  let stuck = false;
+  if (!waiting && K.sent) {
+    const m = r.msgs[r.msgs.length - 2];
+    if (m && m.me && m.text === K.sent) K.sent = null; else if (Date.now() - K.sentAt > 4000) stuck = true;
+  }
+  const p = r.proposal;
+  const card = p ? `<div class="card copr"><h3>📋 ${esc(p.subject)}${p.track_name ? " · " + esc(p.track_name) : ""}</h3>
+      ${p.goal ? `<p>🎯 ${esc(p.goal)}</p>` : ""}
+      <p>📅 ${p.lessons} ${TT("dars", "уроков", "lessons")}${p.lesson_time ? " · ⏰ " + esc(p.lesson_time) : ""} · 🌍 ${esc(String(p.tz || "").split("/")[1] || "")}</p>
+      <p>👩‍🏫 ${COSTY[p.teacher_style] || ""} · ${COLVL[p.teacher_level] || ""} · ${COSTU[p.student_level] || ""}</p>
+      ${p.profile ? `<div class="copf"><b>🧭 ${TT("Sizni qanday tanidim", "Что я о вас узнал", "What I learned about you")}</b><br>${esc(p.profile)}</div>` : ""}
+      <button class="btn" onclick="coachOk(this)">✅ ${TT("Shu kursni yaratish", "Создать этот курс", "Create this course")}</button>
+      <p class="hint">${TT("O'zgartirmoqchi bo'lsangiz — pastda yozing (masalan: «darslar kechqurun 21:00 da bo'lsin»).", "Хотите изменить — напишите ниже.", "Want changes? Just type below.")}</p></div>` : "";
+  V.innerHTML = `<div class="cohd"><button class="ib" onclick="go('tutor')" title="${t("back")}">←</button><b>✨ ${TT("AI yordamchi", "AI-помощник", "AI assistant")}</b>
+      <button class="ib" onclick="coachRestart()" title="↻">🔄</button></div>
+    <p class="hint">${TT("Sizni yaxshilab tanib oladi — maqsad, tajriba, daraja (qisqa tekshiruv savollari), vaqt — keyin sizga mos kurs tuzadi.", "Сначала узнаёт вас — цель, опыт, уровень (короткие проверочные вопросы), время — затем составит курс.", "It gets to know you first — goal, background, level (short check questions), time — then builds your course.")}</p>
+    <div class="chat" id="coc">${r.msgs.map((m) => `<div class="msg ${m.me ? "me" : "bot"}">${esc(m.text)}</div>`).join("")}
+      ${waiting ? `<div class="typing">✨ ${TT("O'ylayapman", "Думаю", "Thinking")}…</div>` : ""}
+      ${stuck ? `<div class="msg me">${esc(K.sent)}</div><div class="msg bot">⚠️ ${TT("Javob kelmadi.", "Ответ не пришёл.", "No reply came.")} <button class="coretry" onclick="coachSend(K.sent)">↻ ${TT("Qayta yuborish", "Отправить снова", "Send again")}</button></div>` : ""}
+      ${card}</div>
+    <div class="cin"><div class="chips2">${waiting ? "" : (r.options || []).map((o, i) => `<button onclick="coachSend(K.r.options[${i}])">${esc(o)}</button>`).join("")}</div>
+      <div class="row2"><textarea id="comsg" rows="1" placeholder="${TT("Javobingizni yozing…", "Ваш ответ…", "Your answer…")}"></textarea><button class="ib send" id="cosend">➤</button></div></div>`;
+  const ta = $("#comsg"); ta.value = keep;
+  ta.oninput = () => { ta.style.height = "auto"; ta.style.height = Math.min(120, ta.scrollHeight) + "px"; };
+  ta.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); coachSend(ta.value); } };
+  $("#cosend").onclick = () => coachSend(ta.value);
+  const box = $("#coc"); box.style.paddingBottom = (($(".cin")?.offsetHeight || 60) + 90) + "px";
+  window.scrollTo(0, document.body.scrollHeight);
+  clearTimeout(K.t);
+  if (waiting) K.t = setTimeout(coachPoll, 1500);
+}
+async function coachPoll() { if (!K.on) return; try { coachShow(await api("coach_get")); } catch { K.t = setTimeout(coachPoll, 3000); } }
+async function coachSend(text) {
+  text = String(text || "").trim();
+  if (!text || !K.r || K.r.pending) return;
+  haptic();
+  K.sent = text; K.sentAt = Date.now();
+  K.r.msgs.push({ me: true, text }); K.r.pending = true; K.r.options = [];
+  const ta = $("#comsg"); if (ta) ta.value = "";
+  coachShow(K.r);
+  let r = null; try { r = await api("coach_say", { text }); } catch (e) { r = { error: e.message }; }
+  if (!r || r.error) {
+    toast(r && r.error === "limit" ? TT("Bugungi AI limiti tugadi", "Дневной лимит AI исчерпан", "Today's AI limit is used up") : r && r.error === "busy" ? TT("Oldingi ish tugashini kuting", "Дождитесь окончания предыдущей задачи", "Wait for the previous task to finish") : t("err"));
+    return coachPoll();
+  }
+  clearTimeout(K.t); K.t = setTimeout(coachPoll, 1500);
+}
+async function coachOk(b) {
+  b.disabled = true; haptic();
+  let r = null; try { r = await api("coach_ok"); } catch (e) { r = { error: e.message }; }
+  if (!r || r.error) { b.disabled = false; return toast(r && r.error === "busy" ? TT("Oldingi ish tugashini kuting", "Дождитесь окончания предыдущей задачи", "Wait for the previous task to finish") : t("err")); }
+  toast(TT("Kurs yaratildi — reja tuzilmoqda", "Курс создан — составляется план", "Course created — building the plan"));
+  go("tutor");
+}
+async function coachRestart() {
+  const ok = await new Promise((res) => tg?.showConfirm ? tg.showConfirm(TT("Suhbatni boshidan boshlaymizmi?", "Начать разговор заново?", "Start the conversation over?"), res) : res(confirm("↻?")));
+  if (ok) coachOpen(true);
+}
 function tutor() {
   const cs = ME.courses || [];
   V.innerHTML = `<h1>👨‍🏫 Ustoz AI</h1><p class="hint">${t("tutorIntro")}</p>
     <div id="tcl">${coursesHtml(cs)}</div>
     <button class="btn ghost" onclick="parentView()">👪 ${TT("Ota-ona: ustoz ota-onangizga qo'ng'iroq qiladi", "Родители: учитель звонит родителям", "Parents: the teacher calls your parent")}</button>
     <h2>${t("newCourse")}</h2>
-    <button class="btn" onclick="pressGo('ut:ai')">✨ ${TT("AI yordamchi — menga mos kurs tuzib bersin", "AI-помощник — курс под меня", "AI assistant — build a course for me")}</button>
+    <button class="btn" onclick="coachOpen()">✨ ${TT("AI yordamchi — menga mos kurs tuzib bersin", "AI-помощник — курс под меня", "AI assistant — build a course for me")}</button>
     <button class="btn ghost" onclick="pressGo('ut:new')">🎯 ${TT("Yo'nalish bo'yicha tanlash (TOPIK, EPS-TOPIK, KIIP, IELTS…)", "Выбор по направлению (TOPIK, EPS…)", "Pick by track (TOPIK, EPS-TOPIK, KIIP, IELTS…)")}</button>
     <label>${t("subject")}</label><input id="subj" list="subjs" placeholder="Ingliz tili"><datalist id="subjs">${["Ingliz tili","Rus tili","Koreys tili","Nemis tili","Yapon tili","Xitoy tili","Fransuz tili","Turk tili","Arab tili","Arxitektura","Matematika","Fizika","Kimyo","Biologiya","Tarix","Ona tili va adabiyot","Dasturlash"].map((x) => `<option value="${x}">`).join("")}</datalist>
     <label>${t("tlang")}</label>${SEG("lang", [["uz", "🇺🇿 O'zbekcha"], ["ru", "🇷🇺 Русский"], ["en", "🇬🇧 English"], ["ko", "🇰🇷 한국어"]], ["uz", "ru", "en", "ko"].includes(LANG) ? LANG : "uz")}
@@ -1260,12 +1336,13 @@ async function refreshMe(force) {
   try {
     const f = await api("me"); const ch = coursesSig(f) !== coursesSig(ME);
     ME = f; LANG = f.lang || LANG;
-    if ((ch || force) && tab() === "tutor" && !L.ws) { const h = $("#tcl"); if (h) h.innerHTML = coursesHtml(ME.courses || []); else tutor(); }
+    if ((ch || force) && tab() === "tutor" && !L.ws) { const h = $("#tcl"); if (h) h.innerHTML = coursesHtml(ME.courses || []); else if (!K.on) tutor(); }
   } catch {}
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") poll(); });
 function go(tab) {
   if (document.body.classList.contains("xroom") && tab !== "exam" && !X.leaving) { roomExit(tab); return; }
+  K.on = false; clearTimeout(K.t);
   stopRing();
   if (L.ws && !L.ended) endLive(true);
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.t === tab));
