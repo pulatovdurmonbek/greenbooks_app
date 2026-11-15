@@ -122,6 +122,31 @@ nav button.on{color:var(--acc);background:var(--grad-soft)}nav button.on b{filte
 .les .tx{flex:1}.les small{color:var(--hint);display:block;margin-top:2px}
 .les button{border:0;background:var(--card2);border-radius:10px;font-size:16px;cursor:pointer;padding:6px 8px}
 .toast{position:fixed;left:14px;right:14px;bottom:96px;background:#0f2533;color:#fff;padding:12px 14px;border-radius:14px;display:none;z-index:9;box-shadow:var(--shadow);border-left:4px solid #14b8a6}
+
+/* 🧑‍🏫 jonli ustoz: sinf sahnasi (ustoz + doska) */
+.stage{width:100%;display:flex;align-items:flex-end;gap:6px;margin-top:6px}
+.stage .tch{flex:0 0 40%;max-width:190px;height:auto;overflow:visible}
+.stage .board{margin-top:0;flex:1;min-height:150px;max-height:36vh;position:relative}
+.stage .board:empty::after,.stage .board .emp{content:"";opacity:.6;font-size:13px}
+.stage.mini{position:sticky;top:0;z-index:3;background:var(--bg);padding:6px 0 4px;margin:0 0 6px;border-bottom:1px solid var(--line)}
+.stage.mini .tch{flex-basis:30%;max-width:120px}.stage.mini .board{min-height:96px;max-height:22vh;font-size:14px;padding:8px 10px;border-width:5px}
+.board p.hl{background:rgba(250,204,21,.18);border-radius:6px;box-shadow:0 0 0 2px rgba(250,204,21,.25);transition:background .4s}
+.tch .mo,.tch .bw,.tch .ey2{display:none}
+.tch.m-neutral .mo-neutral,.tch.m-happy .mo-happy,.tch.m-proud .mo-happy,.tch.m-thinking .mo-thinking,.tch.m-serious .mo-serious,.tch.m-angry .mo-angry,.tch.m-surprised .mo-surprised{display:inline}
+.tch.m-neutral .bw-neutral,.tch.m-happy .bw-happy,.tch.m-proud .bw-happy,.tch.m-thinking .bw-thinking,.tch.m-serious .bw-serious,.tch.m-angry .bw-angry,.tch.m-surprised .bw-surprised{display:inline}
+.tch.m-proud .ey1{display:none}.tch.m-proud .ey2{display:inline}
+.tch .blush{opacity:0;transition:opacity .4s}.tch.m-happy .blush,.tch.m-proud .blush{opacity:.35}
+.tch .rage{opacity:0;transition:opacity .4s}.tch.m-angry .rage{opacity:.16}
+.tch.talk .mo{display:none}.tch .mo-talk{display:none}.tch.talk .mo-talk{display:inline;transform-box:fill-box;transform-origin:center;animation:talk .22s infinite alternate}
+.stage.mini.min .board{display:none}.stage.mini.min .tch{max-width:56px}
+@keyframes talk{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+.tch .ey1 ellipse,.tch .ey1 circle{transform-box:fill-box;transform-origin:center;animation:blink 4.6s infinite}
+@keyframes blink{0%,95%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.tch .head{transform-box:view-box;transform-origin:80px 130px;transition:transform .5s}
+.tch.listen .head{transform:rotate(-4deg)}.tch.m-thinking .head{transform:rotate(5deg)}
+.tch .arm{transform-box:view-box;transform-origin:116px 150px;transform:rotate(38deg);transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
+.tch.point .arm{transform:rotate(-6deg)}.tch.talk.point .arm{animation:tap .5s 3 alternate}
+@keyframes tap{from{transform:rotate(-6deg)}to{transform:rotate(-14deg)}}
 </style>
 </head>
 <body>
@@ -242,9 +267,12 @@ function tutor() {
       <div class="acts"><button onclick="lessonsView(${c.id})">📋 ${TT("Darslar", "Уроки", "Lessons")}</button><button onclick="pressGo('ut:open:${c.id}')">⚙️</button><button onclick="delCourse(${c.id})">🗑</button></div></div>`).join("")}<p class="hint">🎧 ${t("liveHint")}</p></div>` : ""}
     <button class="btn ghost" onclick="parentView()">👪 ${TT("Ota-ona: ustoz ota-onangizga qo'ng'iroq qiladi", "Родители: учитель звонит родителям", "Parents: the teacher calls your parent")}</button>
     <h2>${t("newCourse")}</h2>
-    <label>${t("subject")}</label><input id="subj" list="subjs" placeholder="Ingliz tili"><datalist id="subjs">${["Ingliz tili","Rus tili","Koreys tili","Nemis tili","Matematika","Fizika","Kimyo","Biologiya","Tarix","Ona tili va adabiyot","Dasturlash"].map((x) => `<option value="${x}">`).join("")}</datalist>
+    <button class="btn" onclick="pressGo('ut:ai')">✨ ${TT("AI yordamchi — menga mos kurs tuzib bersin", "AI-помощник — курс под меня", "AI assistant — build a course for me")}</button>
+    <button class="btn ghost" onclick="pressGo('ut:new')">🎯 ${TT("Yo'nalish bo'yicha tanlash (TOPIK, EPS-TOPIK, KIIP, IELTS…)", "Выбор по направлению (TOPIK, EPS…)", "Pick by track (TOPIK, EPS-TOPIK, KIIP, IELTS…)")}</button>
+    <label>${t("subject")}</label><input id="subj" list="subjs" placeholder="Ingliz tili"><datalist id="subjs">${["Ingliz tili","Rus tili","Koreys tili","Nemis tili","Yapon tili","Xitoy tili","Fransuz tili","Turk tili","Arab tili","Arxitektura","Matematika","Fizika","Kimyo","Biologiya","Tarix","Ona tili va adabiyot","Dasturlash"].map((x) => `<option value="${x}">`).join("")}</datalist>
     <label>${t("tlang")}</label>${SEG("lang", [["uz", "🇺🇿 O'zbekcha"], ["ru", "🇷🇺 Русский"], ["en", "🇬🇧 English"], ["ko", "🇰🇷 한국어"]], ["uz", "ru", "en", "ko"].includes(LANG) ? LANG : "uz")}
     <label>${t("tlevel")}</label>${SEG("teacher_level", [["simple", "🙂 Oddiy"], ["pro", "🎓 Professional"], ["genius", "🧠 Geniy"]], "pro")}
+    <label>${TT("Ustoz", "Учитель", "Teacher")}</label>${SEG("gender", [["f", "👩‍🏫 " + TT("Ayol", "Учительница", "Female")], ["m", "👨‍🏫 " + TT("Erkak", "Учитель", "Male")]], "f")}
     <label>${t("tstyle")}</label>${SEG("teacher_style", [["kind", "😊 Hushmuomala"], ["demanding", "📏 Talabchan"], ["motivational", "🔥 Ruhlantiruvchi"], ["strict", "⚡ Qattiqqul"]], "kind")}
     <label>${t("slevel")}</label>${SEG("student_level", [["zero", "🌱 Noldan"], ["mid", "🌿 O'rtacha"], ["good", "🌳 Yaxshi"]], "zero")}
     <label>${t("length")}</label>${SEG("lessons", [["7", "1 hafta"], ["26", "1 oy"], ["60", "3 oy"]], "26")}
@@ -261,7 +289,7 @@ function tutor() {
     $("#cb").disabled = true;
     try {
       await api("tutor_new", { subject: $("#subj").value || "Ingliz tili", teacher_level: v("teacher_level"), teacher_style: v("teacher_style"),
-        student_level: v("student_level"), lessons: v("lessons"), tz: v("tz"), lang: v("lang"), lesson_time: $("#tm").value || null, goal: $("#goal").value });
+        student_level: v("student_level"), gender: v("gender"), lessons: v("lessons"), tz: v("tz"), lang: v("lang"), lesson_time: $("#tm").value || null, goal: $("#goal").value });
       go("chat");
     } catch { $("#cb").disabled = false; toast(t("err")); }
   };
@@ -269,6 +297,75 @@ function tutor() {
 async function startLesson(id) {
   haptic();
   try { await api("tutor_start", { course_id: id }); go("chat"); } catch { toast(t("err")); }
+}
+
+// ------------------------------------------------------------------ 🧑‍🏫 ustoz qiyofasi: erkak/ayol, yuz ifodasi, gapirish, ko'rsatgich tayoqcha
+function teacherSvg(g, level) {
+  const f = g === "f", skin = "#f2c9a0", hair = f ? "#3b2314" : "#2b2118", suit = f ? "#0f766e" : "#1e3a8a";
+  return `<svg class="tch m-neutral" viewBox="0 0 230 230" xmlns="http://www.w3.org/2000/svg" aria-label="teacher">
+  ${f ? `<path d="M40 86 Q36 150 50 176 L110 176 Q124 150 120 86 Q118 40 80 38 Q42 40 40 86Z" fill="${hair}"/>` : ""}
+  <path d="M30 230 Q30 160 56 150 L104 150 Q130 160 130 230Z" fill="${suit}"/>
+  <path d="M68 150 L80 176 L92 150Z" fill="#fff"/>${f ? `<circle cx="80" cy="168" r="3" fill="#fde68a"/>` : `<path d="M77 156 L83 156 L86 190 L80 198 L74 190Z" fill="#b91c1c"/>`}
+  <path d="M40 160 Q26 190 34 226 L48 226 Q44 196 54 170Z" fill="${suit}"/>
+  <g class="head">
+    <rect x="71" y="118" width="18" height="24" rx="6" fill="${skin}"/>
+    <ellipse cx="46" cy="92" rx="6" ry="9" fill="${skin}"/><ellipse cx="114" cy="92" rx="6" ry="9" fill="${skin}"/>
+    <ellipse cx="80" cy="90" rx="34" ry="40" fill="${skin}"/>
+    <ellipse class="rage" cx="80" cy="96" rx="32" ry="34" fill="#dc2626"/>
+    ${f ? `<path d="M46 84 Q48 50 80 48 Q112 50 114 84 Q100 62 80 64 Q62 62 46 84Z" fill="${hair}"/><circle cx="80" cy="44" r="13" fill="${hair}"/>`
+      : `<path d="M45 84 Q44 46 80 44 Q116 46 115 84 Q110 62 92 60 Q80 66 66 60 Q50 62 45 84Z" fill="${hair}"/>`}
+    <g class="ey1"><ellipse cx="67" cy="92" rx="4.2" ry="5.2" fill="#1f2937"/><ellipse cx="93" cy="92" rx="4.2" ry="5.2" fill="#1f2937"/><circle cx="68.4" cy="90.4" r="1.3" fill="#fff"/><circle cx="94.4" cy="90.4" r="1.3" fill="#fff"/></g>
+    <g class="ey2" fill="none" stroke="#1f2937" stroke-width="2.4" stroke-linecap="round"><path d="M62 93 Q67 87 72 93"/><path d="M88 93 Q93 87 98 93"/></g>
+    ${level === "genius" ? `<g fill="none" stroke="#111827" stroke-width="2"><circle cx="67" cy="92" r="9"/><circle cx="93" cy="92" r="9"/><path d="M76 92 L84 92"/></g>` : ""}
+    <g fill="none" stroke="${hair}" stroke-width="3" stroke-linecap="round">
+      <g class="bw bw-neutral"><path d="M59 80 Q67 77 74 80"/><path d="M86 80 Q93 77 101 80"/></g>
+      <g class="bw bw-happy"><path d="M59 78 Q67 72 74 77"/><path d="M86 77 Q93 72 101 78"/></g>
+      <g class="bw bw-thinking"><path d="M59 76 Q67 70 74 75"/><path d="M86 81 L101 80"/></g>
+      <g class="bw bw-serious"><path d="M59 81 L74 82"/><path d="M86 82 L101 81"/></g>
+      <g class="bw bw-angry"><path d="M59 76 L74 83"/><path d="M101 76 L86 83"/></g>
+      <g class="bw bw-surprised"><path d="M59 75 Q67 67 74 74"/><path d="M86 74 Q93 67 101 75"/></g>
+    </g>
+    <ellipse class="blush" cx="60" cy="104" rx="6" ry="3.5" fill="#f87171"/><ellipse class="blush" cx="100" cy="104" rx="6" ry="3.5" fill="#f87171"/>
+    <path d="M78 98 Q80 104 82 98" fill="none" stroke="#c08a5c" stroke-width="1.6" stroke-linecap="round"/>
+    <g stroke-linecap="round">
+      <path class="mo mo-neutral" d="M71 112 Q80 117 89 112" fill="none" stroke="#7f1d1d" stroke-width="2.6"/>
+      <path class="mo mo-happy" d="M68 109 Q80 125 92 109 Q80 114 68 109Z" fill="#7f1d1d"/>
+      <path class="mo mo-thinking" d="M74 114 Q80 112 87 115" fill="none" stroke="#7f1d1d" stroke-width="2.6"/>
+      <path class="mo mo-serious" d="M70 114 L90 114" fill="none" stroke="#7f1d1d" stroke-width="2.8"/>
+      <path class="mo mo-angry" d="M70 118 Q80 109 90 118" fill="none" stroke="#7f1d1d" stroke-width="2.8"/>
+      <ellipse class="mo mo-surprised" cx="80" cy="115" rx="5" ry="7" fill="#7f1d1d"/>
+      <ellipse class="mo-talk" cx="80" cy="113" rx="8" ry="5.5" fill="#7f1d1d"/>
+    </g>
+  </g>
+  <g class="arm">
+    <path d="M110 154 Q140 160 150 140 L158 146 Q146 176 108 172Z" fill="${suit}"/>
+    <circle cx="154" cy="142" r="7" fill="${skin}"/>
+    <line x1="152" y1="146" x2="228" y2="96" stroke="#7c4a1e" stroke-width="3.2" stroke-linecap="round"/><circle cx="228" cy="96" r="2.6" fill="#fde68a"/>
+  </g>
+</svg>`;
+}
+const MOODS = ["neutral", "happy", "proud", "thinking", "serious", "angry", "surprised"];
+function setMood(el, m, ms) {
+  if (!el || !MOODS.includes(m)) return;
+  MOODS.forEach((x) => el.classList.remove("m-" + x)); el.classList.add("m-" + m);
+  clearTimeout(el._mt);
+  if (ms && m !== "neutral") el._mt = setTimeout(() => setMood(el, "neutral"), ms);
+}
+function pointAt(el, board) {
+  if (!el) return;
+  el.classList.add("point"); clearTimeout(el._pt); el._pt = setTimeout(() => el.classList.remove("point"), 3200);
+  const ps = board ? board.querySelectorAll("p") : [];
+  ps.forEach((p, i) => p.classList.toggle("hl", i === ps.length - 1));
+}
+/** Ustoz gapidan kayfiyat (jonli darsda vosita chaqirilmasa ham). */
+function moodFromText(t) {
+  const s = String(t).toLowerCase();
+  if (/(barakalla|ajoyib|a'lo|zo'r|молодец|отлично|прекрасно|excellent|great job|perfect|well done|잘했)/.test(s)) return "proud";
+  if (/(to'g'ri|правильно|correct|right|좋아요|맞아요)/.test(s)) return "happy";
+  if (/(uy vazifa\S* (qil|bajar)ma|nega qilmad|dangasa|почему не сдел|ленит|lazy|why didn't you)/.test(s)) return "angry";
+  if (/(noto'g'ri|xato|неправильно|ошибк|wrong|mistake|not quite|diqqat|внимание|attention)/.test(s)) return "serious";
+  if (/\?\s*$/.test(s)) return "thinking";
+  return null;
 }
 // ------------------------------------------------------------------ 🎙 Jonli dars (Gemini Live, real vaqt)
 const L = { ws: null, inCtx: null, outCtx: null, stream: null, node: null, playT: 0, srcs: [], muted: false, log: [], cur: null, t0: 0, timer: null, course: 0, ended: false, ready: false, max: 900, warned: false };
@@ -328,15 +425,17 @@ async function boardWrite(a) {
   el.hidden = false;
   el.innerHTML = `${L.board.title ? `<div class="bt">${mathLine(L.board.title, k)}</div>` : ""}${L.board.lines.map((x) => `<p>${mathLine(x, k)}</p>`).join("")}<div class="nb">✍️ ${TT("Daftaringizga yozib oling", "Запишите в тетрадь", "Copy it into your notebook")}</div>`;
   el.scrollTop = el.scrollHeight;
+  pointAt(document.querySelector("#stg .tch"), el);
   haptic();
 }
 function kick(text) { wsSend({ clientContent: { turns: [{ role: "user", parts: [{ text }] }], turnComplete: true } }); }
 const KICK = "(The call has started. Greet the student and begin the lesson.)";
 function stopPlayback() { L.srcs.forEach((s) => { try { s.stop(); } catch {} }); L.srcs = []; L.playT = 0; }
 function setState(st) {
-  const o = $("#orb"), h = $("#lst"); if (!o) return;
-  o.className = "orb " + (st === "talk" ? "talk" : st === "listen" ? "listen" : "");
-  h.textContent = st === "talk" ? t("speaking") : st === "listen" ? t("listening") : t("connecting");
+  const o = $("#orb"), h = $("#lst"), tc = document.querySelector("#stg .tch");
+  if (o) o.className = "orb " + (st === "talk" ? "talk" : st === "listen" ? "listen" : "");
+  if (tc) { tc.classList.toggle("talk", st === "talk"); tc.classList.toggle("listen", st === "listen"); }
+  if (h) h.textContent = st === "talk" ? t("speaking") : st === "listen" ? t("listening") : t("connecting");
 }
 function addLine(role, text) {
   if (!text) return;
@@ -407,7 +506,8 @@ function connectLive(info) {
       if (m.toolCall) {
         const resp = [];
         for (const f of m.toolCall.functionCalls || []) {
-          if (f.name === "write_board") { boardWrite(f.args || {}); resp.push({ id: f.id, name: f.name, response: { result: "written on the board; tell the student to copy it into the notebook" } }); }
+          if (f.name === "set_mood") { setMood(document.querySelector("#stg .tch"), String(f.args?.mood || ""), 9000); resp.push({ id: f.id, name: f.name, response: { result: "ok" } }); }
+          else if (f.name === "write_board") { boardWrite(f.args || {}); resp.push({ id: f.id, name: f.name, response: { result: "written on the board; tell the student to copy it into the notebook" } }); }
           else if (f.name === "end_call") {
             resp.push({ id: f.id, name: f.name, response: { result: "ok, the call ends now" } });
             // ustoz xayrlashib bo'lgach (ovoz tugagach) qo'ng'iroq yopiladi
@@ -422,7 +522,7 @@ function connectLive(info) {
       if (sc.interrupted) { stopPlayback(); setState("listen"); }
       for (const p of sc.modelTurn?.parts ?? []) if (p.inlineData?.data) playPcm(p.inlineData.data);
       if (sc.inputTranscription?.text) addLine("u", sc.inputTranscription.text);
-      if (sc.outputTranscription?.text) addLine("t", sc.outputTranscription.text);
+      if (sc.outputTranscription?.text) { addLine("t", sc.outputTranscription.text); const mm = moodFromText(L.cur?.x || ""); if (mm) setMood(document.querySelector("#stg .tch"), mm, 7000); }
       if (sc.turnComplete) L.cur = null;
     };
     ws.onclose = (e) => { if (L.ws !== ws) return; if (!ok) { console.log("live close", e.code, e.reason); resolve(e.reason || String(e.code)); } else if (!L.ended) reconnect("close " + e.code); };
@@ -456,8 +556,9 @@ async function reconnect(why) {
   if (!L.ended) endLive();
 }
 function liveLesson(id) {
+  const cc = (ME.courses || []).find((x) => x.id === id) || {};
   return liveCall({
-    lesson: true, course: id, kick: KICK,
+    lesson: true, course: id, kick: KICK, gender: cc.teacher_gender || (cc.teacher_style === "kind" ? "f" : cc.teacher_style ? "m" : ""), level: cc.teacher_level,
     start: (alt) => api("live_start", { course_id: id, alt }),
     end: (transcript, secs) => api("live_end", { course_id: id, transcript, secs }),
     fail: `<button class="btn" onclick="startLesson(${id})">${t("chat")}</button><button class="btn ghost" onclick="go('tutor')">${t("back")}</button>`,
@@ -478,8 +579,9 @@ async function liveCall(mode) {
   const id = mode.course;
   Object.assign(L, { mode, log: [], cur: null, ended: false, ready: false, warned: false, course: id, muted: false, board: null, alt: 0, rc: 0, resumeText: "", reconnecting: false, nextNote: 180 });
   loadKatex();
-  V.innerHTML = `<div class="live"><div class="orb" id="orb"></div><h2 id="lst">${t("connecting")}</h2><div class="hint" id="ltm">00:00</div>
-    <div class="board" id="board" hidden></div>
+  V.innerHTML = `<div class="live">${mode.lesson ? `<div class="stage" id="stg">${teacherSvg(mode.gender || "f", mode.level)}<div class="board" id="board"><div class="bt">📋 ${TT("Doska", "Доска", "Board")}</div></div></div>` : `<div class="orb" id="orb"></div>`}
+    <h2 id="lst">${t("connecting")}</h2><div class="hint" id="ltm">00:00</div>
+    ${mode.lesson ? "" : `<div class="board" id="board" hidden></div>`}
     <div class="ltx" id="ltx"></div>
     <div class="callbar"><button id="lmute">${t("mic")}</button><button id="lend" class="red">${t("endCall")}</button></div></div>`;
   $("#lend").onclick = () => { haptic(); endLive(); };
@@ -500,6 +602,7 @@ async function liveCall(mode) {
       return V.innerHTML = `<div class="ok"><b>${m === "limit" ? "📚" : "⚠️"}</b><h2>${esc(msg)}</h2><p class="hint">${esc(det)}</p>${m === "limit" ? `<button class="btn" onclick="link('premium')">💎 Premium</button>` : ""}${mode.fail}</div>`;
     }
     L.max = info.max_sec || 900;
+    if (info.gender && mode.lesson && !mode.gender) { mode.gender = info.gender; mode.level = info.level; const st = $("#stg"); if (st) { const old = st.querySelector(".tch"); old.outerHTML = teacherSvg(info.gender, info.level); } }
     const r = await connectLive(info);
     if (r === true) {
       L.t0 = Date.now(); setState("listen");
@@ -654,7 +757,30 @@ function bubble(it) {
   if (k === "invoice") body += `<div class="kbd"><div><button data-inv="${esc(it.invoice || "")}">💳 ${TT("To'lash", "Оплатить", "Pay")}</button></div></div>`;
   return `<div class="msg ${me ? "me" : "bot"}" id="m${it.id}">${body}${me ? "" : kbHtml(it.markup, it.msg)}</div>`;
 }
+/** Yozishma darsi: chat tepasida ustoz (yuz ifodasi) va doska; ovozli javob ijro etilganda ustoz gapiradi. */
+function renderStage() {
+  const host = $("#stgc"); if (!host) return;
+  const st = C.stage;
+  if (!st) { host.innerHTML = ""; C.stKey = ""; return; }
+  const key = st.course + ":" + st.gender + ":" + st.level;
+  if (C.stKey !== key) {
+    host.innerHTML = `<div class="stage mini" id="stg">${teacherSvg(st.gender, st.level)}<div class="board" id="sboard"></div></div>`; C.stKey = key; C.stAt = 0;
+    host.onclick = () => host.firstElementChild?.classList.toggle("min");
+  }
+  const tc = host.querySelector(".tch"), bd = $("#sboard");
+  if (C.stAt !== st.at) {
+    C.stAt = st.at;
+    const b = st.board;
+    bd.innerHTML = b ? `${b.title ? `<div class="bt">${esc(b.title)}</div>` : ""}${(b.lines || []).map((x) => `<p>${esc(x)}</p>`).join("")}` : `<div class="bt">📋 ${TT("Doska", "Доска", "Board")}</div>`;
+    bd.scrollTop = bd.scrollHeight;
+    setMood(tc, st.mood || "neutral", 12000);
+    if (st.fresh) pointAt(tc, bd);
+  }
+}
+document.addEventListener("play", (e) => { if (e.target.tagName === "AUDIO" && e.target.closest(".msg.bot")) document.querySelector("#stgc .tch")?.classList.add("talk"); }, true);
+["pause", "ended"].forEach((ev) => document.addEventListener(ev, (e) => { if (e.target.tagName === "AUDIO") document.querySelector("#stgc .tch")?.classList.remove("talk"); }, true));
 function renderChat(scroll) {
+  renderStage();
   const box = $("#chat"); if (!box) return;
   const list = [...C.items.values()].sort((a, b) => a.id - b.id);
   box.innerHTML = list.length ? list.map(bubble).join("") + (C.typing ? `<div class="typing">✍️ …</div>` : "")
@@ -671,7 +797,7 @@ function applyFeed(r) {
     C.items.set(it.id, it);
   }
   if (C.items.size > 150) [...C.items.keys()].sort((a, b) => a - b).slice(0, C.items.size - 150).forEach((k) => C.items.delete(k));
-  C.rev = Math.max(C.rev, r.rev || 0); C.kb = r.kb; C.typing = r.typing;
+  C.rev = Math.max(C.rev, r.rev || 0); C.kb = r.kb; C.typing = r.typing; C.stage = r.stage || null;
   if (fresh) C.last = Date.now();
   const nb = $("#nb"), unseen = [...C.items.values()].filter((x) => x.id > C.seen && !String(x.kind).startsWith("you_")).length;
   if (C.on) { C.seen = Math.max(C.seen, ...C.items.keys(), 0); if (nb) nb.hidden = true; }
@@ -693,7 +819,7 @@ async function poll() {
 async function pressSay(text) { go("chat"); try { await api("say", { text }); } catch { toast(t("err")); } C.last = Date.now(); poll(); }
 async function pressGo(data, msg) { haptic(); if (!C.on) go("chat"); try { await api("press", { data, msg: msg || 0 }); } catch { toast(t("err")); } C.last = Date.now(); poll(); }
 function chat() {
-  V.innerHTML = `<div class="chat" id="chat"></div>
+  V.innerHTML = `<div id="stgc"></div><div class="chat" id="chat"></div>
     <div class="cin"><div class="chips2" id="chips"></div><div class="row2">
       <button class="ib" id="cat" title="📎">📎</button><textarea id="cmsg" rows="1" placeholder="${TT("Xabar yozing…", "Сообщение…", "Message…")}"></textarea>
       <button class="ib" id="cmic">🎙</button><button class="ib send" id="csend">➤</button></div>
