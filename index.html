@@ -147,6 +147,28 @@ nav button.on{color:var(--acc);background:var(--grad-soft)}nav button.on b{filte
 .tch .arm{transform-box:view-box;transform-origin:116px 150px;transform:rotate(38deg);transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
 .tch.point .arm{transform:rotate(-6deg)}.tch.talk.point .arm{animation:tap .5s 3 alternate}
 @keyframes tap{from{transform:rotate(-6deg)}to{transform:rotate(-14deg)}}
+/* 💬 chat: oxirgi xabarga tushish tugmasi */
+.tob{position:fixed;right:16px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:6;width:42px;height:42px;border-radius:50%;border:0;background:var(--grad);color:#fff;font-size:18px;box-shadow:var(--shadow);cursor:pointer}
+/* 📝 imtihon xonasi */
+body.xroom nav{display:none}body.xroom{padding-bottom:24px}
+.xr{display:flex;flex-direction:column;gap:10px}
+.xhead{position:sticky;top:0;z-index:3;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0 8px;border-bottom:1px solid var(--line)}
+.xhead b{font-size:15px}.xhead small{display:block;color:var(--hint);font-size:12px}.xhead .xx{border:0;background:var(--card2);color:var(--tx);width:34px;height:34px;border-radius:10px;font-size:15px;cursor:pointer;flex:none}
+.xtm{font:700 19px ui-monospace,Menlo,monospace;padding:6px 11px;border-radius:12px;background:var(--card);border:1px solid var(--line);white-space:nowrap}.xtm.low{color:#fff;background:#dc2626;border-color:#dc2626;animation:pulse 1s infinite}
+.xmap{display:flex;gap:5px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.xmap button{flex:none;width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--tx);font:600 12px inherit;cursor:pointer}
+.xmap .ans{background:var(--card2);border-color:var(--acc)}.xmap .cur{background:var(--grad);color:#fff;border:0}.xmap .flg{box-shadow:inset 0 -3px 0 #f59e0b}
+.xsec{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--acc)}
+.xpas{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 13px;max-height:42vh;overflow:auto;white-space:pre-wrap;font-size:15px;line-height:1.6}.xpas b{display:block;margin-bottom:4px}
+.xq b{font-size:16px;line-height:1.45}.xq small{display:block;color:var(--hint);margin-top:2px}
+.xopts{display:flex;flex-direction:column;gap:8px}.xopts button{text-align:left;display:flex;gap:10px;align-items:flex-start;padding:12px 13px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--tx);font:500 15px inherit;cursor:pointer;line-height:1.4}
+.xopts button i{font-style:normal;font-weight:800;color:var(--acc);min-width:16px}.xopts button.on{border-color:var(--acc);background:var(--card2);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 30%,transparent)}
+.xgap{width:100%;font-size:16px}
+.xnav{display:flex;gap:8px}.xnav button{flex:1;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--tx);font:700 14px inherit;cursor:pointer}.xnav .fl{flex:0 0 52px}.xnav .fl.on{background:#f59e0b;color:#fff;border-color:#f59e0b}.xnav .nx{background:var(--grad);color:#fff;border:0}.xnav button:disabled{opacity:.4}
+.xaud{background:var(--card);border:1.5px dashed var(--acc);border-radius:14px;padding:12px;text-align:center}.xaud small{display:block;color:var(--hint);margin-top:4px}.xaud .btn{margin-top:6px}
+.xcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-top:10px;cursor:pointer;box-shadow:var(--shadow-s)}.xcard b{display:block;font-size:17px;margin-bottom:3px}.xcard span{color:var(--hint);font-size:13px}.xcard.acc{border:2px solid var(--acc)}.xcard.warn{border:2px solid #f59e0b}
+.xres{text-align:center;padding:14px 6px}.xres .big{font-size:44px;font-weight:800;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}.xres .msg{max-width:100%;text-align:left;margin-top:10px}
+.xrv{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:7px;font-size:14px}.xrv.bad{border-left:4px solid #e5484d}.xrv.good{border-left:4px solid #16a34a}.xrv small{display:block;color:var(--hint)}
+.wcount{color:var(--hint);font-size:13px;text-align:right;margin-top:4px}
 </style>
 </head>
 <body>
@@ -155,6 +177,7 @@ nav button.on{color:var(--acc);background:var(--grad-soft)}nav button.on b{filte
   <button data-t="home" class="on"><b>🏠</b><span data-i="home"></span></button>
   <button data-t="chat"><b>💬</b><span>Chat</span><i class="badge" id="nb" hidden></i></button>
   <button data-t="tutor"><b>👨‍🏫</b><span>Ustoz AI</span></button>
+  <button data-t="exam"><b>📝</b><span>Imtihon</span></button>
   <button data-t="profile"><b>👤</b><span data-i="profile"></span></button>
 </nav>
 <div class="toast" id="toast"></div>
@@ -227,6 +250,7 @@ function home() {
     <div class="hint" style="margin-top:6px">${t("today")}: ${p.ai_used}/${p.ai_limit}</div><div class="bar"><i style="width:${pct}%"></i></div></div></div>
     <h2>GreenBooks</h2><div class="grid">
     <div class="tile wide" onclick="go('tutor')"><b>👨‍🏫 Ustoz AI</b><span>${t("tutorIntro")}</span></div>
+    <div class="tile wide" onclick="go('exam')"><b>📝 ${TT("Imtihonlar", "Экзамены", "Exams")}</b><span>${TT("Haqiqiy imtihon muhiti: vaqt, savollar xaritasi, natija va tahlil", "Как настоящий экзамен: таймер, карта вопросов, результат", "A real exam setting: timer, question map, result and review")}</span></div>
     <div class="tile" onclick="link('student')"><b>${t("student")}</b><span>${t("studentSub")}</span></div>
     ${p.sections.map((s) => `<div class="tile" onclick="section('${s.key}')"><b>${esc(s.title)}</b><span>${esc(s.intro)}</span></div>`).join("")}
     </div>`;
@@ -257,14 +281,18 @@ function tool(id) {
   };
 }
 const SEG = (name, opts, val) => `<div class="seg" data-n="${name}">${opts.map(([v, l]) => `<button data-v="${v}" class="${v === val ? "on" : ""}">${l}</button>`).join("")}</div>`;
+/** Kurslar ro'yxati — kurs yaratilishi va reja tayyor bo'lishi sahifani tark etmasdan ko'rinadi. */
+function coursesHtml(cs) {
+  return cs.length ? `<h2>${t("courses")}</h2><div class="list">${cs.map((c) => `<div class="course"><b>${esc(c.subject)}</b><br><small class="hint">${c.ready ? `${c.day_index}/${c.total || "…"} · ${c.lesson_time || "—"}` : "⏳ " + TT("Reja tuzilmoqda…", "Составляется план…", "Building the plan…")}</small>
+      <div class="acts"><button class="go" onclick="liveLesson(${c.id})">${t("live")}</button><button onclick="pressGo('ut:start:${c.id}')">${t("chat")}</button></div>
+      <div class="acts"><button onclick="pressGo('uv:go:${c.id}')">🧠 ${TT("So'zlar", "Слова", "Words")}</button><button onclick="pressGo('ua:prof:${c.id}')">🎯 ${TT("Ko'nikma", "Навыки", "Skills")}</button><button onclick="pressGo('ua:diag:${c.id}')">🧪 ${TT("Test", "Тест", "Test")}</button></div>
+      ${LANGRE.test(c.subject) ? `<div class="acts"><button onclick="pressGo('upr:go:${c.id}')">🗣 ${TT("Talaffuz", "Произношение", "Pronunciation")}</button><button onclick="go('exam')">📝 ${TT("Imtihon", "Экзамены", "Exams")}</button></div>` : ""}
+      <div class="acts"><button onclick="lessonsView(${c.id})">📋 ${TT("Darslar", "Уроки", "Lessons")}</button><button onclick="pressGo('ut:open:${c.id}')">⚙️</button><button onclick="delCourse(${c.id})">🗑</button></div></div>`).join("")}<p class="hint">🎧 ${t("liveHint")}</p></div>` : "";
+}
 function tutor() {
   const cs = ME.courses || [];
   V.innerHTML = `<h1>👨‍🏫 Ustoz AI</h1><p class="hint">${t("tutorIntro")}</p>
-    ${cs.length ? `<h2>${t("courses")}</h2><div class="list">${cs.map((c) => `<div class="course"><b>${esc(c.subject)}</b><br><small class="hint">${c.day_index}/${c.total || "…"} · ${c.lesson_time || "—"}</small>
-      <div class="acts"><button class="go" onclick="liveLesson(${c.id})">${t("live")}</button><button onclick="pressGo('ut:start:${c.id}')">${t("chat")}</button></div>
-      <div class="acts"><button onclick="pressGo('uv:go:${c.id}')">🧠 ${TT("So'zlar", "Слова", "Words")}</button><button onclick="pressGo('ua:prof:${c.id}')">🎯 ${TT("Ko'nikma", "Навыки", "Skills")}</button><button onclick="pressGo('ua:diag:${c.id}')">🧪 ${TT("Test", "Тест", "Test")}</button></div>
-      ${LANGRE.test(c.subject) ? `<div class="acts"><button onclick="pressGo('upr:go:${c.id}')">🗣 ${TT("Talaffuz", "Произношение", "Pronunciation")}</button><button onclick="pressGo('ux:home')">📝 ${TT("Imtihon", "Экзамены", "Exams")}</button></div>` : ""}
-      <div class="acts"><button onclick="lessonsView(${c.id})">📋 ${TT("Darslar", "Уроки", "Lessons")}</button><button onclick="pressGo('ut:open:${c.id}')">⚙️</button><button onclick="delCourse(${c.id})">🗑</button></div></div>`).join("")}<p class="hint">🎧 ${t("liveHint")}</p></div>` : ""}
+    <div id="tcl">${coursesHtml(cs)}</div>
     <button class="btn ghost" onclick="parentView()">👪 ${TT("Ota-ona: ustoz ota-onangizga qo'ng'iroq qiladi", "Родители: учитель звонит родителям", "Parents: the teacher calls your parent")}</button>
     <h2>${t("newCourse")}</h2>
     <button class="btn" onclick="pressGo('ut:ai')">✨ ${TT("AI yordamchi — menga mos kurs tuzib bersin", "AI-помощник — курс под меня", "AI assistant — build a course for me")}</button>
@@ -584,7 +612,14 @@ async function liveCall(mode) {
     ${mode.lesson ? "" : `<div class="board" id="board" hidden></div>`}
     <div class="ltx" id="ltx"></div>
     <div class="callbar"><button id="lmute">${t("mic")}</button><button id="lend" class="red">${t("endCall")}</button></div></div>`;
-  $("#lend").onclick = () => { haptic(); endLive(); };
+  $("#lend").onclick = async () => {
+    haptic();
+    const s = L.t0 ? (Date.now() - L.t0) / 1000 : 0;
+    if (mode.lesson && L.min && s < L.min && !(await ask(TT(`Dars kamida ${Math.round(L.min / 60)} daqiqa davom etadi (hozir ${Math.floor(s / 60)} daqiqa). Hozir chiqsangiz, dars saqlanadi va keyingi safar shu joydan davom etadi. Chiqasizmi?`,
+      `Урок длится минимум ${Math.round(L.min / 60)} минут (прошло ${Math.floor(s / 60)}). Если выйти сейчас, урок сохранится и продолжится в следующий раз. Выйти?`,
+      `The lesson lasts at least ${Math.round(L.min / 60)} minutes (${Math.floor(s / 60)} so far). If you leave now it is saved and continues next time. Leave?`)))) return;
+    endLive();
+  };
   $("#lmute").onclick = () => { L.muted = !L.muted; $("#lmute").textContent = L.muted ? t("micOff") : t("mic"); $("#lmute").className = L.muted ? "off" : ""; };
   try { tg?.enableClosingConfirmation(); tg?.disableVerticalSwipes?.(); } catch {}
   L.outCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -601,7 +636,7 @@ async function liveCall(mode) {
       const msg = m === "limit" ? t("liveLimit") : m === "busy" ? t("busy") : t("liveErr");
       return V.innerHTML = `<div class="ok"><b>${m === "limit" ? "📚" : "⚠️"}</b><h2>${esc(msg)}</h2><p class="hint">${esc(det)}</p>${m === "limit" ? `<button class="btn" onclick="link('premium')">💎 Premium</button>` : ""}${mode.fail}</div>`;
     }
-    L.max = info.max_sec || 900;
+    L.max = info.max_sec || 3600; L.min = info.min_sec || 0; L.rev = info.review_sec || 900;
     if (info.gender && mode.lesson && !mode.gender) { mode.gender = info.gender; mode.level = info.level; const st = $("#stg"); if (st) { const old = st.querySelector(".tch"); old.outerHTML = teacherSvg(info.gender, info.level); } }
     const r = await connectLive(info);
     if (r === true) {
@@ -609,7 +644,12 @@ async function liveCall(mode) {
       L.timer = setInterval(() => {
         const s = Math.floor((Date.now() - L.t0) / 1000), el = $("#ltm");
         if (el) el.textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")} / ${Math.floor(L.max / 60)}:00`;
-        if (mode.lesson && L.ready && s > L.nextNote && s < L.max - 120) { L.nextNote += 180; wsSend({ realtimeInput: { text: `(Time: ${Math.floor(s / 60)} of ${Math.floor(L.max / 60)} min. Keep teaching — do not wrap up yet.)` } }); }
+        if (mode.lesson && L.ready && s > L.nextNote && s < L.max - 120) {
+          L.nextNote += 180;
+          const ph = s < L.rev ? (s > L.rev - 200 ? "REVIEW must end now — move to today's NEW topic" : "REVIEW: check homework and earlier words (at most 15 minutes)")
+            : s < L.min ? `NEW MATERIAL and PRACTICE — do NOT wrap up (at least ${Math.ceil((L.min - s) / 60)} more minutes)` : "you may wrap up once today's topic is practised (summary + homework); otherwise keep practising";
+          wsSend({ realtimeInput: { text: `(Time: ${Math.floor(s / 60)} of ${Math.floor(L.max / 60)} min — phase: ${ph}.)` } });
+        }
         if (!L.warned && s > L.max - 90) { L.warned = true; wsSend({ realtimeInput: { text: mode.lesson ? "(Time: about one minute left. Wrap up now: short summary, say the homework and write it on the board, then goodbye.)" : "(About one minute left: thank the parent, say goodbye, then call end_call.)" } }); }
         if (s >= L.max - 5) endLive();
       }, 1000);
@@ -779,15 +819,26 @@ function renderStage() {
 }
 document.addEventListener("play", (e) => { if (e.target.tagName === "AUDIO" && e.target.closest(".msg.bot")) document.querySelector("#stgc .tch")?.classList.add("talk"); }, true);
 ["pause", "ended"].forEach((ev) => document.addEventListener(ev, (e) => { if (e.target.tagName === "AUDIO") document.querySelector("#stgc .tch")?.classList.remove("talk"); }, true));
+const SE = () => document.scrollingElement || document.documentElement;
+const nearEnd = () => { const e = SE(); return e.scrollHeight - e.scrollTop - window.innerHeight < 200; };
+/** Oxirgi xabarga tushish (rasm/audio yuklangach ham joyida qoladi). */
+function toEnd() { const e = SE(); e.scrollTop = e.scrollHeight; requestAnimationFrame(() => { e.scrollTop = e.scrollHeight; setTimeout(() => { if (C.stick) e.scrollTop = e.scrollHeight; }, 250); }); C.stick = true; const b = $("#tob"); if (b) b.hidden = true; }
+window.addEventListener("scroll", () => { if (!C.on) return; C.stick = nearEnd(); const b = $("#tob"); if (b && C.stick) b.hidden = true; }, { passive: true });
 function renderChat(scroll) {
   renderStage();
   const box = $("#chat"); if (!box) return;
   const list = [...C.items.values()].sort((a, b) => a.id - b.id);
+  // o'zgarmagan bo'lsa qayta chizmaymiz (audio to'xtamaydi, sahifa sakramaydi)
+  const sig = `${list.length}:${list.length ? list[list.length - 1].id : 0}:${C.rev}:${C.typing ? 1 : 0}:${C.showKb ? 1 : 0}:${(C.kb || []).length}`;
+  const stick = scroll === "force" || C.stick !== false && nearEnd();
+  if (sig === C.sig && box.firstChild) { if (scroll === "force") toEnd(); return; }
+  C.sig = sig;
   box.innerHTML = list.length ? list.map(bubble).join("") + (C.typing ? `<div class="typing">✍️ …</div>` : "")
     : `<div class="ok"><b>💬</b><p class="hint">${TT("Bu yerda bot bilan to'liq ishlaysiz: darslar, so'zlar, imtihonlar, hujjatlar. Yozing yoki pastdagi tugmalardan foydalaning.", "Здесь вся работа с ботом: уроки, слова, экзамены, документы.", "Everything the bot does works here: lessons, words, exams, documents.")}</p><button class="btn" onclick="pressSay('/start')">▶️ /start</button></div>`;
   const chips = $("#chips");
   if (chips) chips.innerHTML = C.showKb && C.kb ? C.kb.flat().map((b) => { const x = typeof b === "string" ? b : b.text; return `<button data-say="${esc(x)}">${esc(x)}</button>`; }).join("") : "";
-  if (scroll) window.scrollTo(0, document.body.scrollHeight);
+  const cin = $(".cin"); box.style.paddingBottom = ((cin ? cin.offsetHeight : 60) + 90) + "px";
+  if (stick) toEnd(); else if (scroll) { const b = $("#tob"); if (b) b.hidden = false; }
 }
 function applyFeed(r) {
   let fresh = false;
@@ -813,23 +864,26 @@ async function poll() {
     } catch {}
     C.busy = false;
   }
+  if (tab() === "tutor" && !L.ws && Date.now() - (C.meAt || 0) > 5000) refreshMe();
   const quick = C.on && (Date.now() - C.last < 40000 || C.typing);
-  C.t = setTimeout(poll, quick ? 1500 : C.on ? 4000 : 12000);
+  C.t = setTimeout(poll, quick ? 1500 : C.on ? 4000 : tab() === "tutor" ? 6000 : 12000);
 }
 async function pressSay(text) { go("chat"); try { await api("say", { text }); } catch { toast(t("err")); } C.last = Date.now(); poll(); }
 async function pressGo(data, msg) { haptic(); if (!C.on) go("chat"); try { await api("press", { data, msg: msg || 0 }); } catch { toast(t("err")); } C.last = Date.now(); poll(); }
 function chat() {
-  V.innerHTML = `<div id="stgc"></div><div class="chat" id="chat"></div>
+  C.sig = ""; C.stick = true;
+  V.innerHTML = `<div id="stgc"></div><div class="chat" id="chat"></div><button class="tob" id="tob" hidden onclick="toEnd()">⬇</button>
     <div class="cin"><div class="chips2" id="chips"></div><div class="row2">
       <button class="ib" id="cat" title="📎">📎</button><textarea id="cmsg" rows="1" placeholder="${TT("Xabar yozing…", "Сообщение…", "Message…")}"></textarea>
       <button class="ib" id="cmic">🎙</button><button class="ib send" id="csend">➤</button></div>
       <input type="file" id="cfile" hidden></div>`;
-  renderChat(true);
+  renderChat("force");
+  $("#chat").addEventListener("load", () => { if (C.stick) toEnd(); }, true);
   C.seen = Math.max(C.seen, ...C.items.keys(), 0); const nb = $("#nb"); if (nb) nb.hidden = true;
   const ta = $("#cmsg");
   ta.oninput = () => { ta.style.height = "auto"; ta.style.height = Math.min(120, ta.scrollHeight) + "px"; };
   const sendText = async () => { const x = ta.value.trim(); if (!x) return; ta.value = ""; ta.oninput(); haptic();
-    C.items.set(1e12 + Date.now(), { id: 1e12 + Date.now(), kind: "you_text", html: x, tmp: true }); renderChat(true);
+    C.items.set(1e12 + Date.now(), { id: 1e12 + Date.now(), kind: "you_text", html: x, tmp: true }); C.rev += 0.001; renderChat("force");
     try { await api("say", { text: x }); } catch { toast(t("err")); }
     for (const [k, v] of C.items) if (v.tmp) C.items.delete(k); C.last = Date.now(); poll(); };
   $("#csend").onclick = sendText;
@@ -884,6 +938,235 @@ function stopRec(send) {
   r._send = send; try { r.stop(); } catch {}
   const m = $("#cmic"); if (m) { m.classList.remove("rec"); m.textContent = "🎙"; }
 }
+// ------------------------------------------------------------------ 📝 Imtihonlar va imtihon xonasi
+const X = { menu: null, kind: "ai", room: null, cur: 0, t: null, skew: 0, aud: null, leaving: false, opts: [] };
+const xo = (o) => (X.opts.push(o), X.opts.length - 1);
+const SECN = { listening: ["🎧 Tinglash", "🎧 Аудирование", "🎧 Listening"], reading: ["📖 O'qish", "📖 Чтение", "📖 Reading"], writing: ["✍️ Yozish", "✍️ Письмо", "✍️ Writing"] };
+const secName = (k) => SECN[k] ? TT(...SECN[k]) : k;
+const loading = (m) => `<div class="ok"><b>⏳</b>${m ? `<h2>${esc(m)}</h2>` : ""}</div>`;
+async function exam() {
+  V.innerHTML = loading();
+  try {
+    const [m, r] = await Promise.all([X.menu ? Promise.resolve(X.menu) : api("exam_menu"), api("exam_room")]);
+    X.menu = m; X.open = r && !r.none && !r.done ? r : null;
+    if (r && r.none && r.pending && X.waiting) return examWait();
+  } catch { toast(t("err")); }
+  examHome();
+}
+function examHome() {
+  X.opts = [];
+  const o = X.open, cs = (X.menu && X.menu.courses) || [];
+  V.innerHTML = `<h1>📝 ${TT("Imtihonlar", "Экзамены", "Exams")}</h1>
+    <p class="hint">${TT("Avval turini tanlang, keyin imtihonni chatda yoki alohida imtihon xonasida — haqiqiy imtihondagidek — topshirasiz.", "Выберите тип, затем сдавайте в чате или в отдельном экзаменационном зале — как на настоящем экзамене.", "Choose the type, then take it in the chat or in a separate exam room — like the real exam.")}</p>
+    ${o ? `<div class="xcard warn" onclick="roomOpen(${o.aid})"><b>⏱ ${esc(o.name)}</b><span>${TT("Tugallanmagan imtihon — davom etish", "Незавершённый экзамен — продолжить", "Unfinished exam — continue")}</span></div>` : ""}
+    <div class="xcard" onclick="examPick('of')"><b>📘 ${TT("Rasmiy imtihon", "Официальный экзамен", "Official exam")}</b><span>${TT("Ruxsat bilan yuklangan rasmiy savollar va rasmiy saytlardagi bepul testlar", "Официальные вопросы (с разрешения) и бесплатные тесты на официальных сайтах", "Licensed official questions and free tests on the official sites")}</span></div>
+    <div class="xcard" onclick="examPick('ai')"><b>🤖 ${TT("AI imtihon", "AI-экзамен", "AI exam")}</b><span>${TT("Rasmiy formatga yaqin original savollar, o'tilgan darslaringiz asosida; GreenBooks testlari", "Оригинальные вопросы в формате экзамена по пройденным урокам; тесты GreenBooks", "Original questions in the exam format, built from your lessons; GreenBooks tests")}</span></div>
+    ${cs.length ? `<h2>📚 ${TT("Kurs imtihoni", "Экзамен по курсу", "Course exam")}</h2><div class="list">${cs.map((c) => `<div class="row" onclick="examWhere(X.opts[${xo({ course_id: c.id, title: c.subject, room: true })}])"><span>${esc(c.subject)}</span><small>15 ${TT("savol", "вопр.", "q")}</small></div>`).join("")}</div>` : ""}`;
+}
+function examPick(kind) {
+  haptic(); X.kind = kind;
+  const ex = (X.menu.exams || []).filter((e) => kind === "ai" ? e.ai.length : e.of.length || e.of_writing || e.links.length);
+  V.innerHTML = `<button class="back" onclick="examHome()">${t("back")}</button><h1>${kind === "of" ? "📘 " + TT("Rasmiy imtihon", "Официальный экзамен", "Official exam") : "🤖 " + TT("AI imtihon", "AI-экзамен", "AI exam")}</h1>
+    <div class="list">${ex.map((e) => `<div class="row" onclick="examModes('${e.key}')"><span>${e.mine ? "⭐ " : ""}${esc(e.name)}</span><small>›</small></div>`).join("")}</div>`;
+}
+async function examModes(key) {
+  haptic(); X.opts = [];
+  const e = X.menu.exams.find((x) => x.key === key), kind = X.kind, modes = kind === "ai" ? e.ai : e.of;
+  let sets = [];
+  if (kind === "ai" && e.sets) { V.innerHTML = loading(); try { sets = (await api("exam_sets", { exam: key })).sets || []; } catch {} }
+  const row = (o, label, right) => `<div class="row" onclick="examWhere(X.opts[${xo(o)}])"><span>${esc(label)}</span><small>${right}</small></div>`;
+  V.innerHTML = `<button class="back" onclick="examPick('${kind}')">${t("back")}</button><h1>${kind === "of" ? "📘" : "🤖"} ${esc(e.name)}</h1>
+    ${kind === "of" ? `<p class="hint">${TT("Rasmiy oldingi testlar mualliflik huquqi bilan himoyalangan: bu yerda faqat ruxsat bilan yuklangan rasmiy savollar bor. Qolganini rasmiy saytlarda bepul ishlang.", "Официальные тесты защищены авторским правом: здесь только вопросы, загруженные с разрешения. Остальное — бесплатно на официальных сайтах.", "Official past tests are copyrighted: here are only questions uploaded with permission. Take the rest free on the official sites.")}</p>` : ""}
+    <div class="list">${modes.map((m) => row({ exam: key, mode: m.m, kind, title: `${e.name} — ${m.label}`, room: m.room, min: m.min }, m.label, `⏱ ${m.min}′`)).join("")}
+    ${kind === "of" && e.of_writing ? `<div class="row" onclick="pressGo('ux:ow:${key}')"><span>✍️ ${TT("Rasmiy topshiriq bo'yicha yozish (AI baholaydi)", "Письмо по официальному заданию", "Writing on an official task")}</span><small>💬</small></div>` : ""}</div>
+    ${kind === "of" && !modes.length ? `<p class="hint">${TT("Bu imtihon uchun bazada rasmiy savollar hali yo'q.", "Официальных вопросов пока нет.", "No official questions in the bank yet.")}</p>` : ""}
+    ${sets.length ? `<h2>📗 ${TT("GreenBooks testlari", "Тесты GreenBooks", "GreenBooks tests")}</h2><div class="list">${sets.map((x) => row({ set_id: x.id, title: x.title, room: true, min: x.minutes }, (x.done ? "✅ " : "") + x.title, `⏱ ${x.minutes}′`)).join("")}</div>` : ""}
+    ${kind === "of" && e.links.length ? `<h2>🔗 ${TT("Rasmiy saytlar", "Официальные сайты", "Official sites")}</h2><div class="list">${e.links.map((l) => `<div class="row" onclick="tg?.openLink(X.opts[${xo(l.url)}])"><span>${esc(l.t)}</span><small>↗</small></div>`).join("")}</div>` : ""}`;
+}
+function examWhere(o) {
+  haptic();
+  if (!o.room) return examChat(o);
+  const n = xo(o);
+  V.innerHTML = `<button class="back" onclick="examHome()">${t("back")}</button><h1>${esc(o.title)}</h1>
+    <p class="hint">${TT("Imtihonni qayerda topshirasiz?", "Где будете сдавать экзамен?", "Where do you want to take the exam?")}${o.min ? ` · ⏱ ${o.min} ${TT("daqiqa", "мин", "min")}` : ""}</p>
+    <div class="xcard acc" onclick="examStart(X.opts[${n}])"><b>🏛 ${TT("Imtihon xonasida", "В экзаменационном зале", "In the exam room")}</b><span>${TT("Haqiqiy imtihon kabi: vaqt hisoblagich, savollar xaritasi, javobni o'zgartirish mumkin, tinglash yozuvi bir marta, natija va tahlil oxirida.", "Как на настоящем экзамене: таймер, карта вопросов, ответы можно менять, аудио один раз, результат и разбор в конце.", "Like the real exam: a timer, a question map, answers can be changed, listening plays once, result and review at the end.")}</span></div>
+    <div class="xcard" onclick="examChat(X.opts[${n}])"><b>💬 ${TT("Chatda", "В чате", "In the chat")}</b><span>${TT("Savollar bot chatida birma-bir keladi, har javobdan keyin to'g'ri javob darhol ko'rsatiladi.", "Вопросы приходят в чат по одному, правильный ответ показывается сразу.", "Questions come one by one in the chat; the correct answer is shown right away.")}</span></div>`;
+}
+function examChat(o) {
+  pressGo(o.set_id ? `ux:set:${o.set_id}` : o.course_id ? `ux:course:${o.course_id}` : `ux:go:${o.exam}:${o.mode}:${o.kind}`);
+}
+async function examStart(o) {
+  haptic();
+  if (!(await ask(TT("Imtihon boshlansinmi? Savollar tayyor bo'lishi bilan vaqt hisoblana boshlaydi.", "Начать экзамен? Время пойдёт, как только вопросы будут готовы.", "Start the exam? The timer starts as soon as the questions are ready.")))) return;
+  V.innerHTML = loading(TT("Imtihon xonasi tayyorlanmoqda…", "Готовим экзаменационный зал…", "Preparing the exam room…"));
+  let r; try { r = await api("exam_start", { exam: o.exam, mode: o.mode, kind: o.kind, set_id: o.set_id, course_id: o.course_id }); } catch { r = { error: "x" }; }
+  if (!r.ok) { toast(r.error === "busy" ? TT("Hozir boshqa ish bajarilmoqda — biroz kuting", "Сейчас выполняется другая задача — подождите", "Another task is running — please wait") : TT("Boshlab bo'lmadi — chatdagi xabarni ko'ring", "Не удалось начать — см. сообщение в чате", "Couldn't start — see the message in the chat")); return examHome(); }
+  X.waiting = Date.now(); examWait();
+}
+function examWait() {
+  V.innerHTML = `<div class="ok"><b>📝</b><h2>${TT("Imtihon xonasi tayyorlanmoqda…", "Готовим экзаменационный зал…", "Preparing the exam room…")}</h2><p class="hint">${TT("Savollar tuzilib, tekshirilmoqda — odatda 1–2 daqiqa. Ilovani yopmang.", "Вопросы составляются и проверяются — обычно 1–2 минуты.", "Questions are being built and checked — usually 1–2 minutes.")}</p></div>`;
+  const t0 = X.waiting;
+  const step = async () => {
+    if (tab() !== "exam" || X.waiting !== t0) return;
+    let q = null; try { q = await api("exam_room"); } catch {}
+    if (q && !q.none) { X.waiting = 0; return roomShow(q); }
+    if ((q && q.none && !q.pending && Date.now() - t0 > 8000) || Date.now() - t0 > 300000) {
+      X.waiting = 0;
+      V.innerHTML = `<div class="ok"><b>⚠️</b><h2>${TT("Imtihon tuzilmadi", "Экзамен не собран", "The exam could not be built")}</h2><p class="hint">${TT("Sababi chatda yozilgan.", "Причина — в чате.", "The reason is in the chat.")}</p><button class="btn" onclick="go('chat')">💬 Chat</button><button class="btn ghost" onclick="examHome()">${t("back")}</button></div>`;
+      return;
+    }
+    setTimeout(step, 2500);
+  };
+  setTimeout(step, 2500);
+}
+async function roomOpen(aid) { V.innerHTML = loading(); try { roomShow(await api("exam_room", { aid })); } catch { toast(t("err")); examHome(); } }
+function roomShow(r) {
+  if (r.error) { toast(t("err")); return examHome(); }
+  if (r.done) return roomResult(r);
+  const same = X.room && X.room.aid === r.aid;
+  X.room = r; X.skew = (r.now || Date.now()) - Date.now();
+  if (!same) { X.cur = 0; const first = (r.items || []).findIndex((q) => r.ans[q.i] === undefined); if (first > 0) X.cur = first; }
+  document.body.classList.add("xroom");
+  try { tg?.enableClosingConfirmation(); tg?.disableVerticalSwipes?.(); } catch {}
+  clearInterval(X.t); X.t = setInterval(roomTick, 1000);
+  r.writing ? roomWrite() : roomRender();
+  roomTick();
+}
+const leftSec = () => X.room && X.room.deadline ? Math.max(0, Math.floor((X.room.deadline - (Date.now() + X.skew)) / 1000)) : null;
+function roomTick() {
+  const s = leftSec(), el = $("#xtm"); if (s === null || !el) return;
+  el.textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  el.classList.toggle("low", s <= 300);
+  if (s === 300 || s === 60) toast(`⏱ ${s / 60} ${TT("daqiqa qoldi", "мин осталось", "min left")}`);
+  if (s <= 0) { clearInterval(X.t); X.room.writing ? roomWriteSubmit(true) : roomFinish(true); }
+}
+const answered = (i) => { const v = X.room.ans[i]; return v !== undefined && v !== null && v !== ""; };
+function roomHead(sub) {
+  return `<div class="xhead"><button class="xx" onclick="roomExit('home')">✕</button><div style="flex:1;min-width:0"><b>${esc(X.room.name)}</b><small>${sub}</small></div><div class="xtm" id="xtm">--:--</div></div>`;
+}
+function roomRender() {
+  const r = X.room, n = r.items.length, it = r.items[X.cur], grp = it.grp && r.groups[it.grp];
+  const lead = it.section === "listening" && it.grp ? r.items.find((q) => q.grp === it.grp && q.audio) : it.audio ? it : null;
+  let aud = "";
+  if (it.section === "listening") {
+    const played = lead && r.played.includes(lead.i);
+    aud = lead ? `<div class="xaud">${lead.i !== it.i ? `<small>🎧 ${TT(`${lead.i + 1}-savoldagi yozuv bo'yicha`, `По записи к вопросу ${lead.i + 1}`, `Based on the recording at question ${lead.i + 1}`)}</small>` : played
+      ? `<b>🎧 ${TT("Yozuv eshitildi", "Запись прослушана", "Recording played")}</b><small>${TT("Haqiqiy imtihondagidek — bir marta.", "Как на экзамене — один раз.", "Like the real exam — once.")}</small>${X.script && X.script.i === it.i ? `<div class="xpas" style="margin-top:8px;text-align:left">${esc(X.script.x)}</div>` : ""}`
+      : `<b>🎧 ${TT("Tinglash yozuvi", "Аудиозапись", "Listening recording")}${it.title ? ": " + esc(it.title) : ""}</b><small>${TT("Faqat BIR marta eshitiladi. Avval savollarni o'qib oling, keyin tinglang.", "Звучит только ОДИН раз. Сначала прочитайте вопросы.", "Plays only ONCE. Read the questions first, then listen.")}</small><button class="btn" id="xplay">▶️ ${TT("Tinglash", "Слушать", "Listen")}</button>`}</div>` : "";
+  }
+  V.innerHTML = `<div class="xr">${roomHead(`${secName(it.section)} · ${X.cur + 1}/${n}`)}
+    <div class="xmap">${r.items.map((q) => `<button data-j="${q.i}" class="${q.i === X.cur ? "cur" : ""} ${answered(q.i) ? "ans" : ""} ${r.flags.includes(q.i) ? "flg" : ""}">${q.i + 1}</button>`).join("")}</div>
+    ${aud}
+    ${grp ? `<div class="xpas">${grp.title ? `<b>${esc(grp.title)}</b>` : ""}${esc(grp.passage)}</div>` : it.passage ? `<div class="xpas">${esc(it.passage)}</div>` : ""}
+    <div class="xq"><div class="xsec">${secName(it.section)}</div><b>${X.cur + 1}. ${esc(it.q)}</b>${it.limit ? `<small>${esc(it.limit)}</small>` : ""}</div>
+    ${it.type === "gap" ? `<input id="xgap" class="xgap" value="${esc(r.ans[it.i] ?? "")}" placeholder="${TT("Javobingizni yozing", "Напишите ответ", "Type your answer")}" autocomplete="off" autocapitalize="off">`
+      : `<div class="xopts">${(it.options || []).map((o, k) => `<button data-k="${k}" class="${String(r.ans[it.i]) === String(k) ? "on" : ""}"><i>${it.type === "tfng" ? "•" : "ABCDE"[k]}</i><span>${esc(o)}</span></button>`).join("")}</div>`}
+    <div class="xnav"><button id="xprev" ${X.cur ? "" : "disabled"}>‹ ${TT("Oldingi", "Назад", "Back")}</button><button class="fl ${r.flags.includes(it.i) ? "on" : ""}" id="xflag" title="⚑">⚑</button><button class="nx" id="xnext">${X.cur < n - 1 ? TT("Keyingi", "Далее", "Next") + " ›" : "🏁 " + TT("Topshirish", "Сдать", "Submit")}</button></div>
+    <button class="btn ghost" id="xfin">🏁 ${TT("Imtihonni yakunlash", "Завершить экзамен", "Finish the exam")} · ${r.items.filter((q) => answered(q.i)).length}/${n}</button>
+    <p class="hint" style="text-align:center">⚑ — ${TT("savolni belgilab, keyin qaytish", "отметить вопрос и вернуться позже", "mark the question to come back later")}</p></div>`;
+  const save = (v) => { r.ans[it.i] = v; api("exam_answer", { aid: r.aid, i: it.i, given: v }).catch(() => api("exam_answer", { aid: r.aid, i: it.i, given: v }).catch(() => toast(t("err")))); };
+  const gap = $("#xgap");
+  const keepGap = () => { if (gap && String(r.ans[it.i] ?? "") !== gap.value.trim()) save(gap.value.trim()); };
+  const goTo = (j) => { keepGap(); X.cur = Math.max(0, Math.min(n - 1, j)); roomRender(); roomTick(); window.scrollTo(0, 0); };
+  if (gap) gap.onchange = keepGap;
+  V.querySelectorAll(".xopts button").forEach((b) => b.onclick = () => { haptic(); save(Number(b.dataset.k)); V.querySelectorAll(".xopts button").forEach((x) => x.classList.toggle("on", x === b)); const m = V.querySelector(`.xmap [data-j="${it.i}"]`); if (m) m.classList.add("ans"); });
+  V.querySelectorAll(".xmap button").forEach((b) => b.onclick = () => goTo(Number(b.dataset.j)));
+  $("#xprev").onclick = () => goTo(X.cur - 1);
+  $("#xnext").onclick = () => X.cur < n - 1 ? goTo(X.cur + 1) : (keepGap(), roomFinish(false));
+  $("#xfin").onclick = () => { keepGap(); roomFinish(false); };
+  $("#xflag").onclick = async () => { haptic(); try { const f = await api("exam_flag", { aid: r.aid, i: it.i }); if (f.flags) r.flags = f.flags; } catch {} roomRender(); roomTick(); };
+  const pl = $("#xplay"); if (pl) pl.onclick = () => roomPlay(lead.i);
+  const cm = V.querySelector(".xmap .cur"); if (cm) cm.scrollIntoView({ inline: "center", block: "nearest" });
+}
+async function roomPlay(i) {
+  const b = $("#xplay"); if (b) { b.disabled = true; b.textContent = "⏳"; }
+  let r; try { r = await api("exam_audio", { aid: X.room.aid, i }); } catch { r = { error: "x" }; }
+  if (r.parts && r.parts.length) {
+    X.room.played.push(i);
+    const urls = r.parts.map((p) => URL.createObjectURL(new Blob([Uint8Array.from(atob(p.b64), (c) => c.charCodeAt(0))], { type: p.mime })));
+    let k = 0;
+    const next = () => { if (k >= urls.length) { X.aud = null; return; } const a = new Audio(urls[k++]); X.aud = a; a.onended = next; a.onerror = next; a.play().catch(next); };
+    try { X.aud && X.aud.pause(); } catch {}
+    next(); roomRender(); roomTick();
+    return;
+  }
+  if (r.script) { X.room.played.push(i); X.script = { i, x: r.script }; toast(TT("Ovoz hozir ishlamadi — matnni bir marta o'qing", "Аудио недоступно — прочитайте текст", "Audio unavailable — read the script")); roomRender(); roomTick(); return; }
+  if (r.error === "played") { X.room.played.push(i); roomRender(); roomTick(); return; }
+  toast(t("err")); if (b) { b.disabled = false; b.textContent = "▶️"; }
+}
+async function roomFinish(timeUp) {
+  const r = X.room; if (!r || X.finishing) return;
+  const left = r.items.filter((q) => !answered(q.i)).length;
+  if (!timeUp && !(await ask(left ? TT(`${left} ta savolga javob berilmagan. Baribir topshirasizmi?`, `Без ответа: ${left}. Всё равно сдать?`, `${left} questions are unanswered. Submit anyway?`) : TT("Imtihonni topshirasizmi?", "Сдать экзамен?", "Submit the exam?")))) return;
+  X.finishing = true; clearInterval(X.t);
+  try { X.aud && X.aud.pause(); } catch {}
+  V.innerHTML = loading(timeUp ? TT("⏱ Vaqt tugadi — javoblar topshirilmoqda…", "⏱ Время вышло — сдаём ответы…", "⏱ Time is up — submitting…") : TT("Tekshirilmoqda…", "Проверяем…", "Checking…"));
+  let res; for (let k = 0; k < 3 && !res; k++) { try { res = await api("exam_finish", { aid: r.aid }); } catch { await new Promise((ok) => setTimeout(ok, 1500)); } }
+  X.finishing = false;
+  if (!res || res.error) { toast(t("err")); return roomOpen(r.aid); }
+  roomResult(res);
+}
+function roomResult(r) {
+  clearInterval(X.t); X.room = null; X.open = null; X.script = null; X.menu = null;
+  document.body.classList.remove("xroom");
+  try { if (!L.ws) tg?.disableClosingConfirmation(); } catch {}
+  const rv = r.review || [];
+  const ok = r.okn ?? rv.filter((x) => x.ok).length, n = r.total ?? rv.length;
+  V.innerHTML = `<div class="xres"><b style="font-size:40px">🏁</b><h2>${esc(r.name || "")}</h2>
+    ${n ? `<div class="big">${ok}/${n}</div><p class="hint">${Math.round((100 * ok) / Math.max(1, n))}%${r.timeUp ? " · ⏱ " + TT("vaqt tugadi", "время вышло", "time up") : ""}</p>` : ""}
+    ${r.html ? `<div class="msg bot">${tgHtml(r.html)}</div>` : r.writing ? `<p class="hint">${TT("Natija chatga yuborildi.", "Результат отправлен в чат.", "The result was sent to the chat.")}</p>` : ""}
+    <p class="hint">${TT("Bu rasmiy natija emas — mashq uchun taxminiy baho.", "Это не официальный результат — примерная оценка.", "Not an official score — a practice estimate.")}</p></div>
+    ${rv.length ? `<h2>🔎 ${TT("Tahlil", "Разбор", "Review")}</h2>${rv.map((x) => `<div class="xrv ${x.ok ? "good" : "bad"}"><b>${x.i + 1}. ${esc(x.q)}</b>
+      <small>${x.ok ? "✅" : "❌"} ${TT("Sizning javobingiz", "Ваш ответ", "Your answer")}: ${x.given === null ? "—" : esc(x.given)}</small>${x.ok ? "" : `<small>✔️ ${TT("To'g'ri", "Верно", "Correct")}: <b>${esc(x.right)}</b></small>`}
+      ${x.explain ? `<small>💡 ${esc(x.explain)}</small>` : ""}${x.script ? `<details><summary class="hint">🎧 ${TT("Yozuv matni", "Текст записи", "Transcript")}</summary><div class="xpas">${esc(x.script)}</div></details>` : ""}</div>`).join("")}` : ""}
+    <button class="btn" onclick="examHome()">📝 ${TT("Yana imtihon", "Ещё экзамен", "Another exam")}</button><button class="btn ghost" onclick="go('chat')">💬 Chat</button>`;
+  window.scrollTo(0, 0);
+}
+function roomWrite() {
+  const r = X.room;
+  if (r.submitted) return roomWriteWait();
+  const words = (x) => (x.match(/[\p{L}\p{N}']+/gu) || []).length;
+  V.innerHTML = `<div class="xr">${roomHead("✍️ " + TT("Yozish", "Письмо", "Writing"))}
+    <div class="xpas">${esc(r.task)}</div>
+    <textarea id="xw" style="min-height:42vh" placeholder="${TT("Javobingizni shu yerga yozing…", "Пишите ответ здесь…", "Write your answer here…")}"></textarea><div class="wcount" id="xwc">0</div>
+    <button class="btn" id="xws">🏁 ${TT("Topshirish", "Сдать", "Submit")}</button></div>`;
+  const ta = $("#xw"), key = "gb_xw_" + r.aid;
+  try { ta.value = localStorage.getItem(key) || ""; } catch {}
+  const upd = () => { $("#xwc").textContent = `${words(ta.value)} ${TT("so'z", "слов", "words")} · ${ta.value.replace(/\s/g, "").length} ${TT("belgi", "знаков", "chars")}`; try { localStorage.setItem(key, ta.value); } catch {} };
+  ta.oninput = upd; upd();
+  $("#xws").onclick = () => roomWriteSubmit(false);
+}
+async function roomWriteSubmit(timeUp) {
+  const r = X.room, ta = $("#xw"); if (!r || !ta) return;
+  const text = ta.value.trim();
+  if (!timeUp && text.length < 20) return toast(TT("Javob juda qisqa", "Ответ слишком короткий", "The answer is too short"));
+  if (!timeUp && !(await ask(TT("Javobni topshirasizmi? Keyin o'zgartirib bo'lmaydi.", "Сдать ответ? Изменить будет нельзя.", "Submit your answer? You can't change it afterwards.")))) return;
+  if (text.length < 20) { toast(TT("⏱ Vaqt tugadi", "⏱ Время вышло", "⏱ Time is up")); return roomFinish(true); }
+  clearInterval(X.t);
+  let res; try { res = await api("exam_write", { aid: r.aid, text }); } catch { res = { error: "x" }; }
+  if (!res.ok) { toast(t("err")); X.t = setInterval(roomTick, 1000); return; }
+  try { localStorage.removeItem("gb_xw_" + r.aid); } catch {}
+  r.submitted = true; roomWriteWait();
+}
+function roomWriteWait() {
+  const aid = X.room.aid;
+  V.innerHTML = `<div class="ok"><b>🧑‍🏫</b><h2>${TT("Imtihonchi baholamoqda…", "Экзаменатор проверяет…", "The examiner is grading…")}</h2><p class="hint">${TT("Odatda 1 daqiqagacha. Natija shu yerda va chatda chiqadi.", "Обычно до минуты. Результат появится здесь и в чате.", "Usually under a minute. The result appears here and in the chat.")}</p></div>`;
+  const t0 = Date.now();
+  const step = async () => {
+    if (tab() !== "exam") return;
+    let q = null; try { q = await api("exam_room", { aid }); } catch {}
+    if (q && q.done) return roomResult(q);
+    if (Date.now() - t0 > 240000) return roomResult({ name: X.room ? X.room.name : "", writing: true });
+    setTimeout(step, 3000);
+  };
+  setTimeout(step, 3000);
+}
+async function roomExit(to) {
+  if (!(await ask(TT("Imtihon xonasidan chiqasizmi? Vaqt to'xtamaydi — «📝 Imtihon» bo'limidan qaytib davom ettirishingiz mumkin.", "Выйти из экзаменационного зала? Время идёт — можно вернуться в разделе «📝 Экзамен».", "Leave the exam room? The timer keeps running — you can come back from the «📝 Exam» section.")))) return;
+  try { X.aud && X.aud.pause(); } catch {}
+  clearInterval(X.t); document.body.classList.remove("xroom"); X.leaving = true; X.menu = null;
+  try { go(to || "home"); } finally { X.leaving = false; }
+}
 // 📋 darslar ro'yxati va o'chirish
 const ask = (q) => new Promise((res) => { try { tg.showConfirm(q, (ok) => res(ok)); } catch { res(confirm(q)); } });
 async function lessonsView(id) {
@@ -908,15 +1191,29 @@ async function delCourse(id) {
   if (!(await ask(TT(`"${c ? c.subject : ""}" kursi butunlay o'chirilsinmi? Darslar, so'zlar va natijalar qaytarib bo'lmaydigan tarzda o'chadi.`, `Удалить курс «${c ? c.subject : ""}» полностью? Восстановить нельзя.`, `Delete the course "${c ? c.subject : ""}" completely? This cannot be undone.`)))) return;
   try { await api("tutor_delete", { course_id: id }); toast("🗑"); ME.courses = (ME.courses || []).filter((x) => Number(x.id) !== Number(id)); go("tutor"); refreshMe(); } catch { toast(t("err")); }
 }
-async function refreshMe() { try { const f = await api("me"); ME = f; LANG = f.lang || LANG; if (document.querySelector("nav button.on")?.dataset.t === "tutor" && !L.ws) tutor(); } catch {} }
+const tab = () => document.querySelector("nav button.on")?.dataset.t;
+const coursesSig = (m) => JSON.stringify(((m && m.courses) || []).map((c) => [c.id, c.ready, c.day_index, c.total, c.subject]));
+/** Kurslar yangilandi (yaratildi, reja tayyor, dars o'tildi) — Ustoz AI sahifasi darhol yangilanadi. */
+async function refreshMe(force) {
+  C.meAt = Date.now();
+  try {
+    const f = await api("me"); const ch = coursesSig(f) !== coursesSig(ME);
+    ME = f; LANG = f.lang || LANG;
+    if ((ch || force) && tab() === "tutor" && !L.ws) { const h = $("#tcl"); if (h) h.innerHTML = coursesHtml(ME.courses || []); else tutor(); }
+  } catch {}
+}
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") poll(); });
 function go(tab) {
+  if (document.body.classList.contains("xroom") && tab !== "exam" && !X.leaving) { roomExit(tab); return; }
   stopRing();
   if (L.ws && !L.ended) endLive(true);
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.t === tab));
   C.on = tab === "chat";
-  ({ home, tutor, profile, chat })[tab]();
-  window.scrollTo(0, 0);
+  clearInterval(X.t); document.body.classList.remove("xroom");
+  try { if (!L.ws) tg?.disableClosingConfirmation(); } catch {}
+  ({ home, tutor, profile, chat, exam })[tab]();
+  if (tab !== "chat") window.scrollTo(0, 0);
+  if (tab === "tutor") { refreshMe(true); clearTimeout(C.t); C.t = setTimeout(poll, 6000); }
 }
 document.querySelectorAll("nav button").forEach((b) => b.onclick = () => { haptic(); go(b.dataset.t); });
 (async () => {
