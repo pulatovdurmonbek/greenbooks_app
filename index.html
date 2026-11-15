@@ -169,6 +169,18 @@ body.xroom nav{display:none}body.xroom{padding-bottom:24px}
 .xres{text-align:center;padding:14px 6px}.xres .big{font-size:44px;font-weight:800;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}.xres .msg{max-width:100%;text-align:left;margin-top:10px}
 .xrv{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:7px;font-size:14px}.xrv.bad{border-left:4px solid #e5484d}.xrv.good{border-left:4px solid #16a34a}.xrv small{display:block;color:var(--hint)}
 .wcount{color:var(--hint);font-size:13px;text-align:right;margin-top:4px}
+/* 🧑‍🏫 fotorealistik ustoz (og'iz ovozga mos harakatlanadi) */
+.tch.ph{position:relative;aspect-ratio:1/1;overflow:visible}
+.tch.ph .phin{position:absolute;inset:0;border-radius:18px;overflow:hidden;background:var(--card2);box-shadow:var(--shadow-s)}
+.tch.ph .fr{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .22s}
+.tch.ph .f-base{opacity:1;transition:none}.tch.ph .f-half,.tch.ph .f-open,.tch.ph .f-blink{transition:opacity .05s}
+.tch.ph.m-happy .f-happy,.tch.ph.m-proud .f-happy,.tch.ph.m-serious .f-serious,.tch.ph.m-angry .f-serious,.tch.ph.m-thinking .f-think,.tch.ph.m-surprised .f-surprised{opacity:1}
+.tch.ph.talk .f-happy,.tch.ph.talk .f-serious,.tch.ph.talk .f-think,.tch.ph.talk .f-surprised{opacity:0}
+.tch.ph.blink:not(.talk) .f-blink{opacity:1}
+.tch.ph .svgf{display:none}.tch.ph.noph .svgf{display:block;width:100%;height:auto}.tch.ph.noph .phin,.tch.ph.noph .stick{display:none}
+.tch.ph .stick{position:absolute;left:62%;bottom:8%;width:70%;height:40%;transform-origin:0% 100%;transform:rotate(28deg);transition:transform .45s cubic-bezier(.3,1.4,.5,1);pointer-events:none;overflow:visible}
+.tch.ph.point .stick{transform:rotate(-18deg)}
+.tch.ph.listen .phin{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 45%,transparent)}
 </style>
 </head>
 <body>
@@ -328,9 +340,23 @@ async function startLesson(id) {
 }
 
 // ------------------------------------------------------------------ 🧑‍🏫 ustoz qiyofasi: erkak/ayol, yuz ifodasi, gapirish, ko'rsatgich tayoqcha
+const AVB = API.replace(/\/api\/$/, "/avatar/");
+const AVF = ["base", "half", "open", "blink", "happy", "serious", "think", "surprised"];
+/** Ustoz: fotorealistik kadrlar (yuklanmaguncha — chizilgan ustoz). */
 function teacherSvg(g, level) {
+  g = g === "m" ? "m" : "f";
+  return `<div class="tch ph noph m-neutral" data-g="${g}"><div class="phin">${AVF.map((f) => `<img class="fr f-${f}" alt="" src="${AVB}${g}/${f}" onload="avLoad(this)" onerror="avErr(this)">`).join("")}</div>
+    <svg class="stick" viewBox="0 0 100 40"><line x1="0" y1="38" x2="98" y2="4" stroke="#7c4a1e" stroke-width="2.6" stroke-linecap="round"/><circle cx="98" cy="4" r="2.2" fill="#fde68a"/></svg>${teacherCartoon(g, level)}</div>`;
+}
+function avLoad(img) { if (img.classList.contains("f-base")) { img.closest(".tch")?.classList.remove("noph"); lipStart(); } }
+function avErr(img) {
+  // kadr hali yaratilmoqda (birinchi marta) — biroz kutib qayta so'raymiz
+  img.style.visibility = "hidden"; const n = (img._n = (img._n || 0) + 1); if (n > 8) return;
+  setTimeout(() => { if (!img.isConnected) return; img.style.visibility = ""; img.src = img.src.split("?")[0] + "?r=" + n; }, 15000 + n * 5000);
+}
+function teacherCartoon(g, level) {
   const f = g === "f", skin = "#f2c9a0", hair = f ? "#3b2314" : "#2b2118", suit = f ? "#0f766e" : "#1e3a8a";
-  return `<svg class="tch m-neutral" viewBox="0 0 230 230" xmlns="http://www.w3.org/2000/svg" aria-label="teacher">
+  return `<svg class="svgf" viewBox="0 0 230 230" xmlns="http://www.w3.org/2000/svg" aria-label="teacher">
   ${f ? `<path d="M40 86 Q36 150 50 176 L110 176 Q124 150 120 86 Q118 40 80 38 Q42 40 40 86Z" fill="${hair}"/>` : ""}
   <path d="M30 230 Q30 160 56 150 L104 150 Q130 160 130 230Z" fill="${suit}"/>
   <path d="M68 150 L80 176 L92 150Z" fill="#fff"/>${f ? `<circle cx="80" cy="168" r="3" fill="#fde68a"/>` : `<path d="M77 156 L83 156 L86 190 L80 198 L74 190Z" fill="#b91c1c"/>`}
@@ -395,6 +421,41 @@ function moodFromText(t) {
   if (/\?\s*$/.test(s)) return "thinking";
   return null;
 }
+// ------------------------------------------------------------------ 👄 og'iz harakati (lip-sync): ustoz ovozining balandligi → og'iz kadri
+const LIP = { an: new Map(), lvl: 0, quiet: 0, raf: 0 };
+/** Audio kontekst uchun tahlilchi (ovoz u orqali karnayga o'tadi). */
+function lipAn(ctx) {
+  let a = LIP.an.get(ctx);
+  if (!a) { a = ctx.createAnalyser(); a.fftSize = 1024; a.smoothingTimeConstant = 0.2; a.connect(ctx.destination); a._buf = new Float32Array(a.fftSize); LIP.an.set(ctx, a); }
+  lipStart(); return a;
+}
+/** Chatdagi ovozli xabar (ustoz javobi) — o'ynayotganda og'iz unga mos qimirlaydi. */
+function lipMedia(audio) {
+  if (audio._lip) return;
+  audio._lip = true;
+  try {
+    LIP.mctx = LIP.mctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (LIP.mctx.state === "suspended") LIP.mctx.resume().catch(() => {});
+    LIP.mctx.createMediaElementSource(audio).connect(lipAn(LIP.mctx));
+  } catch { lipStart(); }
+}
+function lipStart() { if (!LIP.raf) LIP.raf = requestAnimationFrame(lipTick); }
+function lipTick(t) {
+  LIP.raf = requestAnimationFrame(lipTick);
+  const els = document.querySelectorAll(".tch.ph:not(.noph)");
+  if (!els.length) return;
+  const talking = [...els].some((e) => e.classList.contains("talk"));
+  let v = 0;
+  if (talking) for (const a of LIP.an.values()) { a.getFloatTimeDomainData(a._buf); let s2 = 0; for (let i = 0; i < a._buf.length; i += 2) s2 += a._buf[i] * a._buf[i]; v = Math.max(v, Math.sqrt(s2 / (a._buf.length / 2)) * 5); }
+  // ovoz tahlilchiga yetmasa (masalan, eski telefon) — tabiiy gapirishga o'xshash taqlid
+  LIP.quiet = talking && v < 0.004 ? LIP.quiet + 1 : 0;
+  if (LIP.quiet > 25) v = 0.15 + 0.35 * Math.abs(Math.sin(t / 95) * Math.sin(t / 37 + 1));
+  LIP.lvl += (v - LIP.lvl) * (v > LIP.lvl ? 0.55 : 0.3);
+  const open = talking && LIP.lvl > 0.34, half = talking && !open && LIP.lvl > 0.1;
+  els.forEach((e) => { const h = e.querySelector(".f-half"), o = e.querySelector(".f-open"); if (h) h.style.opacity = half ? 1 : 0; if (o) o.style.opacity = open ? 1 : 0; });
+}
+// ko'z pirpiratish (3–6 soniyada bir)
+(function blink() { setTimeout(() => { document.querySelectorAll(".tch.ph").forEach((e) => { e.classList.add("blink"); setTimeout(() => e.classList.remove("blink"), 140); }); blink(); }, 3000 + Math.random() * 3000); })();
 // ------------------------------------------------------------------ 🎙 Jonli dars (Gemini Live, real vaqt)
 const L = { ws: null, inCtx: null, outCtx: null, stream: null, node: null, playT: 0, srcs: [], muted: false, log: [], cur: null, t0: 0, timer: null, course: 0, ended: false, ready: false, max: 900, warned: false };
 const WORKLET = "class M extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('mic',M)";
@@ -418,7 +479,7 @@ function playPcm(b64) {
   if (L.outCtx.state === "suspended") L.outCtx.resume().catch(() => {});
   const buf = L.outCtx.createBuffer(1, n, 24000), ch = buf.getChannelData(0);
   for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; ch[i] = v / 32768; }
-  const src = L.outCtx.createBufferSource(); src.buffer = buf; src.connect(L.outCtx.destination);
+  const src = L.outCtx.createBufferSource(); src.buffer = buf; src.connect(lipAn(L.outCtx));
   const at = Math.max(L.outCtx.currentTime + 0.03, L.playT); src.start(at); L.playT = at + buf.duration;
   L.srcs.push(src); src.onended = () => { L.srcs = L.srcs.filter((x) => x !== src); if (!L.srcs.length) setState("listen"); };
   setState("talk");
@@ -792,7 +853,7 @@ function bubble(it) {
   const me = String(it.kind).startsWith("you_"), k = me ? it.kind.slice(4) : it.kind;
   let body = it.html ? (me ? esc(it.html) : tgHtml(it.html)) : "";
   if (k === "doc" && it.url) body += `<div class="att">📄<b>${esc(it.name || "fayl")}</b><button data-dl="${esc(it.url)}" data-n="${esc(it.name || "fayl")}">⬇️</button></div>`;
-  if (k === "voice" && it.url) body = `<audio controls preload="none" src="${esc(it.url)}"></audio>` + (body ? `<div>${body}</div>` : "");
+  if (k === "voice" && it.url) body = `<audio controls preload="none" crossorigin="anonymous" src="${esc(it.url)}"></audio>` + (body ? `<div>${body}</div>` : "");
   if (k === "photo" && it.url) body = `<img loading="lazy" src="${esc(it.url)}">` + (body ? `<div>${body}</div>` : "");
   if (k === "invoice") body += `<div class="kbd"><div><button data-inv="${esc(it.invoice || "")}">💳 ${TT("To'lash", "Оплатить", "Pay")}</button></div></div>`;
   return `<div class="msg ${me ? "me" : "bot"}" id="m${it.id}">${body}${me ? "" : kbHtml(it.markup, it.msg)}</div>`;
@@ -817,7 +878,7 @@ function renderStage() {
     if (st.fresh) pointAt(tc, bd);
   }
 }
-document.addEventListener("play", (e) => { if (e.target.tagName === "AUDIO" && e.target.closest(".msg.bot")) document.querySelector("#stgc .tch")?.classList.add("talk"); }, true);
+document.addEventListener("play", (e) => { if (e.target.tagName === "AUDIO" && e.target.closest(".msg.bot")) { lipMedia(e.target); document.querySelector("#stgc .tch")?.classList.add("talk"); } }, true);
 ["pause", "ended"].forEach((ev) => document.addEventListener(ev, (e) => { if (e.target.tagName === "AUDIO") document.querySelector("#stgc .tch")?.classList.remove("talk"); }, true));
 const SE = () => document.scrollingElement || document.documentElement;
 const nearEnd = () => { const e = SE(); return e.scrollHeight - e.scrollTop - window.innerHeight < 200; };
