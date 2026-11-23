@@ -1,0 +1,194 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GreenBooks · Boshqaruv</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#0f141c;--card:#18212d;--card2:#202b39;--line:#2d3a4b;--fg:#eef2f6;--mut:#94a3b3;--acc:#3ec28f;--acc2:#5b8cff;--warn:#f0b44c;--bad:#ef6a6a}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#f3f5f8;--card:#fff;--card2:#eef2f6;--line:#dbe2ea;--fg:#17202b;--mut:#5f6c7b}}
+:root[data-theme="light"]{--bg:#f3f5f8;--card:#fff;--card2:#eef2f6;--line:#dbe2ea;--fg:#17202b;--mut:#5f6c7b}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 -apple-system,Inter,Segoe UI,Roboto,Arial,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 14px 0;border-bottom:1px solid var(--line)}
+h1{font-size:18px;margin:0 0 8px;display:flex;align-items:center;gap:8px}h1 small{color:var(--mut);font-weight:500;font-size:12px}
+nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
+nav button{flex:0 0 auto;background:var(--card2);color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer}
+nav button.on{background:var(--acc);border-color:var(--acc);color:#05140d;font-weight:700}
+main{padding:14px;max-width:980px;margin:0 auto 80px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.kpi b{display:block;font-size:22px;line-height:1.2}.kpi span{color:var(--mut);font-size:12px}
+h2{font-size:15px;margin:18px 0 8px}.mut{color:var(--mut);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--mut);font-weight:600}
+input,select,textarea{width:100%;background:var(--card2);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit}
+textarea{min-height:70px;resize:vertical}label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
+.btn{display:inline-block;background:var(--acc);color:#05140d;border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer;margin:6px 6px 0 0}
+.btn.sec{background:var(--card2);color:var(--fg);border:1px solid var(--line);font-weight:600}.btn.bad{background:var(--bad);color:#fff}.btn:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}.row>*{flex:1 1 120px}
+.pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700;margin-right:4px}
+.p-prem{background:#f3d48b;color:#2a1e03}.p-pro{background:#9cc3ff;color:#0b1c3a}.p-free{background:var(--card2);color:var(--mut)}.p-trial{background:#b9f0d6;color:#063b25}.p-blk{background:var(--bad);color:#fff}
+.u{display:flex;justify-content:space-between;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}.u:hover{background:var(--card2)}
+.u .n{font-weight:600}.u .r{text-align:right;color:var(--mut);font-size:12px;white-space:nowrap}
+.bar{height:8px;background:var(--card2);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#111a;backdrop-filter:blur(6px);color:#fff;padding:9px 14px;border-radius:10px;font-size:13px;display:none;z-index:9}
+.err{color:var(--bad)}.ok{color:var(--acc)}pre{white-space:pre-wrap;font:inherit;margin:0}
+.search{position:relative}.search input{padding-left:34px}.search:before{content:"🔍";position:absolute;left:10px;top:8px}
+</style></head><body>
+<header><h1>📗 GreenBooks · Boshqaruv <small id="who"></small></h1><nav id="tabs"></nav></header>
+<main id="main"><div class="card mut">Yuklanmoqda…</div></main>
+<div id="toast"></div>
+<script>
+const TG = window.Telegram && Telegram.WebApp; if (TG) { TG.ready(); TG.expand(); if (TG.colorScheme) document.documentElement.dataset.theme = TG.colorScheme; }
+const API = new URLSearchParams(location.search).get('api') || '';
+let ME = null, TAB = 'home', UF = { q: '', filter: 'all', offset: 0 };
+const $ = (s) => document.querySelector(s);
+function h(tag, attrs, ...kids) { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v !== undefined && v !== null && v !== false) e.setAttribute(k, v === true ? '' : v); } for (const c of kids.flat()) if (c !== null && c !== undefined && c !== false) e.append(c.nodeType ? c : String(c)); return e; }
+function toast(t, bad) { const e = $('#toast'); e.textContent = t; e.style.background = bad ? '#b33a' : '#111c'; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 2600); }
+async function api(a, body) { const r = await fetch(API + '/api/adm_' + a, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...(body || {}), initData: TG ? TG.initData : '' }) }); const j = await r.json().catch(() => ({ error: 'net' })); if (j.error) throw new Error(j.error); return j; }
+const N = (n) => { n = Number(n || 0); return n >= 1e9 ? (n / 1e9).toFixed(2) + ' mlrd' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' mln' : n >= 1e4 ? (n / 1e3).toFixed(1) + ' ming' : n.toLocaleString('ru-RU'); };
+const D = (s) => s ? new Date(s).toLocaleDateString('ru-RU') : '—';
+const DT = (s) => s ? new Date(s).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+const kpi = (v, l) => h('div', { class: 'card kpi' }, h('b', {}, v), h('span', {}, l));
+const ERR = { forbidden: "Bu panel faqat bot egasi va adminlar uchun.", owner_only: "Bu bo'lim faqat bot egasi (CEO) uchun.", auth: "Telegram orqali oching (bot → /admin → 🖥 To'liq boshqaruv paneli).", net: "Internet yoki server xatosi.", value: "Qiymat noto'g'ri.", user: "Foydalanuvchi topilmadi (u botga /start bosgan bo'lishi kerak).", balance: "Bot balansida Stars yetarli emas.", small: "Bunday kichik miqdorga sovg'a yo'q.", gifts: "Sovg'alar ro'yxati mavjud emas." };
+const em = (e) => ERR[e.message] || e.message;
+function tierPills(x) { const a = []; if (x.blocked) a.push(h('span', { class: 'pill p-blk' }, 'blok')); if (x.premium) a.push(h('span', { class: 'pill p-prem' }, '💎 ' + D(x.premium))); else if (x.pro) a.push(h('span', { class: 'pill p-pro' }, '📄 ' + D(x.pro))); else a.push(h('span', { class: 'pill p-free' }, 'bepul')); if (x.trial) a.push(h('span', { class: 'pill p-trial' }, '🎓 sinov')); return a; }
+
+const TABS = [['home', '📊 Umumiy'], ['users', '👥 Foydalanuvchilar'], ['plans', '💰 Narxlar', 1], ['sections', '🧩 Bo\'limlar', 1], ['promos', '🎁 Aksiyalar', 1], ['refs', '🔗 Referal', 1], ['stars', '⭐ Stars', 1], ['settings', '⚙️ Sozlamalar', 1]];
+function nav() { const n = $('#tabs'); n.innerHTML = ''; for (const [k, t, own] of TABS) { if (own && !ME.owner) continue; n.append(h('button', { class: TAB === k ? 'on' : '', onclick: () => go(k) }, t)); } }
+function go(k) { TAB = k; nav(); render(); window.scrollTo(0, 0); }
+async function render() { const m = $('#main'); m.innerHTML = ''; m.append(h('div', { class: 'card mut' }, 'Yuklanmoqda…')); try { const v = await VIEWS[TAB](); m.innerHTML = ''; m.append(...[].concat(v)); } catch (e) { m.innerHTML = ''; m.append(h('div', { class: 'card err' }, '⚠️ ' + em(e))); } }
+
+const VIEWS = {
+  async home() {
+    const o = await api('overview'); const out = [];
+    out.push(h('div', { class: 'grid' }, kpi(N(o.users), `foydalanuvchi · bugun +${o.new_today}, hafta +${o.new_week}`), kpi(N(o.active_today), `bugun faol · hafta ${N(o.active_week)}`),
+      kpi(o.premium + ' / ' + o.pro, '💎 Premium / 📄 Pro obunachi'), kpi(o.trial, '🎓 Ustoz sinovida'),
+      kpi(N(o.stars_total) + ' ⭐', `jami to'langan · 30 kun ${N(o.stars_30d)}, bugun ${o.stars_today}`), kpi(N(o.uzs_30d) + " so'm", `karta orqali (30 kun) · to'lovlar ${o.pays_30d}`),
+      o.balance !== null ? kpi(N(o.balance) + ' ⭐', 'bot Stars balansi') : null, kpi(o.ref_active + ' / ' + o.ref_joined, '🔗 referal: faol / kelgan'),
+      kpi(o.jobs_today, `ish bugun · xato ${o.jobs_failed}`)));
+    const t = o.tokens; out.push(h('h2', {}, '🧮 AI tokenlar'));
+    const b = o.budget; const card = h('div', { class: 'card' }, h('div', { class: 'grid' }, kpi(N(t.today), `bugun · ${t.calls_today} so'rov`), kpi(N(t.week), '7 kun'), kpi(N(t.month), 'shu oy'), kpi('$' + t.usd_month, 'taxminiy xarajat (oy)')));
+    if (b.month) { const used = Math.min(100, Math.round(100 * (b.month - b.left) / b.month)); card.append(h('div', { class: 'mut' }, `Oylik byudjet: ${N(b.month)} · qolgan: `, h('b', {}, N(b.left)), ` (${100 - used}%)`), h('div', { class: 'bar' }, h('i', { style: `width:${used}%` }))); }
+    else card.append(h('div', { class: 'mut' }, "Oylik token byudjeti qo'yilmagan — ⚙️ Sozlamalarda qo'ysangiz, «qolgan miqdor» ko'rinadi."));
+    out.push(card);
+    if (o.cooldowns.length) out.push(h('div', { class: 'card' }, h('b', {}, '⏸ Limiti tugagan AI xizmatlar'), ...o.cooldowns.map((c) => h('div', { class: 'mut' }, `${c.provider} — ${DT(c.until)} gacha (${c.reason || ''})`))));
+    out.push(h('div', { class: 'card' }, h('table', {}, h('tr', {}, h('th', {}, 'Xizmat / model (oy)'), h('th', {}, "So'rov"), h('th', {}, 'Token'), h('th', {}, '$')),
+      ...o.providers.map((p) => h('tr', {}, h('td', {}, p.provider + ' · ' + p.model), h('td', {}, N(p.calls)), h('td', {}, N(p.tokens)), h('td', {}, p.usd))))));
+    out.push(h('h2', {}, "🧩 Bo'limlar (7 kun)"));
+    out.push(h('div', { class: 'card' }, h('table', {}, h('tr', {}, h('th', {}, "Bo'lim"), h('th', {}, 'Ishlar'), h('th', {}, 'AI token')),
+      ...o.sections.map((s) => h('tr', {}, h('td', {}, s.name), h('td', {}, N(s.jobs)), h('td', {}, N(s.tokens)))), h('tr', {}, h('td', {}, '💬 Suhbat / boshqa'), h('td', {}, '—'), h('td', {}, N(o.chat.tokens))))));
+    out.push(h('h2', {}, "🏆 Eng ko'p token ishlatganlar (30 kun)"));
+    out.push(h('div', { class: 'card' }, ...o.top.map((u) => h('div', { class: 'u', onclick: () => openUser(u.id) }, h('div', {}, h('div', { class: 'n' }, u.name || u.id), h('div', { class: 'mut' }, u.username ? '@' + u.username : u.id)), h('div', { class: 'r' }, N(u.tokens) + ' token')))));
+    if (o.promos.length) out.push(h('div', { class: 'card' }, h('b', {}, '🎁 Faol aksiyalar'), ...o.promos.map((p) => h('div', { class: 'mut' }, `${p.title} — −${p.pct}% · ${D(p.ends_at)} gacha`))));
+    return out;
+  },
+  async users() {
+    const box = h('div', {}); const list = h('div', { class: 'card' }, h('div', { class: 'mut' }, 'Yuklanmoqda…'));
+    const q = h('input', { placeholder: "Ism, @username yoki ID bo'yicha qidirish", value: UF.q });
+    const f = h('select', {}, ...[['all', 'Hammasi'], ['subs', 'Obunachilar (Pro+Premium)'], ['premium', '💎 Premium'], ['pro', '📄 Pro'], ['free', 'Bepul'], ['trial', '🎓 Ustoz sinovida'], ['paid', "💳 To'lov qilganlar"], ['expired', 'Obunasi tugaganlar'], ['ref', '🔗 Taklif qilganlar'], ['blocked', '🚫 Bloklangan']].map(([v, t]) => h('option', { value: v, selected: UF.filter === v }, t)));
+    const load = async () => { list.innerHTML = ''; list.append(h('div', { class: 'mut' }, 'Yuklanmoqda…')); try { const r = await api('users', UF); list.innerHTML = '';
+      list.append(h('div', { class: 'mut' }, `Topildi: ${r.total} · ${UF.offset + 1}–${UF.offset + r.rows.length}`));
+      for (const x of r.rows) list.append(h('div', { class: 'u', onclick: () => openUser(x.id) }, h('div', {}, h('div', { class: 'n' }, x.name || '—', ' ', h('span', { class: 'mut' }, x.username ? '@' + x.username : '')), h('div', {}, tierPills(x)), h('div', { class: 'mut' }, `ID ${x.id} · qo'shilgan ${D(x.joined)}`)),
+        h('div', { class: 'r' }, N(x.tokens) + ' token', h('br'), (x.stars ? x.stars + ' ⭐ · ' : '') + (x.refs ? x.refs + ' taklif' : ''), h('br'), 'oxirgi: ' + DT(x.seen))));
+      const pg = h('div', {}); if (UF.offset > 0) pg.append(h('button', { class: 'btn sec', onclick: () => { UF.offset = Math.max(0, UF.offset - 50); load(); } }, '← Oldingi'));
+      if (UF.offset + r.rows.length < r.total) pg.append(h('button', { class: 'btn sec', onclick: () => { UF.offset += 50; load(); } }, 'Keyingi →')); list.append(pg);
+    } catch (e) { list.innerHTML = ''; list.append(h('div', { class: 'err' }, em(e))); } };
+    let tm; q.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { UF.q = q.value.trim(); UF.offset = 0; load(); }, 350); });
+    f.addEventListener('change', () => { UF.filter = f.value; UF.offset = 0; load(); });
+    box.append(h('div', { class: 'card' }, h('div', { class: 'search' }, q), h('label', {}, 'Filtr'), f), list); load(); return box;
+  },
+  async plans() {
+    const r = await api('plans'); const out = [h('div', { class: 'card mut' }, "📄 Pro — hujjatlar; 💎 Premium — hammasi + Ustoz AI. Narxni o'zgartirib «Saqlash»ni bosing. Faol aksiya bo'lsa, foydalanuvchiga chegirmali narx ko'rinadi" + (r.promo.pro || r.promo.premium ? ` (hozir: Pro −${r.promo.pro}%, Premium −${r.promo.premium}%).` : '.'))];
+    const form = (p) => { const tier = h('select', {}, h('option', { value: 'pro', selected: p.tier === 'pro' }, '📄 Pro'), h('option', { value: 'premium', selected: p.tier !== 'pro' }, '💎 Premium'));
+      const days = h('input', { type: 'number', value: p.days || 30, min: 1 }), stars = h('input', { type: 'number', value: p.stars || 100, min: 1 }), uzs = h('input', { type: 'number', value: p.uzs || 0, min: 0, step: 1000 });
+      const act = h('select', {}, h('option', { value: '1', selected: p.active !== false }, '✅ Sotuvda'), h('option', { value: '0', selected: p.active === false }, '⛔ Yashirin'));
+      return h('div', { class: 'card' }, h('div', { class: 'row' }, h('div', {}, h('label', {}, 'Tarif'), tier), h('div', {}, h('label', {}, 'Kun'), days), h('div', {}, h('label', {}, 'Stars ⭐'), stars), h('div', {}, h('label', {}, "Karta, so'm (0 — chek)"), uzs), h('div', {}, h('label', {}, 'Holat'), act)),
+        h('button', { class: 'btn', onclick: async () => { try { await api('plan_save', { id: p.id, tier: tier.value, days: days.value, stars: stars.value, uzs: uzs.value, active: act.value === '1' }); toast('✅ Saqlandi'); render(); } catch (e) { toast(em(e), 1); } } }, p.id ? 'Saqlash' : "➕ Qo'shish"),
+        p.id ? h('button', { class: 'btn bad', onclick: async () => { if (!confirm("Tarif o'chirilsinmi?")) return; await api('plan_del', { id: p.id }); render(); } }, "O'chirish") : null); };
+    out.push(...r.plans.map(form), h('h2', {}, '➕ Yangi tarif'), form({})); return out;
+  },
+  async sections() {
+    const r = await api('sections');
+    const out = [h('div', { class: 'card mut' }, "Har bo'lim uchun: qaysi tarifga ochiq va kuniga nechta (0 — alohida limit yo'q, umumiy AI limitlari amal qiladi). Admin va egasiga cheklov yo'q. 🎬 Video kunlik limitlari: ⚙️ Sozlamalarda.")];
+    for (const s of r.sections) { const tier = h('select', {}, ...[['free', '🆓 Hammaga (bepul)'], ['pro', '📄 Pro va Premium'], ['premium', '💎 Faqat Premium'], ['off', '⏸ Yopiq']].map(([v, t]) => h('option', { value: v, selected: s.tier === v }, t)));
+      const fr = h('input', { type: 'number', min: 0, value: s.free }), pr = h('input', { type: 'number', min: 0, value: s.pro }), pm = h('input', { type: 'number', min: 0, value: s.premium });
+      out.push(h('div', { class: 'card' }, h('b', {}, s.name), h('div', { class: 'row' }, h('div', { style: 'flex:2 1 180px' }, h('label', {}, 'Kimga ochiq'), tier), h('div', {}, h('label', {}, 'Bepul/kun'), fr), h('div', {}, h('label', {}, 'Pro/kun'), pr), h('div', {}, h('label', {}, 'Premium/kun'), pm)),
+        h('button', { class: 'btn', onclick: async () => { try { await api('sec_save', { key: s.key, tier: tier.value, free: fr.value, pro: pr.value, premium: pm.value }); toast('✅ Saqlandi'); } catch (e) { toast(em(e), 1); } } }, 'Saqlash'))); }
+    return out;
+  },
+  async promos() {
+    const r = await api('promos'); const out = [];
+    const title = h('input', { placeholder: 'Masalan: Yangi yil aksiyasi' }), body = h('textarea', { placeholder: 'Aksiya matni (shartlar, kimga)' }), pct = h('input', { type: 'number', min: 0, max: 90, value: 30 }), days = h('input', { type: 'number', min: 1, value: 7 });
+    const tiers = h('select', {}, h('option', { value: 'all' }, 'Pro va Premium'), h('option', { value: 'premium' }, 'Faqat 💎 Premium'), h('option', { value: 'pro' }, 'Faqat 📄 Pro'));
+    const bc = h('input', { type: 'checkbox', checked: true, style: 'width:auto' });
+    out.push(h('div', { class: 'card' }, h('b', {}, '➕ Yangi aksiya'), h('label', {}, 'Nomi'), title, h('label', {}, 'Matni'), body, h('div', { class: 'row' }, h('div', {}, h('label', {}, 'Chegirma, %'), pct), h('div', {}, h('label', {}, 'Davomiyligi, kun'), days), h('div', {}, h('label', {}, 'Qaysi tariflar'), tiers)),
+      h('label', {}, bc, ' Hammaga xabar yuborish'), h('button', { class: 'btn', onclick: async (ev) => { ev.target.disabled = true; try { await api('promo_save', { title: title.value, body: body.value, pct: pct.value, days: days.value, tiers: tiers.value, broadcast: bc.checked }); toast("✅ Aksiya e'lon qilindi"); render(); } catch (e) { toast(em(e), 1); ev.target.disabled = false; } } }, "🎁 E'lon qilish")));
+    const ST = { on: '🟢 faol', soon: '⏳ kutilmoqda', done: '⚪ tugagan', off: "⛔ to'xtatilgan" };
+    out.push(h('h2', {}, 'Aksiyalar'), ...r.promos.map((p) => h('div', { class: 'card' }, h('b', {}, p.title), ' ', h('span', { class: 'mut' }, `${ST[p.state]} · −${p.pct}% · ${p.tiers === 'all' ? 'Pro/Premium' : p.tiers} · ${D(p.starts_at)} – ${D(p.ends_at)}`), p.body ? h('pre', { class: 'mut' }, p.body) : null,
+      p.state === 'on' || p.state === 'soon' ? h('button', { class: 'btn bad', onclick: async () => { await api('promo_end', { id: p.id }); render(); } }, "To'xtatish") : null)));
+    return out;
+  },
+  async refs() {
+    const r = await api('refs'); const c = r.cfg;
+    return [h('div', { class: 'card' }, h('b', {}, '🔗 Taklif havolasi'), h('div', { class: 'mut' }, `Holat: ${c.on ? '✅ yoqilgan' : "⏸ o'chiq"} · har ${c.proN} faol do'st → 📄 Pro, har ${c.premN} → 💎 Premium (${c.days} kun). O'zgartirish: ⚙️ Sozlamalar.`),
+      h('div', { class: 'mut' }, "Har foydalanuvchi o'z havolasini botda /taklif yoki Profil → 👥 Do'stlarni taklif qilish orqali oladi. Faol do'st — havola orqali kelib, kamida bitta ish bajargan yangi foydalanuvchi.")),
+    h('h2', {}, "🏆 Eng ko'p taklif qilganlar"), h('div', { class: 'card' }, h('table', {}, h('tr', {}, h('th', {}, 'Foydalanuvchi'), h('th', {}, 'Kelgan'), h('th', {}, 'Faol'), h('th', {}, 'Sovg\'a (Pro/Prem)')),
+      ...r.top.map((t) => h('tr', { onclick: () => openUser(t.id), style: 'cursor:pointer' }, h('td', {}, t.name || t.id, ' ', h('span', { class: 'mut' }, t.username ? '@' + t.username : '')), h('td', {}, t.joined), h('td', {}, t.active), h('td', {}, `${t.pro} / ${t.premium}`)))))];
+  },
+  async stars() {
+    const r = await api('stars'); const out = [];
+    out.push(h('div', { class: 'grid' }, kpi(r.balance === null ? '—' : N(r.balance) + ' ⭐', 'bot balansi'), kpi(N(r.earned) + ' ⭐', "obunachilar to'lagan (jami)"), kpi(N(r.on_hold_est) + ' ⭐', "so'nggi 21 kun (hali yechib bo'lmasligi mumkin)")));
+    out.push(h('div', { class: 'card' }, h('pre', {}, r.help.replace(/<[^>]+>/g, ''))));
+    const to = h('input', { placeholder: 'ID yoki @username' }), amt = h('input', { type: 'number', min: 1, placeholder: 'Stars' }), note = h('input', { placeholder: 'Izoh (ixtiyoriy)' });
+    out.push(h('div', { class: 'card' }, h('b', {}, "🎁 Stars o'tkazish (sovg'a orqali)"), h('div', { class: 'mut' }, "Telegram botlarga Stars'ni to'g'ridan-to'g'ri yuborishga ruxsat bermaydi: bot balansidan sovg'a(lar) yuboriladi, qabul qiluvchi uni profilida Stars'ga almashtiradi (odatda biroz kamroq)."),
+      h('div', { class: 'row' }, h('div', {}, h('label', {}, 'Kimga'), to), h('div', {}, h('label', {}, 'Miqdor'), amt), h('div', {}, h('label', {}, 'Izoh'), note)),
+      h('button', { class: 'btn', onclick: async (ev) => { if (!confirm(`${amt.value} ⭐ ${to.value} ga yuborilsinmi?`)) return; ev.target.disabled = true; try { const x = await api('star_send', { to: to.value, amount: amt.value, note: note.value }); toast(x.ok ? `✅ ${x.gifts} ta sovg'a, ${x.sent} ⭐` : em(new Error(x.error)), !x.ok); render(); } catch (e) { toast(em(e), 1); ev.target.disabled = false; } } }, 'Yuborish')));
+    const to2 = h('input', { placeholder: 'ID yoki @username' }), mo = h('select', {}, h('option', { value: 3 }, '3 oy — 1000 ⭐'), h('option', { value: 6 }, '6 oy — 1500 ⭐'), h('option', { value: 12 }, '12 oy — 2500 ⭐'));
+    out.push(h('div', { class: 'card' }, h('b', {}, "💎 Telegram Premium sovg'a qilish"), h('div', { class: 'row' }, h('div', {}, h('label', {}, 'Kimga'), to2), h('div', {}, h('label', {}, 'Muddat'), mo)),
+      h('button', { class: 'btn', onclick: async () => { if (!confirm('Telegram Premium yuborilsinmi?')) return; try { const x = await api('star_tgprem', { to: to2.value, months: mo.value }); toast(x.ok ? '✅ Yuborildi' : '❌ ' + x.error, !x.ok); } catch (e) { toast(em(e), 1); } } }, 'Sovg\'a qilish')));
+    if (r.transfers.length) out.push(h('h2', {}, "O'tkazmalar"), h('div', { class: 'card' }, h('table', {}, ...r.transfers.map((t) => h('tr', {}, h('td', {}, DT(t.at)), h('td', {}, t.name || t.to), h('td', {}, t.stars + ' ⭐ ' + (t.kind === 'gift' ? "sovg'a" : t.kind)), h('td', { class: t.ok ? 'ok' : 'err' }, t.ok ? '✓' : '✗ ' + (t.note || '')))))));
+    if (r.tx.length) out.push(h('h2', {}, "Telegram tranzaksiyalari"), h('div', { class: 'card' }, h('table', {}, ...r.tx.map((t) => h('tr', {}, h('td', {}, DT(t.date)), h('td', { class: t.in ? 'ok' : 'err' }, (t.in ? '+' : '−') + t.amount + ' ⭐'), h('td', {}, t.who))))));
+    return out;
+  },
+  async settings() {
+    const r = await api('settings'); const s = r.settings, x = r.extra; const out = [];
+    const field = (key, label, val, type) => { const i = type === 'onoff' ? h('select', {}, h('option', { value: 'on', selected: val === 'on' || val === true }, '✅ Yoqilgan'), h('option', { value: 'off', selected: !(val === 'on' || val === true) }, "⏸ O'chiq")) : type === 'text' ? h('textarea', {}, val || '') : h('input', { type: 'number', min: 0, value: val });
+      return h('div', {}, h('label', {}, label), h('div', { class: 'row' }, i, h('button', { class: 'btn sec', style: 'flex:0 0 auto', onclick: async () => { try { await api('settings_set', { key, value: i.value }); toast('✅ Saqlandi'); } catch (e) { toast(em(e), 1); } } }, 'Saqlash'))); };
+    out.push(h('div', { class: 'card' }, h('b', {}, '💰 Rejim va limitlar'), field('paid_mode', 'Pullik rejim (o\'chiq — hammaga bepul)', s.paid, 'onoff'),
+      field('free_ai_day', 'Bepul: AI so\'rov/kun', s.freeAi), field('free_student_day', 'Bepul: talaba ishi/kun', s.freeStudent), field('prem_ai_day', 'Pro/Premium: AI so\'rov/kun', s.premAi), field('prem_student_day', 'Pro/Premium: talaba ishi/kun', s.premStudent),
+      field('ai_per_minute', 'AI so\'rov/daqiqa (bitta foydalanuvchi)', s.perMinute), field('free_video_day', '🎬 Video/kun: bepul', s.freeVideo), field('pro_video_day', '🎬 Video/kun: Pro', s.proVideo), field('prem_video_day', '🎬 Video/kun: Premium', s.premVideo),
+      field('manual_pay_text', "💳 Karta orqali to'lov ko'rsatmasi (bo'sh — o'chiq)", s.manualText, 'text')));
+    out.push(h('div', { class: 'card' }, h('b', {}, '🎓 Ustoz AI bepul sinov'), h('div', { class: 'mut' }, "Premiumsiz foydalanuvchi Ustoz AI'dan birinchi marta foydalanganda bir martalik sinov ochiladi (Premium darajasida)."), field('trial_on', 'Sinov', x.trial_on, 'onoff'), field('trial_days', 'Necha kun', x.trial_days)));
+    out.push(h('div', { class: 'card' }, h('b', {}, '🔗 Referal'), field('ref_on', 'Sovg\'alar', x.ref_on, 'onoff'), field('ref_pro_n', 'Necha faol do\'st uchun 📄 Pro', x.ref_pro_n), field('ref_prem_n', 'Necha faol do\'st uchun 💎 Premium', x.ref_prem_n), field('ref_days', 'Sovg\'a muddati, kun', x.ref_days)));
+    out.push(h('div', { class: 'card' }, h('b', {}, '🧮 AI token byudjeti'), h('div', { class: 'mut' }, "Oyiga necha token sarflashni rejalashtirasiz (masalan, xizmatlar bepul limiti yoki to'lagan miqdoringiz). Panel «qolgan miqdor»ni shundan hisoblaydi. 0 — o'chiq."), field('ai_budget_month', 'Token / oy', x.ai_budget_month)));
+    return out;
+  },
+};
+
+async function openUser(id) {
+  const m = $('#main'); m.innerHTML = ''; m.append(h('div', { class: 'card mut' }, 'Yuklanmoqda…'));
+  let x; try { x = await api('user', { id }); } catch (e) { m.innerHTML = ''; m.append(h('div', { class: 'card err' }, em(e))); return; }
+  m.innerHTML = ''; window.scrollTo(0, 0);
+  m.append(h('button', { class: 'btn sec', onclick: () => go(TAB) }, '← Orqaga'));
+  m.append(h('div', { class: 'card' }, h('h2', { style: 'margin:0' }, x.name || '—', ' ', h('span', { class: 'mut' }, x.username ? '@' + x.username : '')), h('div', {}, tierPills(x), x.admin ? h('span', { class: 'pill p-pro' }, 'admin') : null),
+    h('div', { class: 'mut' }, `ID ${x.id} · til ${x.lang} · qo'shilgan ${D(x.joined)} · oxirgi ${DT(x.seen)}`),
+    x.trial ? h('div', { class: 'mut' }, `🎓 Ustoz sinovi: ${D(x.trial)} gacha`) : x.trial_used ? h('div', { class: 'mut' }, '🎓 Ustoz sinovi ishlatilgan') : null,
+    x.ref_by ? h('div', { class: 'mut' }, `🔗 Taklif qilgan: ${x.ref_by.name} (${x.ref_by.id})`) : null));
+  m.append(h('div', { class: 'grid' }, kpi(N(x.tokens.today), 'token bugun'), kpi(N(x.tokens.month), 'token 30 kun'), kpi(N(x.tokens.total), 'token jami'), kpi(x.stars + ' ⭐', "to'lagan"),
+    kpi(`${x.today.ai} / ${x.today.student} / ${x.today.video}`, 'bugun: AI / talaba / video'), kpi(`${x.refs.active} / ${x.refs.joined}`, '🔗 taklif: faol / kelgan')));
+  m.append(h('h2', {}, "🧩 Nimadan foydalanyapti (30 kun)"), h('div', { class: 'card' }, x.sections.length ? h('table', {}, h('tr', {}, h('th', {}, "Bo'lim"), h('th', {}, 'Ishlar'), h('th', {}, 'AI token'), h('th', {}, 'Oxirgi')),
+    ...x.sections.map((s) => h('tr', {}, h('td', {}, s.name), h('td', {}, s.jobs), h('td', {}, N(s.tokens)), h('td', {}, DT(s.last))))) : h('div', { class: 'mut' }, "Hali foydalanmagan")));
+  if (x.payments.length) m.append(h('h2', {}, "💳 To'lovlar"), h('div', { class: 'card' }, h('table', {}, ...x.payments.map((p) => h('tr', {}, h('td', {}, DT(p.at)), h('td', {}, p.method), h('td', {}, p.method === 'stars' ? p.amount + ' ⭐' : p.amount ? N(p.amount) + " so'm" : '—'), h('td', {}, `${p.tier === 'pro' ? '📄' : '💎'} ${p.days} kun`))))));
+  const tier = h('select', {}, h('option', { value: 'premium' }, '💎 Premium'), h('option', { value: 'pro' }, '📄 Pro')), days = h('input', { type: 'number', value: 30, min: 0 });
+  const msg = h('textarea', { placeholder: 'Foydalanuvchiga xabar' });
+  const act = async (body, okText) => { try { await api('user_act', { id: x.id, ...body }); toast(okText); openUser(x.id); } catch (e) { toast(em(e), 1); } };
+  m.append(h('h2', {}, '⚙️ Amallar'), h('div', { class: 'card' }, h('div', { class: 'row' }, h('div', {}, h('label', {}, 'Tarif'), tier), h('div', {}, h('label', {}, 'Kun (0 — olib tashlash)'), days)),
+    h('button', { class: 'btn', onclick: () => act({ act: 'give', tier: tier.value, days: days.value }, '✅ Bajarildi') }, 'Berish / olib tashlash'),
+    h('button', { class: 'btn ' + (x.blocked ? 'sec' : 'bad'), onclick: () => confirm(x.blocked ? 'Blokdan chiqarilsinmi?' : 'Bloklansinmi?') && act({ act: 'block' }, '✅ Bajarildi') }, x.blocked ? '✅ Blokdan chiqarish' : '🚫 Bloklash'),
+    ME.owner && x.trial_used ? h('button', { class: 'btn sec', onclick: () => act({ act: 'trial_reset' }, '✅ Sinov qayta ochildi') }, '🎓 Sinovni qayta ochish') : null,
+    h('label', {}, '✉️ Xabar'), msg, h('button', { class: 'btn sec', onclick: () => msg.value.trim() && act({ act: 'msg', text: msg.value }, '✉️ Yuborildi') }, 'Yuborish')));
+}
+
+(async () => {
+  if (!API) { $('#main').innerHTML = '<div class="card err">Sahifa bot orqali ochilishi kerak (/admin → 🖥 To\'liq boshqaruv paneli).</div>'; return; }
+  try { ME = await api('me'); } catch (e) { $('#main').innerHTML = ''; $('#main').append(h('div', { class: 'card err' }, '⚠️ ' + em(e))); return; }
+  $('#who').textContent = ME.owner ? 'CEO' : 'admin'; nav(); render();
+})();
+</script></body></html>
