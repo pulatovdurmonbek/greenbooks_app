@@ -443,9 +443,10 @@ async function startLesson(id) {
 const AVB = API.replace(/\/api\/$/, "/avatar/");
 const AVF = ["base", "half", "open", "blink", "happy", "serious", "think", "surprised"];
 /** Ustoz: fotorealistik kadrlar (yuklanmaguncha — chizilgan ustoz). */
-function teacherSvg(g, level) {
-  g = g === "m" ? "m" : "f";
-  return `<div class="tch ph noph m-neutral" data-g="${g}"><div class="phin">${AVF.map((f) => `<img class="fr f-${f}" alt="" src="${AVB}${g}/${f}" onload="avLoad(this)" onerror="avErr(this)">`).join("")}</div>
+function teacherSvg(g0, level) {
+  // g0: "f" | "m" (Ustoz AI) yoki til kodi ("ko", "es" …) — 🗣 Jonli nutq: o'sha mamlakatlik o'qituvchi
+  const who = /^[a-z]{2}$/.test(g0 || "") ? g0 : g0 === "m" ? "m" : "f", g = g0 === "m" ? "m" : "f";
+  return `<div class="tch ph noph m-neutral" data-g="${g}"><div class="phin">${AVF.map((f) => `<img class="fr f-${f}" alt="" src="${AVB}${who}/${f}" onload="avLoad(this)" onerror="avErr(this)">`).join("")}</div>
     <svg class="stick" viewBox="0 0 100 40"><line x1="0" y1="38" x2="98" y2="4" stroke="#7c4a1e" stroke-width="2.6" stroke-linecap="round"/><circle cx="98" cy="4" r="2.2" fill="#fde68a"/></svg>${teacherCartoon(g, level)}</div>`;
 }
 function avLoad(img) { if (img.classList.contains("f-base")) { img.closest(".tch")?.classList.remove("noph"); lipStart(); } }
@@ -698,6 +699,10 @@ function connectLive(info) {
         for (const f of m.toolCall.functionCalls || []) {
           if (f.name === "set_mood") { setMood(document.querySelector("#stg .tch"), String(f.args?.mood || ""), 9000); resp.push({ id: f.id, name: f.name, response: { result: "ok" } }); }
           else if (f.name === "write_board") { boardWrite(f.args || {}); resp.push({ id: f.id, name: f.name, response: { result: "written on the board; tell the student to copy it into the notebook" } }); }
+          else if (f.name === "end_call" && L.mode.speak && L.t0 && (Date.now() - L.t0) / 1000 < (L.min || 0)) {
+            const left = Math.ceil(((L.min || 0) - (Date.now() - L.t0) / 1000) / 60);
+            resp.push({ id: f.id, name: f.name, response: { result: `NOT ended: the lesson must last 15 minutes, about ${left} more minute(s). Continue: more drills with today's phrases, new example sentences, or the role-play again with variations.` } });
+          }
           else if (f.name === "end_call") {
             resp.push({ id: f.id, name: f.name, response: { result: "ok, the call ends now" } });
             // ustoz xayrlashib bo'lgach (ovoz tugagach) qo'ng'iroq yopiladi
@@ -777,7 +782,10 @@ async function liveCall(mode) {
   $("#lend").onclick = async () => {
     haptic();
     const s = L.t0 ? (Date.now() - L.t0) / 1000 : 0;
-    if (mode.lesson && L.min && s < L.min && !(await ask(TT(`Dars kamida ${Math.round(L.min / 60)} daqiqa davom etadi (hozir ${Math.floor(s / 60)} daqiqa). Hozir chiqsangiz, dars saqlanadi va keyingi safar shu joydan davom etadi. Chiqasizmi?`,
+    if (mode.speak && L.min && s < L.min && !(await ask(TT(`Jonli dars 15 daqiqa (hozir ${Math.floor(s / 60)} daqiqa). Hozir chiqsangiz, baho shu paytgacha bo'lgan qism bo'yicha qo'yiladi. Chiqasizmi?`,
+      `Урок длится 15 минут (прошло ${Math.floor(s / 60)}). Если выйти сейчас, оценка будет по пройденной части. Выйти?`,
+      `The lesson lasts 15 minutes (${Math.floor(s / 60)} so far). If you leave now, you are graded on the part done. Leave?`)))) return;
+    if (mode.lesson && !mode.speak && L.min && s < L.min && !(await ask(TT(`Dars kamida ${Math.round(L.min / 60)} daqiqa davom etadi (hozir ${Math.floor(s / 60)} daqiqa). Hozir chiqsangiz, dars saqlanadi va keyingi safar shu joydan davom etadi. Chiqasizmi?`,
       `Урок длится минимум ${Math.round(L.min / 60)} минут (прошло ${Math.floor(s / 60)}). Если выйти сейчас, урок сохранится и продолжится в следующий раз. Выйти?`,
       `The lesson lasts at least ${Math.round(L.min / 60)} minutes (${Math.floor(s / 60)} so far). If you leave now it is saved and continues next time. Leave?`)))) return;
     endLive();
@@ -812,6 +820,15 @@ async function liveCall(mode) {
             : s < L.min ? `NEW MATERIAL and PRACTICE — do NOT wrap up (at least ${Math.ceil((L.min - s) / 60)} more minutes)` : "you may wrap up once today's topic is practised (summary + homework); otherwise keep practising";
           wsSend({ realtimeInput: { text: `(Time: ${Math.floor(s / 60)} of ${Math.floor(L.max / 60)} min — phase: ${ph}.)` } });
         }
+        if (mode.speak && L.ready && s > L.nextNote && s < L.max - 90) {
+          L.nextNote += 120;
+          const m = Math.floor(s / 60), lk = `Speak ONLY ${mode.uiName || "Uzbek"} (explanations) and ${mode.langName || "the target language"} (practice phrases) — never any other language, even if the learner's speech sounds like Spanish or Persian.`;
+          const ph = m < 3 && mode.review ? "REVIEW of the previous lesson — finish it and tell the review grade (0–5) by minute 3"
+            : m < 8 ? "NEW PHRASES — teach, explain, learner repeats, you correct, write on the board"
+            : m < 12 ? "ROLE-PLAY in the situation with corrections"
+            : "RECAP quiz + tell the learner to copy today's phrases into the notebook because you will ask them next lesson";
+          wsSend({ realtimeInput: { text: `(Time: ${m} of 15 min — phase: ${ph}. ${lk} Do not end before minute 14.)` } });
+        }
         if (!L.warned && s > L.max - 90) { L.warned = true; wsSend({ realtimeInput: { text: mode.lesson && !mode.speak ? "(Time: about one minute left. Wrap up now: short summary, say the homework and write it on the board, then goodbye.)" : (mode.wrap || "(About one minute left: thank the parent, say goodbye, then call end_call.)") } }); }
         if (s >= L.max - 5) endLive();
       }, 1000);
@@ -842,6 +859,7 @@ async function speakHome(force) {
   const okN = Object.values(m.progress).filter((p) => Math.max(p.drill, p.role) >= 70).length;
   V.innerHTML = `${spBack("go('tutor')")}<h1>🗣 ${TT("Jonli nutq", "Живая речь", "Live speaking")}</h1>
     <p class="hint">${lg.flag || ""} ${esc(lg.name || "")} · ${esc(lv.name || "")} · ${TT("o'zlashtirildi", "освоено", "mastered")}: <b>${okN}/${m.sits.length}</b></p>
+    ${spPanel(m.stats)}
     <button class="btn ghost" onclick="speakHome(true)">🌐 ${TT("Til / darajani o'zgartirish", "Сменить язык / уровень", "Change language / level")}</button>
     <h2>${TT("Vaziyatni tanlang", "Выберите ситуацию", "Pick a situation")}</h2>
     <div class="spg">${m.sits.map((x) => { const p = m.progress[x.key]; const b = p ? Math.max(p.drill, p.role) : -1;
@@ -885,6 +903,8 @@ function phHtml(p, i, big) {
 function speakShow(r) {
   SP.les = r; const l = r.lesson;
   V.innerHTML = `${spBack("speakHome()")}<h1>${r.sit.e} ${esc(l.title)}</h1><p class="hint">${r.flag} ${esc(r.lang_name)} · ${esc(r.sit.name)}</p>
+    ${r.teacher ? `<div class="ph" style="display:flex;gap:12px;align-items:center"><img src="${AVB}${r.lang}/base" alt="" onerror="this.style.display='none'" style="width:64px;height:64px;border-radius:50%;object-fit:cover;background:var(--card2)">
+      <div><b>👩‍🏫 ${esc(r.teacher.name)}</b><div class="hint">${TT("O'qituvchingiz", "Ваш учитель", "Your teacher")} · ${r.flag} ${esc(r.teacher.city)}</div></div></div>` : ""}
     ${l.goal ? `<p>🎯 ${esc(l.goal)}</p>` : ""}${l.register ? `<p class="hint">🙇 ${esc(l.register)}</p>` : ""}
     <button class="btn" onclick="speakLive()">🎙 ${TT("Jonli dars — ustoz bilan gaplashing", "Живой урок — говорите с учителем", "Live lesson — talk with the teacher")}</button>
     <p class="hint">${TT("Ustoz iboralarni aytadi, siz takrorlaysiz — talaffuzingizni tuzatadi, keyin vaziyatni jonli o'ynaysiz. ~15 daqiqa. 🎧 Quloqchin bilan yaxshiroq.", "Учитель говорит фразы, вы повторяете — он исправляет произношение, затем живая сценка. ~15 минут. 🎧 Лучше в наушниках.", "The teacher says the phrases, you repeat and get corrected, then you act out the scene live. ~15 min. 🎧 Headphones help.")}</p>
@@ -976,15 +996,29 @@ async function spDrillEnd() {
 function speakLive() {
   spStop(); SP.on = true;
   const lid = SP.les.id, since = Date.now();
-  liveCall({
-    lesson: true, speak: true, course: 0, gender: "f", level: "pro",
+  SP.sid = 0;
+  const mode = {
+    lesson: true, speak: true, course: 0, gender: SP.les.lang || "f", level: "pro",
     kick: "(The live speaking lesson has started. Greet the learner briefly and begin with the first phrase.)",
     wrap: "(About one minute left: give short feedback — 2 strengths, 2 things to improve — say goodbye, then call end_call.)",
-    start: (alt) => api("speak_live_start", { lid, alt }),
-    end: (transcript, secs) => api("speak_live_end", { lid, transcript, secs }),
+    start: async (alt) => { const r = await api("speak_live_start", { lid, alt, sid: SP.sid || 0 }); SP.sid = r.sid || SP.sid; mode.review = !!r.review; mode.langName = r.lang_name; mode.uiName = r.ui_name; return r; },
+    end: (transcript, secs) => api("speak_live_end", { lid, transcript, secs, sid: SP.sid || 0 }),
     after: () => speakResult(lid, since, 0),
     fail: `<button class="btn" onclick="speakDrill(0)">🗣 ${TT("Talaffuz mashqi", "Тренировка произношения", "Pronunciation practice")}</button><button class="btn ghost" onclick="speakShow(SP.les)">${t("back")}</button>`,
-  });
+  };
+  liveCall(mode);
+}
+/** 📈 Shaxsiy daraja paneli */
+function spPanel(st) {
+  if (!st) return "";
+  const pct = st.next_xp ? Math.min(100, Math.round(100 * (st.xp - st.level_from) / Math.max(1, st.next_xp - st.level_from))) : 100;
+  const dots = (st.last || []).map((g) => `<span title="${g}" style="display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;border-radius:7px;margin:2px;font-weight:700;color:#fff;background:${g >= 5 ? "#16a34a" : g >= 4 ? "#0d9488" : g >= 3 ? "#ca8a04" : g >= 1 ? "#dc2626" : "#64748b"}">${g}</span>`).join("");
+  return `<div class="ph"><div style="display:flex;justify-content:space-between;align-items:center"><b>📈 ${TT("Mening darajam", "Мой уровень", "My level")}</b><b>${esc(st.level)}</b></div>
+    <div style="height:8px;background:var(--card2);border-radius:6px;margin:8px 0;overflow:hidden"><div style="width:${pct}%;height:100%;background:var(--grad)"></div></div>
+    <div class="bars"><p><span>⭐ XP</span><b>${st.xp}${st.next_xp ? " / " + st.next_xp : ""}</b></p><p><span>🎙 ${TT("Jonli darslar", "Живые уроки", "Live lessons")}</span><b>${st.lessons}</b></p>
+    <p><span>🎓 ${TT("O'rtacha baho", "Средняя оценка", "Average grade")}</span><b>${st.avg_grade || "—"}</b></p><p><span>🔥 ${TT("Ketma-ket kunlar", "Дней подряд", "Day streak")}</span><b>${st.streak}</b></p>
+    <p><span>✅ ${TT("O'zlashtirilgan vaziyatlar", "Освоено ситуаций", "Situations mastered")}</span><b>${st.mastered}</b></p></div>
+    ${dots ? `<div class="hint" style="margin-top:6px">${TT("Oxirgi baholar", "Последние оценки", "Recent grades")}:</div><div>${dots}</div>` : ""}</div>`;
 }
 async function speakResult(lid, since, n) {
   SP.on = true; clearTimeout(SP.t);
@@ -999,7 +1033,12 @@ async function speakResult(lid, since, n) {
   const e = r.eval;
   if (e.error) return V.innerHTML = `<div class="ok"><b>⚠️</b><h2>${TT("Baholab bo'lmadi, lekin mashqingiz hisobga olindi.", "Не удалось оценить, но практика засчитана.", "Couldn't score it, but your practice counts.")}</h2><button class="btn ghost" onclick="speakShow(SP.les)">${t("back")}</button></div>`;
   const row = (k, v) => v === null || v === undefined ? "" : `<p><span>${k}</span><b>${v}</b></p>`;
-  V.innerHTML = `${spBack("speakShow(SP.les)")}<h1>📊 ${TT("Nutqingiz bahosi", "Оценка вашей речи", "Your speaking score")}</h1>
+  const gc = e.grade >= 5 ? "#16a34a" : e.grade >= 4 ? "#0d9488" : e.grade >= 3 ? "#ca8a04" : e.grade >= 1 ? "#dc2626" : "#64748b";
+  V.innerHTML = `${spBack("speakShow(SP.les)")}<h1>📊 ${TT("Dars natijasi", "Итог урока", "Lesson result")}</h1>
+    <div class="ph" style="text-align:center"><div class="hint">${TT("Bugungi bahoyingiz", "Оценка за сегодня", "Today's grade")}</div>
+      <div style="font-size:64px;font-weight:800;color:${gc};line-height:1.1">${e.grade ?? "—"}</div><b>${esc(e.grade_name || "")}</b>
+      ${e.review_grade !== null && e.review_grade !== undefined ? `<p class="hint">🔁 ${TT("Oldingi dars takrori", "Повторение прошлого урока", "Previous lesson review")}: <b>${e.review_grade}</b>/5</p>` : ""}</div>
+    ${spPanel(e.stats)}
     <div class="ph"><div class="sc">${e.overall}/100</div><div class="bars">
       ${row("🗣 " + TT("Ravonlik", "Беглость", "Fluency"), e.fluency)}${row("📐 " + TT("Grammatika", "Грамматика", "Grammar"), e.grammar)}${row("📚 " + TT("So'z boyligi", "Словарь", "Vocabulary"), e.vocab)}
       ${row("🙇 " + TT("Odob/uslub", "Вежливость", "Politeness"), e.politeness)}${row("🔈 " + TT("Talaffuz", "Произношение", "Pronunciation"), e.pron)}</div></div>
