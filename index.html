@@ -127,6 +127,16 @@ nav button.on{color:var(--acc);background:var(--grad-soft)}nav button.on b{filte
 
 /* 🧑‍🏫 jonli ustoz: sinf sahnasi (ustoz + doska) */
 .stage{width:100%;display:flex;align-items:flex-end;gap:6px;margin-top:6px}
+.spk{background:var(--grad);color:#fff;border-radius:var(--r);padding:16px;margin:14px 0 4px;cursor:pointer;box-shadow:0 8px 22px rgba(2,132,199,.25)}.spk b{font-size:17px;display:block}.spk small{opacity:.9}
+.spg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.spg button{border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:14px;padding:12px 8px;font:600 13px inherit;cursor:pointer;text-align:left;box-shadow:var(--shadow-s);position:relative}
+.spg button.done{border-color:var(--acc)}.spg button .mk{position:absolute;top:6px;right:8px;font-size:12px}
+.ph{background:var(--card);border:1px solid var(--line);border-radius:var(--r-s);padding:12px 14px;margin-bottom:8px;box-shadow:var(--shadow-s)}
+.ph .t{font-size:18px;font-weight:700}.ph .r{color:var(--hint);font-style:italic}.ph .m{margin-top:4px}.ph .n{color:var(--hint);font-size:13px;margin-top:2px}
+.ph .pl{display:flex;gap:6px;margin-top:8px}.ph .pl button{border:1px solid var(--line);background:var(--card2);color:var(--tx);border-radius:10px;padding:7px 12px;font:600 13px inherit;cursor:pointer}
+.ph.big{text-align:center;padding:22px 14px}.ph.big .t{font-size:26px}
+.recb{width:110px;height:110px;border-radius:50%;border:0;background:var(--grad);color:#fff;font-size:42px;margin:18px auto 6px;display:block;cursor:pointer;box-shadow:0 10px 26px rgba(2,132,199,.35)}
+.recb.rec{background:#dc2626;animation:pulse 1s infinite}@keyframes pulse{50%{box-shadow:0 0 0 14px rgba(220,38,38,.18)}}
+.sc{font-size:40px;font-weight:800;text-align:center}.bars p{display:flex;justify-content:space-between;margin:4px 0}
 .stage .tch{flex:0 0 40%;max-width:190px;height:auto;overflow:visible}
 .stage .board{margin-top:0;flex:1;min-height:150px;max-height:36vh;position:relative}
 .stage .board:empty::after,.stage .board .emp{content:"";opacity:.6;font-size:13px}
@@ -392,6 +402,8 @@ async function coachRestart() {
 function tutor() {
   const cs = ME.courses || [];
   V.innerHTML = `<h1>👨‍🏫 Ustoz AI</h1><p class="hint">${t("tutorIntro")}</p>
+    <div class="spk" onclick="speakHome()"><b>🗣 ${TT("Jonli nutq — gaplashishni o'rganish", "Живая речь — учимся говорить", "Live speaking — learn to talk")}</b>
+      <small>${TT("11 til · kasalxona, metro, ko'cha, do'kon, ish… · jonli dars, talaffuz, rol o'yini", "11 языков · больница, метро, улица, магазин, работа… · живой урок, произношение, ролевая игра", "11 languages · hospital, subway, street, shop, work… · live lesson, pronunciation, role-play")}</small></div>
     <div id="tcl">${coursesHtml(cs)}</div>
     <button class="btn ghost" onclick="parentView()">👪 ${TT("Ota-ona: ustoz ota-onangizga qo'ng'iroq qiladi", "Родители: учитель звонит родителям", "Parents: the teacher calls your parent")}</button>
     <h2>${t("newCourse")}</h2>
@@ -794,13 +806,13 @@ async function liveCall(mode) {
       L.timer = setInterval(() => {
         const s = Math.floor((Date.now() - L.t0) / 1000), el = $("#ltm");
         if (el) el.textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")} / ${Math.floor(L.max / 60)}:00`;
-        if (mode.lesson && L.ready && s > L.nextNote && s < L.max - 120) {
+        if (mode.lesson && !mode.speak && L.ready && s > L.nextNote && s < L.max - 120) {
           L.nextNote += 180;
           const ph = s < L.rev ? (s > L.rev - 200 ? "REVIEW must end now — move to today's NEW topic" : "REVIEW: check homework and earlier words (at most 15 minutes)")
             : s < L.min ? `NEW MATERIAL and PRACTICE — do NOT wrap up (at least ${Math.ceil((L.min - s) / 60)} more minutes)` : "you may wrap up once today's topic is practised (summary + homework); otherwise keep practising";
           wsSend({ realtimeInput: { text: `(Time: ${Math.floor(s / 60)} of ${Math.floor(L.max / 60)} min — phase: ${ph}.)` } });
         }
-        if (!L.warned && s > L.max - 90) { L.warned = true; wsSend({ realtimeInput: { text: mode.lesson ? "(Time: about one minute left. Wrap up now: short summary, say the homework and write it on the board, then goodbye.)" : (mode.wrap || "(About one minute left: thank the parent, say goodbye, then call end_call.)") } }); }
+        if (!L.warned && s > L.max - 90) { L.warned = true; wsSend({ realtimeInput: { text: mode.lesson && !mode.speak ? "(Time: about one minute left. Wrap up now: short summary, say the homework and write it on the board, then goodbye.)" : (mode.wrap || "(About one minute left: thank the parent, say goodbye, then call end_call.)") } }); }
         if (s >= L.max - 5) endLive();
       }, 1000);
       return;
@@ -809,6 +821,195 @@ async function liveCall(mode) {
   }
   cleanupLive(); L.ended = true;
   V.innerHTML = `<div class="ok"><b>⚠️</b><h2>${t("liveErr")}</h2><p class="hint">${esc(why)}</p>${mode.fail}</div>`;
+}
+
+// ------------------------------------------------------------------ 🗣 Jonli nutq (gaplashishni o'rganish): tillar, vaziyatlar, dars, talaffuz, jonli dars
+const SP = { on: false, menu: null, les: null, aud: {}, player: null, rec: null, i: 0, scores: [], t: 0 };
+function spStop() { SP.on = false; clearTimeout(SP.t); try { SP.player && SP.player.pause(); } catch {} try { SP.rec && SP.rec.stop(); } catch {} SP.rec = null; }
+const spBack = (fn) => `<button class="back" onclick="${fn}">${t("back")}</button>`;
+function spErr(e) {
+  if (e && e.message === "premium") return V.innerHTML = `${spBack("go('tutor')")}<div class="ok"><b>💎</b><h2>${TT("Jonli nutq — Premium (yoki 7 kunlik sinov) bilan ochiladi.", "Живая речь доступна с Премиум (или 7-дневным пробным).", "Live speaking needs Premium (or the 7-day trial).")}</h2><button class="btn" onclick="link('premium')">💎 Premium</button></div>`;
+  toast(t("err"));
+}
+async function speakHome(force) {
+  haptic(); spStop(); SP.on = true;
+  V.innerHTML = loading();
+  try { SP.menu = await api("speak_menu"); } catch (e) { return spErr(e); }
+  if (!SP.on) return;
+  const m = SP.menu;
+  if (!m.prefs || force) return speakLangs();
+  const lg = m.langs.find((x) => x.code === m.prefs.lang) || {}, lv = m.levels.find((x) => x.key === m.prefs.level) || {};
+  const okN = Object.values(m.progress).filter((p) => Math.max(p.drill, p.role) >= 70).length;
+  V.innerHTML = `${spBack("go('tutor')")}<h1>🗣 ${TT("Jonli nutq", "Живая речь", "Live speaking")}</h1>
+    <p class="hint">${lg.flag || ""} ${esc(lg.name || "")} · ${esc(lv.name || "")} · ${TT("o'zlashtirildi", "освоено", "mastered")}: <b>${okN}/${m.sits.length}</b></p>
+    <button class="btn ghost" onclick="speakHome(true)">🌐 ${TT("Til / darajani o'zgartirish", "Сменить язык / уровень", "Change language / level")}</button>
+    <h2>${TT("Vaziyatni tanlang", "Выберите ситуацию", "Pick a situation")}</h2>
+    <div class="spg">${m.sits.map((x) => { const p = m.progress[x.key]; const b = p ? Math.max(p.drill, p.role) : -1;
+      return `<button class="${b >= 70 ? "done" : ""}" onclick="speakLesson('${x.key}')">${b >= 70 ? '<span class="mk">✅</span>' : b >= 0 ? '<span class="mk">🟡</span>' : ""}${x.e} ${esc(x.name)}</button>`; }).join("")}</div>`;
+}
+function speakLangs() {
+  const m = SP.menu, cur = m.prefs || {};
+  V.innerHTML = `${spBack("go('tutor')")}<h1>🗣 ${TT("Jonli nutq", "Живая речь", "Live speaking")}</h1>
+    <p class="hint">${TT("Faqat gaplashishni o'rgatadi: hayotiy vaziyatlarda kerakli iboralar, ona tili egasi ovozi, talaffuz bahosi va ustoz bilan jonli dars.", "Учит только говорить: фразы для жизненных ситуаций, голос носителя, оценка произношения и живой урок с учителем.", "Teaches speaking only: phrases for real-life situations, a native voice, pronunciation scoring and a live lesson with a teacher.")}</p>
+    <label>${TT("Qaysi tilda gaplashishni o'rganasiz?", "Какой язык?", "Which language?")}</label>
+    <div class="spg" id="spl">${m.langs.map((x) => `<button data-v="${x.code}" class="${x.code === cur.lang ? "done" : ""}">${x.flag} ${esc(x.name)}</button>`).join("")}</div>
+    <label>${TT("Darajangiz", "Ваш уровень", "Your level")}</label>${SEG("splv", m.levels.map((x) => [x.key, x.name]), cur.level || "beg")}
+    <button class="btn" id="spgo">${TT("Davom etish", "Продолжить", "Continue")}</button>`;
+  let lang = cur.lang || "";
+  $("#spl").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; haptic(); lang = b.dataset.v; $("#spl").querySelectorAll("button").forEach((x) => x.classList.toggle("done", x === b)); };
+  document.querySelectorAll(".seg").forEach((sg) => sg.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; haptic(); sg.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); });
+  $("#spgo").onclick = async () => {
+    if (!lang) return toast(TT("Tilni tanlang", "Выберите язык", "Pick a language"));
+    const level = document.querySelector('.seg[data-n="splv"] .on')?.dataset.v || "beg";
+    $("#spgo").disabled = true;
+    try { await api("speak_prefs", { lang, level }); speakHome(); } catch (e) { $("#spgo").disabled = false; spErr(e); }
+  };
+}
+async function speakLesson(sit, polls) {
+  haptic(); SP.on = true; clearTimeout(SP.t);
+  if (!polls) V.innerHTML = `${spBack("speakHome()")}<div class="ok"><b>📖</b><h2>${TT("Dars tayyorlanmoqda…", "Готовлю урок…", "Preparing the lesson…")}</h2><p class="hint">${TT("Birinchi marta 20–60 soniya oladi, keyin darhol ochiladi.", "Первый раз 20–60 секунд, потом сразу.", "First time takes 20–60 s, then it opens instantly.")}</p></div>`;
+  let r;
+  try { r = await api("speak_lesson", { sit, make: !polls }); } catch (e) { return spErr(e); }
+  if (!SP.on) return;
+  if (r.ready) return speakShow(r);
+  const n = (polls || 0) + 1;
+  if ((!r.pending && n > 1) || n > 60) return V.innerHTML = `${spBack("speakHome()")}<div class="ok"><b>⚠️</b><h2>${TT("Darsni hozir tayyorlab bo'lmadi.", "Не удалось подготовить урок.", "Couldn't prepare the lesson.")}</h2><button class="btn" onclick="speakLesson('${sit}')">↻ ${TT("Qayta urinish", "Ещё раз", "Try again")}</button></div>`;
+  SP.t = setTimeout(() => speakLesson(sit, n), 2500);
+}
+function phHtml(p, i, big) {
+  return `<div class="ph${big ? " big" : ""}"><div class="hint">${p.w === "them" ? "👂 " + TT("sizga aytishadi", "говорят вам", "you hear") : "🗣 " + TT("siz aytasiz", "говорите вы", "you say")}</div>
+    <div class="t">${esc(p.t)}</div>${p.r ? `<div class="r">${esc(p.r)}</div>` : ""}${p.k ? `<div class="r">${TT("o'qilishi", "читается", "read as")}: [${esc(p.k)}]</div>` : ""}
+    ${p.p ? `<div class="n">🔤 ${esc(p.p)}</div>` : ""}<div class="m">${esc(p.m)}</div>${p.n ? `<div class="n">💡 ${esc(p.n)}</div>` : ""}
+    <div class="pl"><button onclick="spPlay('p',${i},false,this)">▶️ ${TT("Tinglash", "Слушать", "Listen")}</button><button onclick="spPlay('p',${i},true,this)">🐢 ${TT("Sekin", "Медленно", "Slow")}</button></div></div>`;
+}
+function speakShow(r) {
+  SP.les = r; const l = r.lesson;
+  V.innerHTML = `${spBack("speakHome()")}<h1>${r.sit.e} ${esc(l.title)}</h1><p class="hint">${r.flag} ${esc(r.lang_name)} · ${esc(r.sit.name)}</p>
+    ${l.goal ? `<p>🎯 ${esc(l.goal)}</p>` : ""}${l.register ? `<p class="hint">🙇 ${esc(l.register)}</p>` : ""}
+    <button class="btn" onclick="speakLive()">🎙 ${TT("Jonli dars — ustoz bilan gaplashing", "Живой урок — говорите с учителем", "Live lesson — talk with the teacher")}</button>
+    <p class="hint">${TT("Ustoz iboralarni aytadi, siz takrorlaysiz — talaffuzingizni tuzatadi, keyin vaziyatni jonli o'ynaysiz. ~15 daqiqa. 🎧 Quloqchin bilan yaxshiroq.", "Учитель говорит фразы, вы повторяете — он исправляет произношение, затем живая сценка. ~15 минут. 🎧 Лучше в наушниках.", "The teacher says the phrases, you repeat and get corrected, then you act out the scene live. ~15 min. 🎧 Headphones help.")}</p>
+    <button class="btn ghost" onclick="speakDrill(0)">🗣 ${TT("Talaffuz mashqi (ovozingiz baholanadi)", "Тренировка произношения (с оценкой)", "Pronunciation practice (scored)")}</button>
+    <h2>🎬 ${TT("Namunaviy dialog", "Образец диалога", "Model dialogue")}</h2>
+    <div class="ph">${l.dialogue.map((d) => `<p><b>${esc(d.who)}:</b> ${esc(d.t)}${d.r ? `<br><span class="r">${esc(d.r)}</span>` : ""}<br><span class="hint">— ${esc(d.m)}</span></p>`).join("")}
+      <div class="pl"><button onclick="spPlay('d',0,false,this)">▶️ ${TT("Tinglash", "Слушать", "Listen")}</button><button onclick="spPlay('d',0,true,this)">🐢 ${TT("Sekin", "Медленно", "Slow")}</button></div></div>
+    <h2>${TT("Kerakli iboralar", "Нужные фразы", "Key phrases")}</h2>${l.phrases.map((p, i) => phHtml(p, i)).join("")}
+    ${l.sounds?.length ? `<h2>🔈 ${TT("Talaffuz sirlari", "Секреты произношения", "Pronunciation secrets")}</h2><div class="ph">${l.sounds.map((x) => `<p><b>${esc(x.s)}</b> — ${esc(x.tip)}${x.ex ? ` <i>(${esc(x.ex)})</i>` : ""}</p>`).join("")}</div>` : ""}
+    ${l.culture?.length ? `<h2>🌍 ${TT("Odob va madaniyat", "Этикет и культура", "Etiquette and culture")}</h2><div class="ph">${l.culture.map((x) => `<p>• ${esc(x)}</p>`).join("")}</div>` : ""}`;
+}
+async function spPlay(kind, i, slow, btn) {
+  haptic();
+  const key = `${SP.les.id}:${kind}:${i}:${slow ? 1 : 0}`;
+  try { SP.player && SP.player.pause(); } catch {}
+  let src = SP.aud[key];
+  if (!src) {
+    const old = btn ? btn.textContent : ""; if (btn) { btn.disabled = true; btn.textContent = "⏳"; }
+    try { const r = await api("speak_audio", { lid: SP.les.id, kind, i, slow }); src = SP.aud[key] = "data:audio/mpeg;base64," + r.mp3; }
+    catch (e) { if (btn) { btn.disabled = false; btn.textContent = old; } return e.message === "premium" ? spErr(e) : toast(TT("🔇 Ovoz hozir ishlamadi, birozdan keyin urinib ko'ring.", "🔇 Озвучка недоступна, попробуйте позже.", "🔇 Audio unavailable, try again later.")); }
+    if (btn) { btn.disabled = false; btn.textContent = old; }
+  }
+  SP.player = new Audio(src); SP.player.play().catch(() => {});
+}
+function speakDrill(i) {
+  haptic(); spStop(); SP.on = true;
+  const l = SP.les.lesson; SP.i = Math.max(0, Math.min(l.phrases.length - 1, i));
+  if (i === 0) SP.scores = [];
+  const p = l.phrases[SP.i];
+  V.innerHTML = `${spBack("speakShow(SP.les)")}<h1>🗣 ${TT("Talaffuz mashqi", "Произношение", "Pronunciation")} · ${SP.i + 1}/${l.phrases.length}</h1>
+    ${phHtml(p, SP.i, true)}
+    <button class="recb" id="sprec">🎙</button><p class="hint" style="text-align:center" id="sphint">${TT("Tinglang, keyin bosing va ayting. Tugatganda yana bosing.", "Послушайте, нажмите и скажите. Затем нажмите снова.", "Listen, tap and say it. Tap again when done.")}</p>
+    <div id="spres"></div>
+    <div class="grid"><button class="btn ghost" ${SP.i ? "" : "disabled"} onclick="speakDrill(${SP.i - 1})">⬅️</button><button class="btn ghost" onclick="${SP.i + 1 < l.phrases.length ? `speakDrill(${SP.i + 1})` : "spDrillEnd()"}">${SP.i + 1 < l.phrases.length ? "➡️" : "🏁"}</button></div>
+    <button class="btn ghost" onclick="spDrillEnd()">⏹ ${TT("Tugatish", "Завершить", "Finish")}</button>`;
+  $("#sprec").onclick = () => (SP.starting ? null : SP.rec ? spRecStop(true) : spRecStart());
+  spPlay("p", SP.i, false);
+}
+async function spRecStart() {
+  haptic(); SP.starting = true;
+  try { SP.player && SP.player.pause(); } catch {}
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    const type = ["audio/ogg;codecs=opus", "audio/webm;codecs=opus", "audio/mp4", "audio/webm"].find((x) => window.MediaRecorder?.isTypeSupported?.(x)) || "";
+    const rec = new MediaRecorder(st, type ? { mimeType: type } : undefined), parts = [], i = SP.i, t0 = Date.now();
+    rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
+    rec.onstop = async () => {
+      st.getTracks().forEach((x) => x.stop());
+      if (!rec._send || !SP.on) return;
+      if (Date.now() - t0 < 600) return toast(TT("Juda qisqa — bosib, gapirib, keyin yana bosing.", "Слишком коротко.", "Too short."));
+      const blob = new Blob(parts, { type: rec.mimeType || type || "audio/webm" });
+      const b64 = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] || ""); r.readAsDataURL(blob); });
+      const box = $("#spres"); if (box) box.innerHTML = `<p class="hint" style="text-align:center">👂 ${TT("Tinglayapman…", "Слушаю…", "Listening…")}</p>`;
+      let r; try { r = await api("speak_score", { lid: SP.les.id, i, b64 }); } catch (e) { if (box) box.innerHTML = ""; return spErr(e); }
+      if (!SP.on || SP.i !== i) return;
+      spShowScore(r);
+    };
+    if (!SP.on || SP.i !== i) { st.getTracks().forEach((x) => x.stop()); SP.starting = false; return; }
+    SP.rec = rec; rec.start(); SP.starting = false;
+    const b = $("#sprec"); if (b) { b.classList.add("rec"); b.textContent = "⏹"; }
+    SP.t = setTimeout(() => spRecStop(true), 20000);
+  } catch { SP.starting = false; toast(t("micErr")); }
+}
+function spRecStop(send) {
+  clearTimeout(SP.t); const r = SP.rec; SP.rec = null; if (!r) return;
+  r._send = send; try { r.stop(); } catch {}
+  const b = $("#sprec"); if (b) { b.classList.remove("rec"); b.textContent = "🎙"; }
+}
+function spShowScore(r) {
+  const box = $("#spres"); if (!box) return;
+  if (!r.heard) { box.innerHTML = `<div class="ph">🎙 ${TT("Ovozni tanib bo'lmadi — telefonni yaqinroq tutib, aniqroq qayta ayting.", "Не удалось распознать — повторите чётче.", "Couldn't recognise it — say it again more clearly.")}</div>`; return; }
+  SP.scores[SP.i] = Math.max(SP.scores[SP.i] || 0, r.score);
+  const mood = r.score >= 90 ? TT("🔥 A'lo! Ona tili egasiga juda yaqin.", "🔥 Отлично!", "🔥 Excellent!") : r.score >= 75 ? TT("👍 Yaxshi, tushunarli.", "👍 Хорошо.", "👍 Good.") : r.score >= 55 ? TT("🙂 Yomon emas — quyidagi so'zlarni qayta ayting.", "🙂 Неплохо — повторите слова ниже.", "🙂 Not bad — repeat the words below.") : TT("📚 Hali tushunish qiyin — 🐢 sekin namunani tinglab, qayta ayting.", "📚 Пока трудно понять — послушайте 🐢 и повторите.", "📚 Hard to understand — listen to 🐢 and repeat.");
+  box.innerHTML = `<div class="ph"><div class="sc">${r.score}/100</div><p style="text-align:center">${mood}</p>
+    <p>🎙 ${TT("Eshitildi", "Распознано", "Heard")}: <i>${esc(r.heard)}</i></p>
+    ${r.wrong?.length ? `<p>${TT("Qayta ishlang", "Отработайте", "Work on")}: ${r.wrong.map((w) => `<b>${esc(w.w)}</b>${w.k ? ` [${esc(w.k)}]` : ""}`).join(", ")}</p>` : ""}
+    <p class="hint">${TT("Baho taxminiy — nutqni tanib olish asosida.", "Оценка приблизительная.", "Approximate score.")}</p></div>`;
+  try { tg?.HapticFeedback?.notificationOccurred(r.score >= 75 ? "success" : "warning"); } catch {}
+}
+async function spDrillEnd() {
+  haptic(); spStop(); SP.on = true;
+  const sc = SP.scores.filter((x) => x > 0), avg = sc.length ? Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) : 0;
+  if (sc.length) { try { await api("speak_drill_end", { lid: SP.les.id, avg }); } catch {} }
+  V.innerHTML = `${spBack("speakShow(SP.les)")}<div class="ok"><b>🗣</b><h2>${TT("Talaffuz mashqi tugadi", "Тренировка окончена", "Practice finished")}</h2>
+    ${sc.length ? `<div class="sc">${avg}/100</div><p class="hint">${sc.length} ${TT("ta ibora", "фраз", "phrases")}</p>` : ""}
+    <button class="btn" onclick="speakLive()">🎙 ${TT("Endi jonli dars — ustoz bilan gaplashing", "Теперь живой урок", "Now the live lesson")}</button>
+    <button class="btn ghost" onclick="speakShow(SP.les)">${t("back")}</button></div>`;
+}
+function speakLive() {
+  spStop(); SP.on = true;
+  const lid = SP.les.id, since = Date.now();
+  liveCall({
+    lesson: true, speak: true, course: 0, gender: "f", level: "pro",
+    kick: "(The live speaking lesson has started. Greet the learner briefly and begin with the first phrase.)",
+    wrap: "(About one minute left: give short feedback — 2 strengths, 2 things to improve — say goodbye, then call end_call.)",
+    start: (alt) => api("speak_live_start", { lid, alt }),
+    end: (transcript, secs) => api("speak_live_end", { lid, transcript, secs }),
+    after: () => speakResult(lid, since, 0),
+    fail: `<button class="btn" onclick="speakDrill(0)">🗣 ${TT("Talaffuz mashqi", "Тренировка произношения", "Pronunciation practice")}</button><button class="btn ghost" onclick="speakShow(SP.les)">${t("back")}</button>`,
+  });
+}
+async function speakResult(lid, since, n) {
+  SP.on = true; clearTimeout(SP.t);
+  if (!n) V.innerHTML = `<div class="ok"><b>📊</b><h2>${TT("Nutqingiz baholanmoqda…", "Оцениваю вашу речь…", "Scoring your speaking…")}</h2></div>`;
+  let r = {};
+  try { r = await api("speak_result", { lid, since }); } catch {}
+  if (!SP.on) return;
+  if (!r.ready) {
+    if (n > 30) return V.innerHTML = `<div class="ok"><b>✅</b><h2>${TT("Dars tugadi. Baho tayyor bo'lgach bot chatiga yoziladi.", "Урок окончен. Оценка придёт в чат бота.", "Lesson over. The score will arrive in the bot chat.")}</h2><button class="btn ghost" onclick="speakShow(SP.les)">${t("back")}</button></div>`;
+    SP.t = setTimeout(() => speakResult(lid, since, n + 1), 2500); return;
+  }
+  const e = r.eval;
+  if (e.error) return V.innerHTML = `<div class="ok"><b>⚠️</b><h2>${TT("Baholab bo'lmadi, lekin mashqingiz hisobga olindi.", "Не удалось оценить, но практика засчитана.", "Couldn't score it, but your practice counts.")}</h2><button class="btn ghost" onclick="speakShow(SP.les)">${t("back")}</button></div>`;
+  const row = (k, v) => v === null || v === undefined ? "" : `<p><span>${k}</span><b>${v}</b></p>`;
+  V.innerHTML = `${spBack("speakShow(SP.les)")}<h1>📊 ${TT("Nutqingiz bahosi", "Оценка вашей речи", "Your speaking score")}</h1>
+    <div class="ph"><div class="sc">${e.overall}/100</div><div class="bars">
+      ${row("🗣 " + TT("Ravonlik", "Беглость", "Fluency"), e.fluency)}${row("📐 " + TT("Grammatika", "Грамматика", "Grammar"), e.grammar)}${row("📚 " + TT("So'z boyligi", "Словарь", "Vocabulary"), e.vocab)}
+      ${row("🙇 " + TT("Odob/uslub", "Вежливость", "Politeness"), e.politeness)}${row("🔈 " + TT("Talaffuz", "Произношение", "Pronunciation"), e.pron)}</div></div>
+    ${e.strengths?.length ? `<h2>💪 ${TT("Yaxshi tomonlar", "Сильные стороны", "Strengths")}</h2><div class="ph">${e.strengths.map((x) => `<p>• ${esc(x)}</p>`).join("")}</div>` : ""}
+    ${e.improve?.length ? `<h2>🎯 ${TT("Ustida ishlash kerak", "Над чем работать", "Work on")}</h2><div class="ph">${e.improve.map((x) => `<p>• ${esc(x)}</p>`).join("")}</div>` : ""}
+    ${e.phrases?.length ? `<h2>📝 ${TT("Yodlab oling", "Запомните", "Memorise")}</h2><div class="ph">${e.phrases.map((p) => `<p><b>${esc(p.t)}</b> — ${esc(p.m)}</p>`).join("")}</div>` : ""}
+    ${e.homework ? `<h2>🏠 ${TT("Uyga vazifa", "Домашнее задание", "Homework")}</h2><div class="ph">${esc(e.homework)}</div>` : ""}
+    <button class="btn" onclick="speakLive()">🎙 ${TT("Yana jonli dars", "Ещё живой урок", "Another live lesson")}</button>
+    <button class="btn ghost" onclick="speakHome()">📋 ${TT("Boshqa vaziyat", "Другая ситуация", "Another situation")}</button>`;
+  try { tg?.HapticFeedback?.notificationOccurred("success"); } catch {}
 }
 // 👪 Ota-ona: ism, telefon, Telegram username — ustoz shular orqali qo'ng'iroq qiladi
 async function parentView() {
@@ -1349,13 +1550,13 @@ async function refreshMe(force) {
   try {
     const f = await api("me"); const ch = coursesSig(f) !== coursesSig(ME);
     ME = f; LANG = f.lang || LANG;
-    if ((ch || force) && tab() === "tutor" && !L.ws) { const h = $("#tcl"); if (h) h.innerHTML = coursesHtml(ME.courses || []); else if (!K.on) tutor(); }
+    if ((ch || force) && tab() === "tutor" && !L.ws) { const h = $("#tcl"); if (h) h.innerHTML = coursesHtml(ME.courses || []); else if (!K.on && !SP.on) tutor(); }
   } catch {}
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") poll(); });
 function go(tab) {
   if (document.body.classList.contains("xroom") && tab !== "exam" && !X.leaving) { roomExit(tab); return; }
-  K.on = false; clearTimeout(K.t);
+  K.on = false; clearTimeout(K.t); spStop();
   stopRing();
   if (L.ws && !L.ended) endLive(true);
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.t === tab));
