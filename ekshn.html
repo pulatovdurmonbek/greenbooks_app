@@ -48,7 +48,9 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 let RAF = 0, GAME = null, PAUSED = false, BEST = {};
 api("best").then((r) => BEST = r.best || {});
-const back = () => { if (GAME) return stop(), menu(); location.href = "oyinlar.html" + location.hash; };
+const DIRECT = !!new URLSearchParams(location.search).get("g");
+const toGB = () => { stop(); location.href = "./?v=games" + location.hash; };
+const back = () => { if (GAME && !DIRECT) return stop(), menu(); toGB(); };
 tg?.BackButton?.onClick?.(back); tg?.BackButton?.show?.();
 $("#bk").onclick = back;
 $("#ps").onclick = () => { PAUSED = !PAUSED; $("#ps").textContent = PAUSED ? "▶" : "❚❚"; };
@@ -78,7 +80,7 @@ async function gameOver(game, title) {
   $("#ui").innerHTML = `<div class="ov"><div><h2>${title}</h2><div class="big">${score}</div><p>Eng yaxshi natija: ${best}</p>
     ${r.gained ? `<p style="color:#7ee08a">+${r.gained} ball haftalik reytingga</p>` : r.short ? `<p>Ball uchun o‘yin juda qisqa bo‘ldi</p>` : ""}
     <button id="ag">Yana o‘ynash</button><button class="g" id="mn">Boshqa o‘yin</button></div></div>`;
-  $("#ag").onclick = () => game.again ? game.again() : run(game.fresh()); $("#mn").onclick = () => { stop(); menu(); };
+  $("#ag").onclick = () => game.again ? game.again() : run(game.fresh()); $("#mn").onclick = () => { DIRECT ? toGB() : (stop(), menu()); };
 }
 function intro(title, text, start) {
   $("#ui").innerHTML = `<div class="ov"><div><h2>${title}</h2><p>${text}</p><button id="go">Boshlash</button><button class="g" id="mn">Orqaga</button></div></div>`;
@@ -360,7 +362,7 @@ function versus(key, title, ic, desc, make) {
     <div class="gm" style="gap:8px"><input id="cd" inputmode="numeric" maxlength="4" placeholder="Do‘stingiz kodi" style="flex:1;min-width:0;border:0;border-radius:10px;padding:11px;font:700 16px Onest,sans-serif;background:rgba(255,255,255,.1);color:#fff"><button data-m="join" style="border:0;border-radius:10px;background:#ffb300;color:#111;padding:11px 14px;font:800 15px Onest,sans-serif">Kirish</button></div></div>`;
   $("#ui").onclick = async (e) => {
     const b = e.target.closest("[data-m]"); if (!b) return; haptic(); const m = b.dataset.m;
-    if (m === "back") { $("#ui").onclick = null; return menu(); }
+    if (m === "back") { $("#ui").onclick = null; return DIRECT ? toGB() : menu(); }
     if (m === "bot") { $("#ui").onclick = null; return run(make({ bot: true })); }
     let code = m === "new" ? String(1000 + Math.floor(Math.random() * 9000)) : m === "join" ? ($("#cd").value || "").replace(/\D/g, "") : null;
     if (m === "join" && code.length !== 4) return $("#cd").focus();

@@ -163,6 +163,7 @@ const G = {
 let HUB = null;
 async function hub() {
   stopPoll();
+  if (want && HUB) return toGB();
   back(toGB);
   try { HUB = await api("hub"); } catch (e) { APP.innerHTML = `<div class="wrap"><h1>O‘yinlar</h1><p class="sub">Ochilmadi: ${esc(errText(e))}</p></div>`; return; }
   const tile = (k, wide) => `<button class="gt ${wide ? "wide" : ""}" data-k="${k}"><span class="ic">${G[k].ic}</span><b>${G[k].t}</b><small>${G[k].d}</small>${HUB.waiting?.[k] ? `<span class="w">${HUB.waiting[k]} kishi kutyapti</span>` : ""}</button>`;

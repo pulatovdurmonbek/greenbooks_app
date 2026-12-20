@@ -302,22 +302,35 @@ function home() {
     <h2>GreenBooks</h2><div class="grid">
     <div class="tile wide" onclick="go('tutor')"><b>👨‍🏫 Ustoz AI</b><span>${t("tutorIntro")}</span></div>
     <div class="tile wide" onclick="go('exam')"><b>📝 ${TT("Imtihonlar", "Экзамены", "Exams")}</b><span>${TT("Haqiqiy imtihon muhiti: vaqt, savollar xaritasi, natija va tahlil", "Как настоящий экзамен: таймер, карта вопросов, результат", "A real exam setting: timer, question map, result and review")}</span></div>
-    <div class="tile wide" onclick="games()"><b>🎮 ${TT("O'yinlar", "Игры", "Games")}</b><span>${TT("Shaxmat, shashka, dengiz jangi, viktorina, so'z o'yinlari, krossvordlar — onlayn va kompyuter bilan. Tekin, haftaning g'olibiga 7 kunlik Pro", "Кроссворды-миссии, онлайн-дуэль, рейтинг недели. Бесплатно — лучшему 7 дней Pro", "Crossword missions, online duels, weekly leaderboard. Free — the top player gets 7 days of Pro")}</span></div>
+    <div class="tile wide" onclick="games()"><b>🎮 ${TT("O'yinlar", "Игры", "Games")}</b><span>${TT("Boshqotirmalar (krossvord, sudoku, so'z o'yinlari) va 30 dan ortiq o'yin: shaxmat, bilyard, tank, penalti, jang, poyga… Tekin, haftaning g'olibiga 7 kunlik Pro", "Кроссворды-миссии, онлайн-дуэль, рейтинг недели. Бесплатно — лучшему 7 дней Pro", "Crossword missions, online duels, weekly leaderboard. Free — the top player gets 7 days of Pro")}</span></div>
     <div class="tile" onclick="link('student')"><b>${t("student")}</b><span>${t("studentSub")}</span></div>
     ${p.sections.map((s) => `<div class="tile" onclick="section('${s.key}')"><b>${esc(s.title)}</b><span>${esc(s.intro)}</span></div>`).join("")}
     </div>`;
 }
 const CW_API = "https://zupzvekirthvknydjjga.supabase.co/functions/v1/krossvord/api/";
 /** 🎮 O'yinlar bo'limi: tekin, obunasiz. Haftaning g'olibi shu yerda e'lon qilinadi. */
-async function games() {
+const GLIST = {
+  puz: [
+    ["🧩", "Krossvord va so'z", "Кроссворды и слова", "Crosswords & words", [["krossvord.html", "", "🧩", "Krossvordlar", "Кроссворды", "Crosswords", "Missiyalar, skanvord, retro gazeta, duel"], ["oyinlar.html", "wordle", "🔤", "5 harf", "5 букв", "5 letters", "Yashirin so'zni toping"], ["oyinlar.html", "anagram", "🔀", "So'z top", "Составь слово", "Anagram", "Aralash harflardan so'z"], ["oyinlar.html", "search", "🔍", "So'z qidirish", "Поиск слов", "Word search", "Yashiringan so'zlar"]]],
+    ["🔢", "Mantiq", "Логика", "Logic", [["oyinlar2.html", "sudoku", "🔢", "Sudoku", "Судоку", "Sudoku", "Uch xil qiyinlik"], ["oyinlar2.html", "g2048", "🧮", "2048", "2048", "2048", "Sonlarni qo'shing"], ["oyinlar2.html", "blocks", "🧱", "Bloklar", "Блоки", "Blocks", "Qatorlarni to'ldiring"]]],
+    ["❓", "Bilim", "Знания", "Knowledge", [["oyinlar.html", "quiz", "❓", "Viktorina", "Викторина", "Quiz", "Yakka yoki onlayn duel"], ["oyinlar2.html", "mil", "💰", "Millioner", "Миллионер", "Millionaire", "15 savol, 50:50, zal yordami"]]],
+  ],
+  play: [
+    ["⚔️", "Raqib bilan (onlayn yoki bot)", "С соперником (онлайн или бот)", "Versus (online or bot)", [["oyinlar.html", "chess", "♞", "Shaxmat", "Шахматы", "Chess", ""], ["oyinlar.html", "checkers", "⛀", "Shashka", "Шашки", "Checkers", ""], ["oyinlar.html", "sea", "🚢", "Dengiz jangi", "Морской бой", "Battleship", ""], ["oyinlar.html", "ttt", "❌", "X-O", "Крестики-нолики", "Tic-tac-toe", ""], ["oyinlar2.html", "pool", "🎱", "Bilyard", "Бильярд", "Pool", "8-shar, haqiqiy fizika"], ["ekshn.html", "tank", "🪖", "Tank jangi", "Танки", "Tanks", "Labirintda duel"], ["ekshn.html", "penalty", "⚽", "Penalti", "Пенальти", "Penalty", "Urish va darvozabon"], ["oyinlar2.html", "croc", "🐊", "Krokodil", "Крокодил", "Pictionary", "Do'stlar bilan, 2–6 kishi"]]],
+    ["🔥", "Ekshn", "Экшн", "Action", [["ekshn.html", "fight", "🥋", "Zarba ustalari", "Мастера удара", "Fighters", "2D jang, 4 raqib"], ["ekshn.html", "city", "🚕", "Shahar haydovchisi", "Городской водитель", "City driver", "Ochiq shahar, politsiya"], ["ekshn.html", "race", "🏎️", "Mashina poygasi", "Гонки", "Racing", "Mashinalardan qoching"], ["ekshn.html", "space", "🚀", "Kosmik jang", "Космобой", "Space battle", "To'lqinlar va boss"], ["ekshn.html", "runner", "🏃", "Yuguruvchi", "Раннер", "Runner", "Sakrash va sirpanish"], ["ekshn.html", "fruit", "🍉", "Mevalarni kesish", "Нарезка фруктов", "Fruit slice", "Bombaga tegmang"], ["ekshn.html", "basket", "🏀", "Basketbol", "Баскетбол", "Basketball", "60 soniya"], ["ekshn.html", "flappy", "🐤", "Uchar qush", "Летающая птица", "Flappy bird", "Quvurlar orasidan"], ["ekshn.html", "breakout", "🧱", "G'isht sindirish", "Арканоид", "Breakout", "Bosqichma-bosqich"], ["oyinlar2.html", "snake", "🐍", "Ilon", "Змейка", "Snake", "Olmalarni yeng"]]],
+  ],
+};
+/** 🎮 O'yinlar bo'limi: tekin, obunasiz. Ikki qism — Boshqotirmalar va O'yinlar. Haftaning g'olibi shu yerda e'lon qilinadi. */
+async function games(tab) {
   haptic();
+  try { tab = tab || localStorage.getItem("gb_gtab") || "play"; localStorage.setItem("gb_gtab", tab); } catch { tab = tab || "play"; }
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.t === "home"));
+  const tabBtn = (k, ic, uz, ru, en) => `<button onclick="games('${k}')" style="flex:1;border:0;border-radius:12px;padding:11px 6px;font:inherit;font-weight:800;cursor:pointer;${tab === k ? "background:var(--accent,#2e7d32);color:#fff" : "background:rgba(127,127,127,.15);color:inherit"}">${ic} ${TT(uz, ru, en)}</button>`;
   V.innerHTML = `${spBack("go('home')")}<h2>🎮 ${TT("O'yinlar", "Игры", "Games")}</h2>
     <p class="hint">${TT("Hamma o'yinlar tekin, obuna kerak emas. Har hafta eng ko'p ball to'plagan o'yinchiga 7 kunlik 📄 Pro sovg'a qilinadi va u shu yerda e'lon qilinadi.", "Все игры бесплатны, подписка не нужна. Каждую неделю лучший игрок получает 7 дней 📄 Pro, и его имя объявляется здесь.", "All games are free, no subscription needed. Each week the top player gets 7 days of 📄 Pro and is announced here.")}</p>
     <div id="gwin"></div>
-    <div class="grid">${[["chess", "♞", "Shaxmat", "Шахматы", "Chess"], ["checkers", "⛀", "Shashka", "Шашки", "Checkers"], ["sea", "🚢", "Dengiz jangi", "Морской бой", "Battleship"], ["ttt", "❌", "X-O", "Крестики-нолики", "Tic-tac-toe"], ["quiz", "❓", "Viktorina", "Викторина", "Quiz"], ["wordle", "🔤", "5 harf", "5 букв", "5 letters"], ["anagram", "🔀", "So'z top", "Составь слово", "Anagram"], ["search", "🔍", "So'z qidirish", "Поиск слов", "Word search"]]
-      .map(([k, ic, uz, ru, en]) => `<div class="tile" onclick="openGame('${k}')"><b>${ic} ${TT(uz, ru, en)}</b><span>${["chess", "checkers", "sea", "ttt"].includes(k) ? TT("Onlayn yoki kompyuterga qarshi", "Онлайн или с компьютером", "Online or vs computer") : k === "quiz" ? TT("Yakka yoki onlayn duel", "Соло или онлайн-дуэль", "Solo or online duel") : TT("So'z o'yini", "Игра в слова", "Word game")}</span></div>`).join("")}
-    <div class="tile wide" onclick="openCw()"><b>🧩 ${TT("Krossvordlar", "Кроссворды", "Crosswords")}</b><span>${TT("Missiyalar (har birida kataklar ko'payadi), skanvord, retro gazeta, boshqotirma, onlayn duel", "Миссии (клеток всё больше), сканворды, ретро-газета, онлайн-дуэль", "Missions with growing grids, scanwords, retro newspaper, online duels")}</span></div></div>
+    <div style="display:flex;gap:8px;margin:4px 0 6px">${tabBtn("puz", "🧩", "Boshqotirmalar", "Головоломки", "Puzzles")}${tabBtn("play", "🕹", "O'yinlar", "Игры", "Games")}</div>
+    ${GLIST[tab].map(([ic, uz, ru, en, items]) => `<h2>${ic} ${TT(uz, ru, en)}</h2><div class="grid">${items.map(([pg, g, gi, u, r, e, d]) => `<div class="tile" onclick="openG('${pg}','${g}')"><b>${gi} ${TT(u, r, e)}</b><span>${esc(d || TT("Onlayn yoki kompyuterga qarshi", "Онлайн или с компьютером", "Online or vs computer"))}</span></div>`).join("")}</div>`).join("")}
     <div id="gtop"></div>`;
   window.scrollTo(0, 0);
   try {
@@ -331,10 +344,9 @@ async function games() {
     const tb = $("#gtop"); if (tb && top.length) tb.innerHTML = `<h2>${TT("Shu hafta yetakchilar", "Лидеры недели", "This week's leaders")}</h2><div class="list">${top.map((x, i) => `<div class="course"><b>${i + 1}. ${esc(x.name || "")}</b> <small class="hint">${x.score} ${TT("ball", "баллов", "pts")}</small></div>`).join("")}</div>`;
   } catch {}
 }
-function openGame(g) {
-  haptic();
-  location.href = "oyinlar.html?g=" + g + (location.hash && location.hash.includes("tgWebAppData") ? location.hash : "#tgWebAppData=" + encodeURIComponent(tg?.initData || "") + "&tgWebAppVersion=" + encodeURIComponent(tg?.version || "7.0"));
-}
+const gHash = () => (location.hash && location.hash.includes("tgWebAppData") ? location.hash : "#tgWebAppData=" + encodeURIComponent(tg?.initData || "") + "&tgWebAppVersion=" + encodeURIComponent(tg?.version || "7.0"));
+function openG(page, g) { haptic(); location.href = page + (g ? "?g=" + g : "") + gHash(); }
+function openGame(g) { openG("oyinlar.html", g); }
 function openCw() {
   haptic();
   // initData yangi sahifaga ham o'tsin

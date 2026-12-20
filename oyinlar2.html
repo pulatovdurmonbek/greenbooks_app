@@ -100,7 +100,7 @@ async function api(action, body = {}) {
   if (j.error) throw new Error(j.error);
   return j;
 }
-const goHub = () => { location.href = "oyinlar.html" + location.hash; };
+const goHub = () => { location.href = "./?v=games" + location.hash; };
 function back(fn) { tg?.BackButton?.offClick?.(back.cur); back.cur = fn; tg?.BackButton?.onClick?.(fn); tg?.BackButton?.show?.(); }
 function shareTg(text) { const link = "https://t.me/share/url?url=" + encodeURIComponent("https://t.me/green_books_bot") + "&text=" + encodeURIComponent(text); tg?.openTelegramLink ? tg.openTelegramLink(link) : window.open(link, "_blank"); }
 function ask(m) { return tg?.showConfirm ? new Promise((res) => tg.showConfirm(m, res)) : Promise.resolve(confirm(m)); }
