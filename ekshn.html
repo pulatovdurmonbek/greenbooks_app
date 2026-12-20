@@ -1441,7 +1441,7 @@ function menu() {
   $("#ui").onclick = (e) => { const b = e.target.closest("[data-g]"); if (!b) return; haptic(); $("#ui").onclick = null; const k = b.dataset.g; VS[k] ? openVs(k) : run(SOLO[k]()); };
 }
 const want = new URLSearchParams(location.search).get("g");
-want && VS[want] ? openVs(want) : want && SOLO[want] ? run(SOLO[want]()) : menu();
+want === "fight" ? location.replace("zarba.html" + location.hash) : want && VS[want] ? openVs(want) : want && SOLO[want] ? run(SOLO[want]()) : menu();
 </script>
 </body>
 </html>
