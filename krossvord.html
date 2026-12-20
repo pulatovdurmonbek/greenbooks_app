@@ -105,7 +105,7 @@ h1{font:800 26px/1.1 var(--cf);margin:4px 0 2px;letter-spacing:-.01em}
 .win .sc{font:800 44px var(--gf);color:var(--teal2);margin:8px 0}
 .btn{display:block;width:100%;border:0;border-radius:10px;background:var(--teal);color:#fff;padding:12px;font:700 15px var(--cf);margin-top:8px}
 .btn.g{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
-.top table{width:100%;border-collapse:collapse}.top td{padding:8px 6px;border-bottom:1px solid var(--line)}.top tr.me td{font-weight:700;background:var(--word)}
+.top table{width:100%;border-collapse:collapse}.top td{padding:8px 6px;border-bottom:1px solid var(--line)}.top tr.mine td{font-weight:700;background:var(--word)}
 .top td:first-child{width:34px;color:var(--mute);font-family:var(--gf)}.top td:last-child{text-align:right;font-family:var(--gf)}
 /* admin */
 .adm label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
@@ -626,7 +626,7 @@ async function top() {
   $("#body").innerHTML = `<div class="top"><div class="tabs"><button data-s="week" class="${TOPS === "week" ? "on" : ""}">Shu hafta</button><button data-s="all" class="${TOPS === "all" ? "on" : ""}">Umumiy</button></div>
     ${TOPS === "week" ? `<div class="prize">Hafta oxirida 1-o‘rin egasiga <b>${r.pro_days} kunlik Pro</b> obuna avtomatik beriladi. Hafta tugashiga: ${dd} kun ${hh} soat. Javobni bilish ishlatilsa, har safar −${ME.reveal_cost} ball.</div>` : ""}
     ${r.winners?.length ? `<p class="sub">O‘tgan haftalar g‘oliblari: ${r.winners.map((w) => `${esc(w.name || "O‘yinchi")} (${w.pts})`).join(", ")}</p>` : ""}
-    ${r.items.length ? `<table>${r.items.map((x, i) => `<tr class="${x.me ? "me" : ""} ${i === 0 ? "p1" : ""}"><td>${i === 0 && TOPS === "week" ? "🏆" : i + 1}</td><td>${esc(x.name || "O‘yinchi")}<br><small style="color:var(--mute)">${x.solved} ta yechgan</small></td><td>${x.score}</td></tr>`).join("")}</table>` : `<p class="empty">Bu hafta hali hech kim ball to‘plamagan. Birinchi bo‘ling!</p>`}
+    ${r.items.length ? `<table>${r.items.map((x, i) => `<tr class="${x.me ? "mine" : ""} ${i === 0 ? "p1" : ""}"><td>${i === 0 && TOPS === "week" ? "🏆" : i + 1}</td><td>${esc(x.name || "O‘yinchi")}<br><small style="color:var(--mute)">${x.solved} ta yechgan</small></td><td>${x.score}</td></tr>`).join("")}</table>` : `<p class="empty">Bu hafta hali hech kim ball to‘plamagan. Birinchi bo‘ling!</p>`}
     <button class="btn g" id="inv2">Do‘stni taklif qilish</button></div>`;
   $(".top .tabs").onclick = (e) => { const s = e.target.dataset?.s; if (s) { TOPS = s; top(); } };
   $("#inv2").onclick = invite;
