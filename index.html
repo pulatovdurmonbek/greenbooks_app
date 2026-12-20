@@ -302,7 +302,7 @@ function home() {
     <h2>GreenBooks</h2><div class="grid">
     <div class="tile wide" onclick="go('tutor')"><b>👨‍🏫 Ustoz AI</b><span>${t("tutorIntro")}</span></div>
     <div class="tile wide" onclick="go('exam')"><b>📝 ${TT("Imtihonlar", "Экзамены", "Exams")}</b><span>${TT("Haqiqiy imtihon muhiti: vaqt, savollar xaritasi, natija va tahlil", "Как настоящий экзамен: таймер, карта вопросов, результат", "A real exam setting: timer, question map, result and review")}</span></div>
-    <div class="tile wide" onclick="games()"><b>🎮 ${TT("O'yinlar", "Игры", "Games")}</b><span>${TT("Krossvord missiyalari, onlayn duel, haftalik reyting. Tekin — eng ko'p ball olganga 7 kunlik Pro", "Кроссворды-миссии, онлайн-дуэль, рейтинг недели. Бесплатно — лучшему 7 дней Pro", "Crossword missions, online duels, weekly leaderboard. Free — the top player gets 7 days of Pro")}</span></div>
+    <div class="tile wide" onclick="games()"><b>🎮 ${TT("O'yinlar", "Игры", "Games")}</b><span>${TT("Shaxmat, shashka, dengiz jangi, viktorina, so'z o'yinlari, krossvordlar — onlayn va kompyuter bilan. Tekin, haftaning g'olibiga 7 kunlik Pro", "Кроссворды-миссии, онлайн-дуэль, рейтинг недели. Бесплатно — лучшему 7 дней Pro", "Crossword missions, online duels, weekly leaderboard. Free — the top player gets 7 days of Pro")}</span></div>
     <div class="tile" onclick="link('student')"><b>${t("student")}</b><span>${t("studentSub")}</span></div>
     ${p.sections.map((s) => `<div class="tile" onclick="section('${s.key}')"><b>${esc(s.title)}</b><span>${esc(s.intro)}</span></div>`).join("")}
     </div>`;
@@ -315,7 +315,9 @@ async function games() {
   V.innerHTML = `${spBack("go('home')")}<h2>🎮 ${TT("O'yinlar", "Игры", "Games")}</h2>
     <p class="hint">${TT("Hamma o'yinlar tekin, obuna kerak emas. Har hafta eng ko'p ball to'plagan o'yinchiga 7 kunlik 📄 Pro sovg'a qilinadi va u shu yerda e'lon qilinadi.", "Все игры бесплатны, подписка не нужна. Каждую неделю лучший игрок получает 7 дней 📄 Pro, и его имя объявляется здесь.", "All games are free, no subscription needed. Each week the top player gets 7 days of 📄 Pro and is announced here.")}</p>
     <div id="gwin"></div>
-    <div class="grid"><div class="tile wide" onclick="openCw()"><b>🧩 ${TT("Krossvordlar", "Кроссворды", "Crosswords")}</b><span>${TT("Missiyalar (har birida kataklar ko'payadi), skanvord, retro gazeta, boshqotirma, onlayn duel", "Миссии (клеток всё больше), сканворды, ретро-газета, онлайн-дуэль", "Missions with growing grids, scanwords, retro newspaper, online duels")}</span></div></div>
+    <div class="grid">${[["chess", "♞", "Shaxmat", "Шахматы", "Chess"], ["checkers", "⛀", "Shashka", "Шашки", "Checkers"], ["sea", "🚢", "Dengiz jangi", "Морской бой", "Battleship"], ["ttt", "❌", "X-O", "Крестики-нолики", "Tic-tac-toe"], ["quiz", "❓", "Viktorina", "Викторина", "Quiz"], ["wordle", "🔤", "5 harf", "5 букв", "5 letters"], ["anagram", "🔀", "So'z top", "Составь слово", "Anagram"], ["search", "🔍", "So'z qidirish", "Поиск слов", "Word search"]]
+      .map(([k, ic, uz, ru, en]) => `<div class="tile" onclick="openGame('${k}')"><b>${ic} ${TT(uz, ru, en)}</b><span>${["chess", "checkers", "sea", "ttt"].includes(k) ? TT("Onlayn yoki kompyuterga qarshi", "Онлайн или с компьютером", "Online or vs computer") : k === "quiz" ? TT("Yakka yoki onlayn duel", "Соло или онлайн-дуэль", "Solo or online duel") : TT("So'z o'yini", "Игра в слова", "Word game")}</span></div>`).join("")}
+    <div class="tile wide" onclick="openCw()"><b>🧩 ${TT("Krossvordlar", "Кроссворды", "Crosswords")}</b><span>${TT("Missiyalar (har birida kataklar ko'payadi), skanvord, retro gazeta, boshqotirma, onlayn duel", "Миссии (клеток всё больше), сканворды, ретро-газета, онлайн-дуэль", "Missions with growing grids, scanwords, retro newspaper, online duels")}</span></div></div>
     <div id="gtop"></div>`;
   window.scrollTo(0, 0);
   try {
@@ -328,6 +330,10 @@ async function games() {
     const top = (r.items || []).slice(0, 5);
     const tb = $("#gtop"); if (tb && top.length) tb.innerHTML = `<h2>${TT("Shu hafta yetakchilar", "Лидеры недели", "This week's leaders")}</h2><div class="list">${top.map((x, i) => `<div class="course"><b>${i + 1}. ${esc(x.name || "")}</b> <small class="hint">${x.score} ${TT("ball", "баллов", "pts")}</small></div>`).join("")}</div>`;
   } catch {}
+}
+function openGame(g) {
+  haptic();
+  location.href = "oyinlar.html?g=" + g + (location.hash && location.hash.includes("tgWebAppData") ? location.hash : "#tgWebAppData=" + encodeURIComponent(tg?.initData || "") + "&tgWebAppVersion=" + encodeURIComponent(tg?.version || "7.0"));
 }
 function openCw() {
   haptic();
