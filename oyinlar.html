@@ -58,11 +58,36 @@ input.in{width:100%;border:1.5px solid var(--line);background:var(--bg);color:va
 .ttt{grid-template-columns:repeat(3,1fr);width:min(86vw,330px);gap:6px}
 .ttt .sq{aspect-ratio:1;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;font:800 54px var(--f)}
 .ttt .sq.X{color:var(--teal2)}.ttt .sq.O{color:var(--warn)}
-.sea{grid-template-columns:repeat(10,1fr);width:min(94vw,420px);gap:2px}
-.sea .sq{aspect-ratio:1;background:#cfe6ef;border-radius:3px;font-size:13px}
-[data-theme=dark] .sea .sq{background:#173b46}
-.sea .sq.ship{background:#6b8a96}.sea .sq.hit{background:#c0392b;color:#fff}.sea .sq.miss::after{content:"•";color:#46636c}
-.sea .sq.sunk{background:#5a1a12;color:#fff}.sea.enemy .sq:not(.hit):not(.miss):not(.sunk){cursor:pointer}
+/* dengiz jangi: jonli dengiz, haqiqiy kemalar */
+.seaw{position:relative;width:min(94vw,420px);aspect-ratio:1;margin:8px auto;border-radius:10px;overflow:hidden;box-shadow:0 6px 18px rgba(0,30,50,.35),inset 0 0 0 2px rgba(255,255,255,.08);
+  background:radial-gradient(120% 80% at 30% 0%,#2f8fb3 0%,#176b8f 35%,#0b4766 70%,#062f47 100%)}
+.seaw .wv{position:absolute;inset:-20%;opacity:.55;pointer-events:none;
+  background:repeating-radial-gradient(ellipse 60px 14px at 50% 50%,rgba(255,255,255,.10) 0 2px,transparent 3px 22px),
+             repeating-linear-gradient(170deg,rgba(255,255,255,.05) 0 1px,transparent 1px 9px);
+  background-size:140px 46px,100% 100%}
+.seaw .wv.b{opacity:.35;background-size:190px 62px,100% 100%;transform:scaleX(-1)}
+.seaw .sun{position:absolute;inset:0;pointer-events:none;background:radial-gradient(70% 45% at 75% 8%,rgba(255,240,200,.28),transparent 70%)}
+@media (prefers-reduced-motion:no-preference){
+  .seaw .wv{animation:wave 14s linear infinite}.seaw .wv.b{animation:wave 22s linear infinite reverse}
+  @keyframes wave{to{background-position:280px 46px,0 0}}
+  .ship svg{animation:bob 5s ease-in-out infinite}@keyframes bob{50%{transform:translateY(1.5%) rotate(.3deg)}}
+  .fire i{animation:flick .35s ease-in-out infinite alternate}@keyframes flick{to{transform:scale(1.15,1.25) translateY(-6%);opacity:.85}}
+  .smoke{animation:smk 2.6s ease-out infinite}@keyframes smk{0%{transform:translate(-50%,0) scale(.4);opacity:.75}100%{transform:translate(-30%,-140%) scale(1.6);opacity:0}}
+  .splash{animation:spl 1s ease-out 1}@keyframes spl{0%{transform:scale(.2);opacity:1}100%{transform:scale(1);opacity:.9}}
+}
+.sgrid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr)}
+.sgrid .sq{border-right:1px solid rgba(255,255,255,.10);border-bottom:1px solid rgba(255,255,255,.10);position:relative}
+.seaw.enemy .sgrid .sq.free{cursor:crosshair}.seaw.enemy .sgrid .sq.free:active{background:rgba(255,255,255,.18)}
+.ship{position:absolute;pointer-events:none;filter:drop-shadow(0 3px 2px rgba(0,0,0,.45))}
+.ship svg{width:100%;height:100%;display:block;overflow:visible}
+.ship.wreck{filter:grayscale(.6) brightness(.55) drop-shadow(0 2px 2px rgba(0,0,0,.5));opacity:.92}
+.miss b{position:absolute;inset:28%;border-radius:50%;border:2px solid rgba(235,248,255,.85);box-shadow:0 0 0 3px rgba(235,248,255,.25),inset 0 0 4px rgba(255,255,255,.6)}
+.splash{display:block}
+.fire{position:absolute;inset:0;pointer-events:none}
+.fire i{position:absolute;left:22%;right:22%;bottom:18%;top:22%;border-radius:50% 50% 45% 45%/60% 60% 40% 40%;
+  background:radial-gradient(circle at 50% 75%,#fff3b0 0 18%,#ffb02e 30%,#ff5a1a 55%,rgba(200,30,0,.0) 72%)}
+.smoke{position:absolute;left:50%;bottom:55%;width:70%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(60,60,60,.7),rgba(60,60,60,0) 70%);pointer-events:none}
+.legend{display:flex;justify-content:center;gap:12px;font-size:12px;color:var(--mute);margin-top:2px}
 .lab{font-size:13px;color:var(--mute);text-align:center;margin:6px 0 0}
 /* so'z o'yinlari */
 .wd{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;width:min(84vw,330px);margin:12px auto}
@@ -296,23 +321,62 @@ function drawChk() {
     SEL = starts.has(k) ? k : null; if (!SEL && v.b[+k[0]]?.[+k[2]] && mustCap) toast("Urish majburiy: urishi mumkin bo‘lgan donani tanlang"); haptic(); drawChk();
   };
 }
-// --- dengiz jangi
+// --- dengiz jangi: kemalar SVG bilan chiziladi (korpus, palubaa, minoralar, mo'rilar), dengiz to'lqinlanadi
+function shipSVG(len, uid) {
+  // yuqoridan ko'rinish: burni o'ngda, 100 birlik = 1 katak
+  const W = len * 100, g = "g" + uid, L = 10, R = W - 4, mid = 50, hw = len === 1 ? 20 : len === 2 ? 25 : 29;
+  const hull = `M${L + 10},${mid - hw} L${R - 70},${mid - hw} Q${R - 18},${mid - hw + 2} ${R},${mid} Q${R - 18},${mid + hw - 2} ${R - 70},${mid + hw} L${L + 10},${mid + hw} Q${L},${mid + hw} ${L},${mid + hw - 10} L${L},${mid - hw + 10} Q${L},${mid - hw} ${L + 10},${mid - hw} Z`;
+  const deckIn = `M${L + 16},${mid - hw + 6} L${R - 72},${mid - hw + 6} Q${R - 28},${mid - hw + 8} ${R - 12},${mid} Q${R - 28},${mid + hw - 8} ${R - 72},${mid + hw - 6} L${L + 16},${mid + hw - 6} Z`;
+  const turret = (x, back) => `<g transform="translate(${x},${mid})"><rect x="${back ? -34 : 4}" y="-4.5" width="30" height="3.2" rx="1.5" fill="#3d454b"/><rect x="${back ? -34 : 4}" y="1.3" width="30" height="3.2" rx="1.5" fill="#3d454b"/><circle r="12" fill="url(#t${g})" stroke="#2a3136" stroke-width="1.5"/><circle r="4" cx="${back ? 3 : -3}" fill="#59646b"/></g>`;
+  const block = (x, w, h) => `<rect x="${x}" y="${mid - h / 2}" width="${w}" height="${h}" rx="4" fill="url(#s${g})" stroke="#58626a" stroke-width="1.2"/><rect x="${x + 4}" y="${mid - h / 2 + 3}" width="${w - 8}" height="${h - 6}" rx="2" fill="none" stroke="#e6ecef" stroke-opacity=".5"/>`;
+  const funnel = (x) => `<ellipse cx="${x}" cy="${mid}" rx="10" ry="8" fill="#353c41" stroke="#1d2125"/><ellipse cx="${x}" cy="${mid}" rx="6" ry="4.5" fill="#111"/>`;
+  const boats = (x) => `<rect x="${x}" y="${mid - hw + 7}" width="18" height="5" rx="2.5" fill="#e8742a"/><rect x="${x}" y="${mid + hw - 12}" width="18" height="5" rx="2.5" fill="#e8742a"/>`;
+  let top = "";
+  if (len === 1) top = block(W / 2 - 22, 34, 18) + `<circle cx="${W / 2 + 22}" cy="${mid}" r="5" fill="#8b969d"/>`;
+  else if (len === 2) top = turret(W - 62) + block(W / 2 - 40, 58, 26) + funnel(W / 2 - 52) + boats(W / 2 - 16) + `<rect x="${L + 20}" y="${mid - 4}" width="34" height="8" rx="3" fill="#5c666d"/>`;
+  else if (len === 3) top = turret(W - 62) + turret(W - 112) + block(W / 2 - 46, 80, 30) + funnel(W / 2 - 64) + funnel(W / 2 - 90) + boats(W / 2 - 8) + turret(54, 1);
+  else top = turret(W - 64) + turret(W - 118) + block(W / 2 - 40, 96, 34) + funnel(W / 2 - 62) + funnel(W / 2 - 90) + boats(W / 2 + 8) + turret(128, 1) + turret(70, 1)
+    + `<circle cx="${W / 2 + 32}" cy="${mid}" r="9" fill="none" stroke="#e6ecef" stroke-width="1.5" opacity=".7"/>`;
+  return `<defs>
+    <linearGradient id="h${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a555c"/><stop offset=".18" stop-color="#7f8c94"/><stop offset=".5" stop-color="#8e9aa1"/><stop offset=".82" stop-color="#6c7880"/><stop offset="1" stop-color="#3b444a"/></linearGradient>
+    <linearGradient id="d${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f7b83"/><stop offset=".5" stop-color="#87939a"/><stop offset="1" stop-color="#66727a"/></linearGradient>
+    <linearGradient id="s${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d0d8dc"/><stop offset="1" stop-color="#97a3aa"/></linearGradient>
+    <radialGradient id="t${g}" cx=".38" cy=".32"><stop offset="0" stop-color="#c3ccd1"/><stop offset="1" stop-color="#58636a"/></radialGradient>
+    <linearGradient id="k${g}" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+    <path d="M${L + 4},${mid - hw + 4} L${-60},${mid - hw - 12} L${-60},${mid + hw + 12} L${L + 4},${mid + hw - 4} Z" fill="url(#k${g})" opacity=".55"/>
+    <path d="M${R - 30},${mid - hw} Q${R + 4},${mid - hw - 6} ${R + 16},${mid - hw - 14} M${R - 30},${mid + hw} Q${R + 4},${mid + hw + 6} ${R + 16},${mid + hw + 14}" stroke="#fff" stroke-width="3" fill="none" opacity=".6"/>
+    <path d="${hull}" transform="translate(3,4)" fill="#021c2a" opacity=".45"/>
+    <path d="${hull}" fill="url(#h${g})" stroke="#252c30" stroke-width="1.6"/>
+    <path d="${deckIn}" fill="url(#d${g})" stroke="#a9b4ba" stroke-opacity=".5"/>
+    <path d="M${L + 18},${mid} L${R - 20},${mid}" stroke="#5a656c" stroke-width="1" stroke-dasharray="6 5" opacity=".7"/>${top}`;
+}
+function shipEl(cells, cls, uid) {
+  const rs = cells.map((x) => x[0]), cs = cells.map((x) => x[1]);
+  const r0 = Math.min(...rs), c0 = Math.min(...cs), len = cells.length, vert = len > 1 && rs[0] !== rs[1];
+  const W = len * 100, view = vert ? `0 0 100 ${W}` : `0 0 ${W} 100`;
+  const inner = vert ? `<g transform="translate(100,0) rotate(90)">${shipSVG(len, uid)}</g>` : shipSVG(len, uid);
+  return `<div class="ship ${cls}" style="left:${c0 * 10}%;top:${r0 * 10}%;width:${(vert ? 1 : len) * 10}%;height:${(vert ? len : 1) * 10}%"><svg viewBox="${view}" preserveAspectRatio="xMidYMid meet">${inner}</svg></div>`;
+}
 function drawSea() {
   const v = M.view;
-  const grid = (shots, mine, enemy) => {
-    const shipSet = new Set((mine || []).flat().map(([r, c]) => r + "," + c));
-    const sunk = new Set(shots.filter((s) => s.sunk).flatMap((s) => s.sunk.map(([r, c]) => r + "," + c)));
+  const board = (shots, mine, enemy) => {
     const sh = new Map(shots.map((s) => [s.r + "," + s.c, s]));
-    let h = "";
+    const sunk = shots.filter((s) => s.sunk).map((s) => s.sunk);
+    const sunkSet = new Set(sunk.flat().map(([r, c]) => r + "," + c));
+    const ships = enemy ? sunk.map((cells, i) => shipEl(cells, "wreck", "e" + i)).join("")
+      : (mine || []).map((cells, i) => { const dead = cells.every(([r, c]) => sh.get(r + "," + c)?.h); return shipEl(cells, dead ? "wreck" : "", "m" + i); }).join("");
+    let cellsH = "";
     for (let r = 0; r < 10; r++) for (let c = 0; c < 10; c++) {
       const k = r + "," + c, s = sh.get(k);
-      const cls = sunk.has(k) ? "sunk" : s?.h ? "hit" : s ? "miss" : shipSet.has(k) ? "ship" : "";
-      h += `<div class="sq ${cls}" data-k="${k}">${s?.h ? "✕" : ""}</div>`;
+      const fx = s?.h ? `<span class="fire"><i></i></span>${sunkSet.has(k) || Math.random() < .5 ? `<span class="smoke"></span>` : ""}` : s ? `<span class="miss"><b class="${v.last && v.last.r === r && v.last.c === c ? "splash" : ""}"></b></span>` : "";
+      cellsH += `<div class="sq ${!s && enemy ? "free" : ""}" data-k="${k}">${fx}</div>`;
     }
-    return `<div class="bd sea ${enemy ? "enemy" : ""}">${h}</div>`;
+    return `<div class="seaw ${enemy ? "enemy" : ""}"><div class="wv"></div><div class="wv b"></div><div class="sun"></div>${ships}<div class="sgrid">${cellsH}</div></div>`;
   };
-  $("#board").innerHTML = `<p class="lab">Raqib dengizi — ${v.hits[M.role]}/20 tekkan</p>${grid(v.my, null, true)}<p class="lab">Sizning kemalaringiz</p>${grid(v.atMe, v.mine, false)}`;
-  $(".sea.enemy").onclick = (e) => {
+  $("#board").innerHTML = `<p class="lab">Raqib dengizi — ${v.hits[M.role]}/20 tekkan</p>${board(v.my, null, true)}
+    <p class="lab">Sizning flotingiz — ${v.hits[M.role === "host" ? "guest" : "host"]}/20 zarar</p>${board(v.atMe, v.mine, false)}
+    <div class="legend"><span>🔥 tegdi</span><span>◯ bo‘sh</span><span>cho‘kkan kema — qoraygan</span></div>`;
+  $(".seaw.enemy .sgrid").onclick = (e) => {
     const k = e.target.closest(".sq")?.dataset.k; if (!k || !M.your_turn || M.status !== "playing") return;
     if (v.my.some((s) => s.r + "," + s.c === k)) return;
     const [r, c] = k.split(",").map(Number); moveTo({ r, c });
