@@ -50,7 +50,8 @@ const ttt = {
     const b = m.state.b.slice(), me = "O";
     // biroz "odamga o'xshab": 15% tasodifiy yurish
     const free = b.map((v, i) => (v ? -1 : i)).filter((i) => i >= 0);
-    if (Math.random() < 0.15) return { i: pick(free) };
+    const lvl = m.state.lvl || 2;
+    if (Math.random() < [0, .55, .15, 0][lvl]) return { i: pick(free) };
     let best = -99, mv = free[0];
     for (const i of shuffle(free)) { b[i] = me; const v = minimax(b, me, "X"); b[i] = ""; if (v > best) { best = v; mv = i; } }
     return { i: mv };
@@ -115,7 +116,8 @@ const sea = {
     const sunkCells = new Set(shots.filter((q) => q.sunk).flatMap((q) => q.sunk.map(([y, x]) => y + "," + x)));
     const open = shots.filter((q) => q.h && !sunkCells.has(q.r + "," + q.c));
     const freeAt = (r, c) => r >= 0 && r < 10 && c >= 0 && c < 10 && !known.has(r + "," + c);
-    if (open.length) {
+    const lvl = m.state.lvl || 2;
+    if (open.length && !(lvl === 1 && Math.random() < .5)) {
       let cand = [];
       if (open.length > 1) {
         const v = open.every((q) => q.c === open[0].c);
@@ -126,7 +128,7 @@ const sea = {
       if (cand.length) { const [r, c] = pick(cand); return { r, c }; }
     }
     const free = [];
-    for (let r = 0; r < 10; r++) for (let c = 0; c < 10; c++) if (freeAt(r, c) && (r + c) % 2 === 0) free.push([r, c]);
+    for (let r = 0; r < 10; r++) for (let c = 0; c < 10; c++) if (freeAt(r, c) && (lvl === 1 || (r + c) % 2 === 0)) free.push([r, c]);
     if (!free.length) for (let r = 0; r < 10; r++) for (let c = 0; c < 10; c++) if (freeAt(r, c)) free.push([r, c]);
     const [r, c] = pick(free); return { r, c };
   },
@@ -237,6 +239,23 @@ const checkers = {
       if (opp.length && opp[0].caps.length) v -= 6 * Math.max(...opp.map((o) => o.caps.length));
       return v + Math.random() * 2;
     };
+    const lvl = s.lvl || 2;
+    if (lvl === 1 && Math.random() < .5) return { path: pick(legal).path };
+    if (lvl === 3) {
+      // minimaks (alfa-beta), 5 yurish chuqurlikda: dona = 3, damka = 8, oldinga siljish bonusi
+      const opp = me === "w" ? "b" : "w";
+      const ev = (b) => { let v = 0; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const p = b[y][x]; if (!p) continue; const mine = p.toLowerCase() === me, k = p === p.toUpperCase(); const adv = p.toLowerCase() === "w" ? 7 - y : y; v += (mine ? 1 : -1) * (k ? 8 : 3 + adv * .08); } return v; };
+      const ab = (b, col, d, a, bb) => {
+        const L = chkLegal(b, col); if (!L.length) return col === me ? -999 : 999; if (!d) return ev(b);
+        let best2 = col === me ? -1e9 : 1e9;
+        for (const mv of L) { const b2 = b.map((r) => r.slice()); chkApply(b2, mv); const v = ab(b2, col === me ? opp : me, d - 1, a, bb);
+          if (col === me) { best2 = Math.max(best2, v); a = Math.max(a, v); } else { best2 = Math.min(best2, v); bb = Math.min(bb, v); } if (a >= bb) break; }
+        return best2;
+      };
+      let best = legal[0], bv = -1e9;
+      for (const mv of shuffle(legal)) { const b2 = s.b.map((r) => r.slice()); chkApply(b2, mv); const v = ab(b2, opp, 4, -1e9, 1e9) + Math.random() * .05; if (v > bv) { bv = v; best = mv; } }
+      return { path: best.path };
+    }
     let best = legal[0], bv = -1e9;
     for (const mv of legal) { const v = scoreMv(mv); if (v > bv) { bv = v; best = mv; } }
     return { path: best.path };
@@ -267,7 +286,8 @@ export function makeChess(Chess) {
     },
     bot(m) {
       // tezkor baholash: urish qiymati, shoh/mot, yurgan donaning xavf ostida qolishi (boshlovchi-o'rta daraja)
-      const g = new Chess(m.state.fen), me = g.turn(), opp = me === "w" ? "b" : "w";
+      const g = new Chess(m.state.fen), me = g.turn(), opp = me === "w" ? "b" : "w", lvl = m.state.lvl || 2;
+      if (lvl === 1 && Math.random() < .4) { const all = g.moves({ verbose: true }); const r = all[Math.floor(Math.random() * all.length)]; return { from: r.from, to: r.to, promotion: r.promotion }; }
       let best = null, bv = -1e9;
       for (const mv of shuffle(g.moves({ verbose: true }))) {
         let v = (mv.captured ? VAL[mv.captured] * 10 : 0) + (mv.promotion ? 80 : 0);
@@ -277,11 +297,26 @@ export function makeChess(Chess) {
         else {
           if (g.inCheck()) v += 3;
           if (g.isAttacked(mv.to, opp)) v -= VAL[mv.piece] * 10 * (g.isAttacked(mv.to, me) ? 0.5 : 1);
+          if (lvl === 3) {
+            // raqibning eng yaxshi javob urishi va mot xavfi (2 yarim yurish)
+            let worst = 0;
+            for (const r of g.moves({ verbose: true })) {
+              if (!r.captured && !r.san.includes("#")) continue;
+              if (r.san.includes("#")) { worst = 1000; break; }
+              const gain = VAL[r.captured] * 10 - (g.isAttacked(r.to, me) ? VAL[r.piece] * 10 : 0);
+              if (gain > worst) worst = gain;
+            }
+            v -= worst * .9;
+            // rivojlanish: ot va fil oldinga, shoh xavfsizligi
+            if ((mv.piece === "n" || mv.piece === "b") && (mv.from[1] === "1" || mv.from[1] === "8")) v += 1.5;
+            if (mv.flags.includes("k") || mv.flags.includes("q")) v += 4;
+            if (mv.piece === "k" && !mv.flags.includes("k") && !mv.flags.includes("q") && g.history().length < 40) v -= 3;
+          }
         }
         g.undo();
         // markazga chiqish
         const f = mv.to.charCodeAt(0) - 97, r = Number(mv.to[1]) - 1;
-        v += (3.5 - Math.abs(3.5 - f)) * 0.3 + (3.5 - Math.abs(3.5 - r)) * 0.3 + Math.random();
+        v += (3.5 - Math.abs(3.5 - f)) * 0.3 + (3.5 - Math.abs(3.5 - r)) * 0.3 + Math.random() * (lvl === 3 ? .3 : 1);
         if (v > bv) { bv = v; best = mv; }
       }
       return { from: best.from, to: best.to, promotion: best.promotion };

@@ -48,6 +48,11 @@ input.in{width:100%;border:1.5px solid var(--line);background:var(--bg);color:va
 .l{background:var(--sq1)}.d{background:var(--sq2)}
 .sq.sel{box-shadow:inset 0 0 0 3px var(--sel)}
 .sq.last{box-shadow:inset 0 0 0 3px rgba(255,216,102,.65)}
+.sq.lastb{box-shadow:inset 0 0 0 4px rgba(255,120,60,.9);animation:lastb 1.2s ease-in-out 2}
+@keyframes lastb{50%{box-shadow:inset 0 0 0 4px rgba(255,120,60,.25)}}
+.lvls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.lvls .btn{margin:0;padding:10px 4px}
+.pc,.man{transition:transform .38s cubic-bezier(.3,.7,.3,1);position:relative;z-index:2}
+.thinking{display:inline-block;animation:thk 1s infinite}@keyframes thk{50%{opacity:.35}}
 .sq.tg::after{content:"";width:28%;height:28%;border-radius:50%;background:rgba(20,40,30,.35)}
 .sq.tg.cap::after{width:84%;height:84%;background:transparent;border:4px solid rgba(20,40,30,.35)}
 .chess .pc{font-size:min(9.5vw,52px);line-height:1;filter:drop-shadow(0 1px 0 rgba(0,0,0,.35))}
@@ -196,7 +201,7 @@ function modes(k) {
   const g = G[k], botOk = k !== "quiz";
   APP.innerHTML = `<div class="bar"><button class="ib" id="bk">←</button><div class="t">${g.ic} ${g.t}</div></div><div class="wrap">
     ${k === "quiz" ? `<div class="card"><b>Yakka o‘yin</b><p class="sub" style="margin:4px 0 0">10 ta savol. Tez javob — ko‘proq ball.</p><button class="btn" data-m="solo">Boshlash</button></div>` : ""}
-    ${botOk ? `<div class="card"><b>Kompyuterga qarshi</b><p class="sub" style="margin:4px 0 0">Yolg‘iz o‘ynash uchun. G‘alaba: +${HUB.bot_pts?.[k] ?? 0} ball.</p><button class="btn" data-m="bot">Boshlash</button></div>` : ""}
+    ${botOk ? `<div class="card"><b>Kompyuterga qarshi</b><p class="sub" style="margin:4px 0 8px">Darajani tanlang. Qiyin darajada g‘alaba ko‘proq ball beradi.</p><div class="lvls">${[[1, "Oson", .5], [2, "O‘rtacha", 1], [3, "Qiyin", 1.6]].map(([l, t, x]) => `<button class="btn ${l === 2 ? "" : "g2"}" data-m="bot" data-l="${l}">${t}<small style="display:block;font-weight:600;opacity:.8">+${Math.round((HUB.bot_pts?.[k] ?? 0) * x)} ball</small></button>`).join("")}</div></div>` : ""}
     <div class="card"><b>Onlayn: tasodifiy raqib</b><p class="sub" style="margin:4px 0 0">Boshqa o‘yinchi bilan. G‘alaba: +${HUB.win_pts?.[k] ?? 0} ball.${HUB.waiting?.[k] ? ` Hozir ${HUB.waiting[k]} kishi kutyapti.` : ""}</p><button class="btn" data-m="random">Raqib izlash</button></div>
     <div class="card"><b>Do‘st bilan</b><p class="sub" style="margin:4px 0 0">O‘yin yarating va kodni do‘stingizga yuboring.</p><button class="btn" data-m="friend">O‘yin yaratish</button>
       <p class="sub" style="margin:12px 0 4px">Do‘stingiz kodi bormi?</p><input class="in" id="jc" maxlength="6" placeholder="ABC123" autocomplete="off"><button class="btn g2" id="jb">Qo‘shilish</button></div></div>`;
@@ -205,7 +210,7 @@ function modes(k) {
     haptic(); const mode = b.dataset.m;
     if (mode === "solo") return solo("quiz");
     b.disabled = true;
-    try { const m = await api("m_new", { game: k, mode }); m.status === "waiting" ? waiting(m) : play(m); } catch (e) { toast(errText(e)); b.disabled = false; }
+    try { const m = await api("m_new", { game: k, mode, lvl: Number(b.dataset.l || 2) }); m.status === "waiting" ? waiting(m) : play(m); } catch (e) { toast(errText(e)); b.disabled = false; }
   });
   $("#jb").onclick = async () => {
     const c = $("#jc").value.trim().toUpperCase(); if (c.length !== 6) return toast("Kod 6 ta belgidan iborat");
@@ -257,14 +262,56 @@ function play(m) {
     const cl = $("#claim"); if (cl) cl.style.display = !M.bot && M.status === "playing" && !M.your_turn && M.game !== "quiz" && M.idle >= 120 ? "" : "none";
   }, 1600);
 }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// donani bir katakdan boshqasiga silliq surish (selektor: data-s yoki data-k)
+async function slide(attr, from, to, ms = 380) {
+  const a = document.querySelector(`.sq[${attr}="${from}"]`), b = document.querySelector(`.sq[${attr}="${to}"]`), p = a?.querySelector(".pc,.man");
+  if (!a || !b || !p) return;
+  const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+  p.style.transform = `translate(${rb.left - ra.left}px,${rb.top - ra.top}px) scale(1.12)`; await sleep(ms);
+}
+// shaxmat: o'z yurishimizni lokal qo'llab, oraliq holatni ko'rsatish
+function chessMid(v, mv) {
+  const b = fenBoard(v.fen), at = (n) => [8 - Number(n[1]), n.charCodeAt(0) - 97];
+  const [fr, fc] = at(mv.from), [tr, tc] = at(mv.to), p = b[fr][fc]; if (!p) return null;
+  if (p.t === "p" && fc !== tc && !b[tr][tc]) b[fr][tc] = null; // en passant
+  if (p.t === "k" && Math.abs(tc - fc) === 2) { const rc = tc > fc ? 7 : 0, nc = tc > fc ? 5 : 3; b[fr][nc] = b[fr][rc]; b[fr][rc] = null; }
+  b[tr][tc] = mv.promotion ? { t: "q", c: p.c } : p; b[fr][fc] = null;
+  const fen = b.map((row) => { let o = "", e = 0; for (const x of row) { if (!x) { e++; continue; } if (e) { o += e; e = 0; } o += x.c === "w" ? x.t.toUpperCase() : x.t; } return o + (e || ""); }).join("/");
+  return { ...v, fen: fen + " b - - 0 1", legal: [], last: { from: mv.from, to: mv.to }, check: false };
+}
+function chkMid(v, mv) {
+  const full = v.legal.find((x) => JSON.stringify(x.path) === JSON.stringify(mv.path)); if (!full) return null;
+  const b = v.b.map((r) => r.slice()), [y0, x0] = full.path[0], [y1, x1] = full.path[full.path.length - 1]; let p = b[y0][x0];
+  b[y0][x0] = ""; for (const [cy, cx] of full.caps) b[cy][cx] = "";
+  if ((p === "w" && y1 === 0) || (p === "b" && y1 === 7)) p = p.toUpperCase();
+  b[y1][x1] = p; return { ...v, b, legal: [], last: full.path };
+}
 async function moveTo(mv) {
+  const animBot = M.bot && (M.game === "chess" || M.game === "checkers");
+  if (animBot) {
+    const v0 = M.view, mid = M.game === "chess" ? chessMid(v0, mv) : chkMid(v0, mv);
+    try {
+      if (M.game === "chess") await slide("data-s", mv.from, mv.to); else { const pth = mv.path; for (let i = 1; i < pth.length; i++) await slide("data-k", pth[0].join(","), pth[i].join(","), 300); }
+      if (mid) { M = { ...M, view: mid, your_turn: false }; draw(); }
+      const t0 = Date.now(), r = await api("m_move", { code: M.code, mv }); haptic();
+      const lv = r.view?.last; const botMoved = r.status !== "done" || (lv && JSON.stringify(lv) !== JSON.stringify(mid?.last));
+      if (mid && botMoved && lv) {
+        await sleep(Math.max(0, 900 + Math.random() * 900 - (Date.now() - t0)));
+        if (M.game === "chess") await slide("data-s", lv.from, lv.to, 450); else for (let i = 1; i < lv.length; i++) await slide("data-k", lv[0].join(","), lv[i].join(","), 360);
+      }
+      M = r; draw(); document.querySelectorAll(".sq.last").forEach((e) => e.classList.add("lastb"));
+      if (M.your_turn) haptic("medium");
+    } catch (e) { toast(errText(e)); try { M = await api("m_state", { code: M.code }); draw(); } catch {} }
+    return;
+  }
   try { const r = await api("m_move", { code: M.code, mv }); const ans = r.answer; M = r; haptic(); draw(ans); }
   catch (e) { toast(errText(e)); if (e.message === "not_your_turn") { try { M = await api("m_state", { code: M.code }); draw(); } catch {} } }
 }
 function draw(ans) {
   const m = M, g = G[m.game];
   const st = m.status === "done" ? (m.draw ? "Durang" : m.winner === "me" ? "Siz yutdingiz!" : "Raqib yutdi")
-    : m.game === "quiz" ? `${esc(m.me_name)} — ${esc(m.op_name)}` : m.your_turn ? "Sizning navbatingiz" : `${esc(m.op_name)} o‘ylayapti…`;
+    : m.game === "quiz" ? `${esc(m.me_name)} — ${esc(m.op_name)}` : m.your_turn ? "Sizning navbatingiz" : `<span class="thinking">${esc(m.op_name)} o‘ylayapti…</span>`;
   APP.innerHTML = `<div class="bar"><button class="ib" id="bk">←</button><div class="t">${g.ic} ${g.t}: siz — ${esc(m.op_name || "raqib")}</div>${m.status === "playing" && !m.bot ? `<button class="ib" id="claim" style="display:none">G‘alabani olish</button>` : ""}</div>
     <div class="st ${m.your_turn ? "my" : ""}">${st}</div><div id="board"></div>`;
   $("#bk").onclick = () => m.status === "done" ? modes(m.game) : leaveMatch(m);

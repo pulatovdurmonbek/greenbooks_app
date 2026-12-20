@@ -56,7 +56,7 @@ export async function demoApi(a, b) {
   if (a === "m_new") {
     if (b.mode !== "bot") throw new Error("Namuna rejimida faqat kompyuterga qarshi o‘ynash mumkin — botdan oching");
     const e = (await engines())[b.game], init = e.init(), code = "DEMO" + (++mid);
-    M[code] = { code, game: b.game, status: "playing", bot: true, host_name: "Siz", guest_name: "Kompyuter", ...init };
+    init.state.lvl = Number(b.lvl) || 2; M[code] = { code, game: b.game, status: "playing", bot: true, host_name: "Siz", guest_name: "Kompyuter", ...init };
     return view(code);
   }
   if (a === "m_state") return view(b.code);
