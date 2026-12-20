@@ -405,24 +405,48 @@ function drawAnagram() {
   $("#ok").onclick = async () => { const r2 = await act({ i, w: S.pick.map((k) => r.letters[k]).join("") }); if (!r2) return; if (r2.ok) { notify("success"); p.st[i] = 1; next("To‘g‘ri! +10"); } else { notify("error"); toast("Noto‘g‘ri, yana urinib ko‘ring"); S.pick = []; drawAnagram(); } };
   $("#sk").onclick = async () => { const r2 = await act({ i, skip: true }); if (!r2) return; p.st[i] = 2; next("Javob: " + r2.answer.join("")); };
 }
-// --- so'z qidirish
+// --- so'z qidirish: harflarni birma-bir bosib so'z yig'iladi (o'ngga, pastga yoki qiyalab)
 function drawSearch() {
-  const P = S.pub, f = S.progress.found; S.cells ??= []; S.a ??= null;
+  const P = S.pub, f = S.progress.found; S.cells ??= []; S.sel ??= [];
   const fc = new Set(S.cells.flatMap((x) => lineCells(x)));
+  const sel = new Set(S.sel);
   let h = "";
-  for (let r = 0; r < P.n; r++) for (let c = 0; c < P.n; c++) h += `<div class="sq ${fc.has(r + "," + c) ? "f" : ""} ${S.a === r + "," + c ? "a" : ""}" data-k="${r},${c}">${P.grid[r][c]}</div>`;
-  APP.innerHTML = soloBar() + `<div class="wrap"><p class="sub" style="text-align:center;margin:0">So‘zning birinchi harfini, keyin oxirgi harfini bosing. So‘zlar har yo‘nalishda.</p>
-    <div class="bd ws">${h}</div><div class="wl">${P.words.map((w, i) => `<span class="${f.includes(i) ? "f" : ""}">${esc(w)}</span>`).join("")}</div><button class="btn g2" id="gu">Taslim bo‘lish</button></div>`;
+  for (let r = 0; r < P.n; r++) for (let c = 0; c < P.n; c++) { const k = r + "," + c; h += `<div class="sq ${fc.has(k) ? "f" : ""} ${sel.has(k) ? "a" : ""}" data-k="${k}">${P.grid[r][c]}</div>`; }
+  const built = S.sel.map((k) => { const [r, c] = k.split(",").map(Number); return P.grid[r][c]; });
+  APP.innerHTML = soloBar() + `<div class="wrap"><p class="sub" style="text-align:center;margin:0">So‘z harflarini birma-bir bosing: o‘ngga, pastga yoki qiyalab. Oxirgi harfni qayta bossangiz — o‘chadi.</p>
+    <div class="ans" style="margin-top:8px">${built.map((ch) => `<span>${ch}</span>`).join("") || `<span style="border:0;color:var(--mute);font-size:14px;font-weight:500">harflarni bosing</span>`}</div>
+    <div class="bd ws">${h}</div><div class="wl">${P.words.map((w, i) => `<span class="${f.includes(i) ? "f" : ""}">${esc(w)}</span>`).join("")}</div>
+    <div style="display:flex;gap:8px"><button class="btn g2" id="cl">Tozalash</button><button class="btn g2" id="gu">Taslim bo‘lish</button></div></div>`;
   $("#bk").onclick = hub;
+  $("#cl").onclick = () => { S.sel = []; drawSearch(); };
   $(".ws").onclick = async (e) => {
     const k = e.target.closest(".sq")?.dataset.k; if (!k) return; haptic();
-    if (!S.a) { S.a = k; return drawSearch(); }
-    const [r1, c1] = S.a.split(",").map(Number), [r2, c2] = k.split(",").map(Number); S.a = null;
-    const r = await act({ r1, c1, r2, c2 }); if (!r) return drawSearch();
-    if (r.ok) { notify("success"); f.push(r.i); S.cells.push(r.cells); drawSearch(); if (r.done) soloEnd("Hammasi topildi!", ""); }
-    else { toast("Bu yerda so‘z yo‘q"); drawSearch(); }
+    const at = (x) => x.split(",").map(Number), sl = S.sel;
+    if (sl.length && sl[sl.length - 1] === k) { sl.pop(); return drawSearch(); }
+    const [r, c] = at(k);
+    if (!sl.length) sl.push(k);
+    else {
+      const [r0, c0] = at(sl[sl.length - 1]);
+      const dr = r - r0, dc = c - c0;
+      // keyingi harf: oldingisining o'ng, past yoki o'ng-past qo'shnisi; yo'nalish birinchi qadamda belgilanadi
+      const okStep = [[0, 1], [1, 0], [1, 1]].some(([y, x]) => y === dr && x === dc);
+      let okDir = okStep;
+      if (okStep && sl.length >= 2) { const [r1, c1] = at(sl[0]), [r2, c2] = at(sl[1]); okDir = r2 - r1 === dr && c2 - c1 === dc; }
+      if (!okDir) { S.sel = [k]; toast("So‘z bitta yo‘nalishda, harflar ketma-ket bo‘lishi kerak — yangidan boshlandi", 1800); return drawSearch(); }
+      sl.push(k);
+    }
+    const word = S.sel.map((x) => { const [y, z] = at(x); return P.grid[y][z]; }).join("");
+    const hit = P.words.findIndex((w, i) => !f.includes(i) && w.toUpperCase() === word);
+    if (hit >= 0) {
+      const [r1, c1] = at(S.sel[0]), [r2, c2] = at(S.sel[S.sel.length - 1]);
+      const res = await act({ r1, c1, r2, c2 });
+      if (res?.ok) { notify("success"); f.push(res.i); S.cells.push(res.cells); S.sel = []; drawSearch(); toast("Topdingiz! +5", 1200); if (res.done) soloEnd("Hammasi topildi!", ""); return; }
+    }
+    const longest = Math.max(...P.words.map((w) => tokens(w).length));
+    if (S.sel.length > longest) { S.sel = [k]; toast("Bunday so‘z yo‘q — yangidan boshlandi", 1500); }
+    drawSearch();
   };
-  $("#gu").onclick = async () => { const r = await act({ giveup: true }); if (!r) return; S.cells = r.all; drawSearch(); soloEnd("O‘yin tugadi", `${f.length}/${P.words.length} ta so‘z topdingiz`); };
+  $("#gu").onclick = async () => { const r = await act({ giveup: true }); if (!r) return; S.cells = r.all; S.sel = []; drawSearch(); soloEnd("O‘yin tugadi", `${f.length}/${P.words.length} ta so‘z topdingiz`); };
 }
 function lineCells({ r, c, er, ec }) { const dr = Math.sign(er - r), dc = Math.sign(ec - c), n = Math.max(Math.abs(er - r), Math.abs(ec - c)); return Array.from({ length: n + 1 }, (_, i) => (r + dr * i) + "," + (c + dc * i)); }
 // --- yakka viktorina

@@ -30,7 +30,7 @@ export async function demoApi(a, b) {
     if (game === "quiz") { const q = quizFromBank(BANK, 10); sec = { ans: q.ans }; pub = { qs: q.qs, sec: 20 }; pr = { i: 0, sc: 0, t: Date.now(), res: [] }; }
     if (game === "search") {
       const N = 10, grid = Array.from({ length: N }, () => Array(N).fill("")), pl = [];
-      for (const w of shuffle(BANK)) { if (pl.length >= 8) break; const t = tokens(w.answer); for (let k = 0; k < 50; k++) { const [dr, dc] = [[0, 1], [1, 0], [1, 1], [0, -1]][Math.floor(Math.random() * 4)]; const r = Math.floor(Math.random() * N), c = Math.floor(Math.random() * N), er = r + dr * (t.length - 1), ec = c + dc * (t.length - 1); if (er < 0 || er >= N || ec < 0 || ec >= N) continue; if (!t.every((ch, i) => !grid[r + dr * i][c + dc * i] || grid[r + dr * i][c + dc * i] === ch)) continue; t.forEach((ch, i) => grid[r + dr * i][c + dc * i] = ch); pl.push({ t, r, c, er, ec }); break; } }
+      for (const w of shuffle(BANK)) { if (pl.length >= 8) break; const t = tokens(w.answer); for (let k = 0; k < 50; k++) { const [dr, dc] = [[0, 1], [1, 0], [1, 1]][Math.floor(Math.random() * 3)]; const r = Math.floor(Math.random() * N), c = Math.floor(Math.random() * N), er = r + dr * (t.length - 1), ec = c + dc * (t.length - 1); if (er < 0 || er >= N || ec < 0 || ec >= N) continue; if (!t.every((ch, i) => !grid[r + dr * i][c + dc * i] || grid[r + dr * i][c + dc * i] === ch)) continue; t.forEach((ch, i) => grid[r + dr * i][c + dc * i] = ch); pl.push({ t, r, c, er, ec }); break; } }
       for (const row of grid) for (let c = 0; c < N; c++) if (!row[c]) row[c] = LET[Math.floor(Math.random() * LET.length)];
       sec = { pl }; pub = { n: N, grid, words: pl.map((p) => p.t.join("")) }; pr = { found: [] };
     }
