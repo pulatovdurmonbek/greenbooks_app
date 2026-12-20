@@ -22,7 +22,10 @@ html,body{margin:0;height:100%;background:#05080c;color:#fff;font:15px/1.4 "Ones
 .menu{position:fixed;inset:0;overflow:auto;padding:16px;background:radial-gradient(120% 80% at 50% 0%,#1d2a4a,#05080c 70%)}
 .menu h3{font:800 15px Onest,sans-serif}.menu h1{margin:6px 0 2px;font:800 28px Onest,sans-serif}.menu p{color:#9fb0c2;margin:0 0 14px}
 .gm{display:flex;gap:14px;align-items:center;width:100%;text-align:left;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#fff;border-radius:14px;padding:14px;margin-bottom:10px;font:inherit}
-.gm i{font-style:normal;font-size:38px}.gm b{font-size:17px;display:block}.gm small{color:#9fb0c2}
+.gm i{font-style:normal;font-size:38px}
+.mis{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:6px 0 10px}.mi{border:1.5px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;border-radius:12px;padding:12px 0;font:800 16px Onest,sans-serif}.mi.ok{background:rgba(76,175,80,.3);border-color:#66bb6a}.mi.on{outline:3px solid #ffb300}.mi:disabled{opacity:.45}
+.dif{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.dif button{border:1.5px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;border-radius:12px;padding:10px 4px;font:800 15px Onest,sans-serif}.dif button small{display:block;font-weight:600;opacity:.7;font-size:11px}.dif button.on{background:#ffb300;color:#111;border-color:#ffb300}
+.gm.go{background:#ffb300;color:#111;justify-content:center}.gm.go i{font-size:22px}.gm b{font-size:17px;display:block}.gm small{color:#9fb0c2}
 </style>
 </head>
 <body>
@@ -73,18 +76,57 @@ function run(game) {
 function stop() { try { GAME?.cleanup?.(); } catch {} cancelAnimationFrame(RAF); GAME = null; $("#hud").style.display = "none"; CV.onpointerdown = CV.onpointermove = CV.onpointerup = null; }
 async function gameOver(game, title) {
   game.over = true; notify("error");
-  const sec = (performance.now() - game.t0) / 1000, score = Math.floor(game.score);
+  const sec = (performance.now() - game.t0) / 1000, raw = Math.floor(game.score), score = Math.round(raw * [0, .7, 1, 1.4][game.online ? 2 : DIFF]);
+  const Mi = MISSIONS[game.id]; let misMsg = "";
+  if (Mi && !game.online) { const ok = Mi.win ? !!game.won : raw >= Mi.t[MIS]; if (ok) { if (MIS >= misGet(game.id)) misSet(game.id, Math.min(10, MIS + 1)); misMsg = `<p style="color:#7ee08a;font-weight:800">✓ ${MIS + 1}-missiya bajarildi!${MIS < 9 ? " Keyingisi ochildi." : " Hammasi tugadi! 🏆"}</p>`; notify("success"); } else misMsg = `<p>${MIS + 1}-missiya: ${misTxt(game.id, MIS)}</p>`; }
   const r = await api("score", { game: game.id, score, sec: Math.round(sec) });
   const best = Math.max(r.best || 0, BEST[game.id] || 0, score); BEST[game.id] = best;
   try { localStorage.setItem("ekbest", JSON.stringify(BEST)); } catch {}
-  $("#ui").innerHTML = `<div class="ov"><div><h2>${title}</h2><div class="big">${score}</div><p>Eng yaxshi natija: ${best}</p>
+  $("#ui").innerHTML = `<div class="ov"><div><h2>${title}</h2><div class="big">${score}</div><p>Eng yaxshi natija: ${best}</p>${misMsg}
     ${r.gained ? `<p style="color:#7ee08a">+${r.gained} ball haftalik reytingga</p>` : r.short ? `<p>Ball uchun o‘yin juda qisqa bo‘ldi</p>` : ""}
     <button id="ag">Yana o‘ynash</button><button class="g" id="mn">Boshqa o‘yin</button></div></div>`;
-  $("#ag").onclick = () => game.again ? game.again() : run(game.fresh()); $("#mn").onclick = () => { DIRECT ? toGB() : (stop(), menu()); };
+  $("#ag").onclick = () => { if (game.again) return game.again(); if (Mi && !game.online && MIS < misGet(game.id) && MIS < 9) MIS++; run(game.fresh()); }; $("#mn").onclick = () => { DIRECT ? toGB() : (stop(), menu()); };
 }
 function intro(title, text, start) {
   $("#ui").innerHTML = `<div class="ov"><div><h2>${title}</h2><p>${text}</p><button id="go">Boshlash</button><button class="g" id="mn">Orqaga</button></div></div>`;
   $("#go").onclick = start; $("#mn").onclick = () => { stop(); menu(); };
+}
+// ---------------------------------------------------------------- daraja va missiyalar
+let DIFF = 2, MIS = 0; const DF = () => [0, .8, 1, 1.25][DIFF];
+const MISSIONS = {
+  race: { u: "ochko", t: [300, 600, 1000, 1500, 2200, 3000, 4000, 5200, 6500, 8000] },
+  space: { u: "ochko", t: [1000, 2500, 4000, 6000, 8500, 11000, 14000, 18000, 23000, 30000] },
+  flappy: { u: "quvur", t: [5, 10, 15, 20, 25, 30, 40, 50, 60, 75] },
+  fruit: { u: "meva", t: [15, 30, 45, 60, 80, 100, 125, 150, 180, 220] },
+  basket: { u: "ochko", t: [10, 16, 22, 28, 34, 40, 48, 56, 64, 75] },
+  runner: { u: "ochko", t: [300, 600, 900, 1300, 1800, 2400, 3100, 3900, 4800, 6000] },
+  breakout: { u: "ochko", t: [300, 800, 1500, 2200, 3000, 4000, 5200, 6500, 8000, 10000] },
+  city: { u: "so‘m", t: [200, 500, 900, 1400, 2000, 2800, 3800, 5000, 6500, 8500] },
+  tank: { win: true, t: [[1, 3, 5], [1, 5, 4], [2, 5, 5], [2, 7, 4], [2, 8, 3], [3, 8, 5], [3, 10, 4], [3, 12, 4], [3, 14, 3], [4, 16, 4]] },
+  penalty: { win: true, t: [.30, .32, .34, .36, .38, .40, .42, .44, .46, .48] },
+};
+const misTxt = (k, i) => { const M = MISSIONS[k]; if (!M) return ""; const v = M.t[i]; if (k === "tank") return `${v[0]} ta dushman tank, ${v[1]} marta yo‘q qiling, ${v[2]} jon`; if (k === "penalty") return `Darvozabon kuchi ${Math.round(v * 250)}% — g‘alaba qozoning`; return `${v} ${M.u} to‘plang`; };
+const misGet = (k) => { try { return Math.min(9, +localStorage.getItem("ekmis_" + k) || 0); } catch { return 0; } };
+const misSet = (k, v) => { try { localStorage.setItem("ekmis_" + k, String(v)); } catch {} };
+function prep(k, title, ic, make, back) {
+  const M = MISSIONS[k], done = misGet(k);
+  try { DIFF = +localStorage.getItem("ekdiff") || 2; } catch {}
+  let sel = Math.min(done, 9);
+  const draw = () => {
+    $("#ui").innerHTML = `<div class="menu"><button class="gm" data-a="back" style="width:auto;padding:8px 14px">← Orqaga</button><h1>${ic} ${title}</h1>
+      ${M ? `<p>Missiyalar: ${done}/10 bajarilgan</p><div class="mis">${M.t.map((_, i) => `<button class="mi ${i < done ? "ok" : ""} ${i === sel ? "on" : ""}" data-i="${i}" ${i > done ? "disabled" : ""}>${i < done ? "✓" : i > done ? "🔒" : i + 1}</button>`).join("")}</div>
+      <div class="gm" style="display:block"><b>${sel + 1}-missiya</b><br><small>${misTxt(k, sel)}</small></div>` : ""}
+      <p style="margin-top:12px">Daraja</p><div class="dif">${[[1, "Oson"], [2, "O‘rtacha"], [3, "Qiyin"]].map(([l, t]) => `<button data-d="${l}" class="${l === DIFF ? "on" : ""}">${t}<small>${["", "×0.7 ball", "×1 ball", "×1.4 ball"][l]}</small></button>`).join("")}</div>
+      <button class="gm go" data-a="go"><i>▶</i><span><b>Boshlash</b></span></button></div>`;
+  };
+  draw();
+  $("#ui").onclick = (e) => {
+    const b = e.target.closest("button"); if (!b) return; haptic();
+    if (b.dataset.i) { sel = +b.dataset.i; return draw(); }
+    if (b.dataset.d) { DIFF = +b.dataset.d; try { localStorage.setItem("ekdiff", DIFF); } catch {} return draw(); }
+    if (b.dataset.a === "back") { $("#ui").onclick = null; return back(); }
+    if (b.dataset.a === "go") { $("#ui").onclick = null; MIS = sel; run(make()); }
+  };
 }
 const PART = [];
 function boom(x, y, n, cols, sp = 220, life = 0.7) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = rnd(sp * .2, sp); PART.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: life * rnd(.5, 1), m: life, c: cols[i % cols.length], r: rnd(1.5, 4) }); } }
@@ -123,7 +165,7 @@ function race() {
   g.init = () => {
     g.roadW = Math.min(W * .74, 330); g.rx = (W - g.roadW) / 2; g.lanes = 3; g.lw = g.roadW / 3;
     g.cw = g.lw * .52; g.ch = g.cw * 1.9; g.px = W / 2; g.tx = W / 2; g.py = H - g.ch * 1.4;
-    g.speed = 320; g.dist = 0; g.off = 0; g.cars = []; g.coins = []; g.trees = []; g.spawn = 0; g.coinT = 0; g.coinsGot = 0; PART.length = 0;
+    g.speed = 320 * DF(); g.dist = 0; g.off = 0; g.cars = []; g.coins = []; g.trees = []; g.spawn = 0; g.coinT = 0; g.coinsGot = 0; PART.length = 0;
     for (let i = 0; i < 14; i++) g.trees.push({ side: i % 2, y: rnd(-H, H), x: rnd(6, g.rx - 18), r: rnd(12, 22), h: rnd(90, 130) });
     CV.onpointerdown = CV.onpointermove = (e) => { if (e.buttons || e.type === "pointerdown") g.tx = clamp(e.clientX - (innerWidth - W) / 2, g.rx + g.cw / 2 + 4, g.rx + g.roadW - g.cw / 2 - 4); };
   };
@@ -134,7 +176,7 @@ function race() {
     g.px += (g.tx - g.px) * Math.min(1, dt * 10);
     for (const t of g.trees) { t.y += v; if (t.y > H + 60) { t.y = rnd(-200, -40); t.x = rnd(6, g.rx - 18); t.r = rnd(12, 22); } }
     g.spawn -= dt;
-    if (g.spawn <= 0) { g.spawn = rnd(.55, 1.2) * Math.max(.45, 1 - g.dist / 6000); const lane = Math.floor(Math.random() * 3); if (!g.cars.some((c) => c.lane === lane && c.y < 40)) g.cars.push({ lane, x: g.rx + g.lw * (lane + .5), y: -g.ch, v: rnd(.3, .6), col: CARCOL[Math.floor(Math.random() * CARCOL.length)] }); }
+    if (g.spawn <= 0) { g.spawn = rnd(.55, 1.2) * Math.max(.45, 1 - g.dist / 6000) / DF(); const lane = Math.floor(Math.random() * 3); if (!g.cars.some((c) => c.lane === lane && c.y < 40)) g.cars.push({ lane, x: g.rx + g.lw * (lane + .5), y: -g.ch, v: rnd(.3, .6), col: CARCOL[Math.floor(Math.random() * CARCOL.length)] }); }
     g.coinT -= dt; if (g.coinT <= 0) { g.coinT = rnd(.8, 1.6); const lane = Math.floor(Math.random() * 3); for (let k = 0; k < 4; k++) g.coins.push({ x: g.rx + g.lw * (lane + .5), y: -30 - k * 46, a: 0 }); }
     for (const c of g.cars) { c.y += v * c.v; }
     g.cars = g.cars.filter((c) => c.y < H + g.ch);
@@ -168,7 +210,7 @@ function race() {
 function space() {
   const g = { id: "space", score: 0, over: false }; g.fresh = space;
   g.init = () => {
-    g.p = { x: W / 2, y: H - 120, hp: 3, inv: 0, gun: 1, gunT: 0, shield: 0 }; g.b = []; g.eb = []; g.en = []; g.pu = []; g.t = 0; g.fire = 0; g.wave = 0; g.waveT = 1; g.shake = 0; g.boss = null; PART.length = 0;
+    g.p = { x: W / 2, y: H - 120, hp: [0, 5, 3, 2][DIFF], inv: 0, gun: 1, gunT: 0, shield: 0 }; g.b = []; g.eb = []; g.en = []; g.pu = []; g.t = 0; g.fire = 0; g.wave = 0; g.waveT = 1; g.shake = 0; g.boss = null; PART.length = 0;
     g.stars = [0, 1, 2].map((l) => Array.from({ length: 50 }, () => ({ x: rnd(0, W), y: rnd(0, H), s: rnd(.5, 1.5) * (l + 1) * .7, l })));
     g.neb = Array.from({ length: 3 }, () => ({ x: rnd(0, W), y: rnd(-H, H), r: rnd(120, 260), h: rnd(180, 320) }));
     let ox = 0, oy = 0;
@@ -194,7 +236,7 @@ function space() {
       if (e.type === 0) { e.y += 90 * dt; e.x += Math.sin(e.t * 2) * 60 * dt; }
       else if (e.type === 1) { e.y += 120 * dt; e.x += Math.sin(e.t * 4) * 150 * dt; }
       else { e.y += e.y < 140 ? 70 * dt : 18 * dt; }
-      e.fire -= dt; if (e.fire <= 0 && e.y > 0) { e.fire = rnd(1.4, 3) - Math.min(.8, g.wave * .05); const a = Math.atan2(p.y - e.y, p.x - e.x); g.eb.push({ x: e.x, y: e.y + 10, vx: Math.cos(a) * 220, vy: Math.sin(a) * 220 }); }
+      e.fire -= dt; if (e.fire <= 0 && e.y > 0) { e.fire = (rnd(1.4, 3) - Math.min(.8, g.wave * .05)) / DF(); const a = Math.atan2(p.y - e.y, p.x - e.x); g.eb.push({ x: e.x, y: e.y + 10, vx: Math.cos(a) * 220, vy: Math.sin(a) * 220 }); }
     }
     g.en = g.en.filter((e) => e.y < H + 40 && e.hp > 0);
     if (g.boss) { const bo = g.boss; bo.t += dt; bo.y += (110 - bo.y) * dt; bo.x = W / 2 + Math.sin(bo.t * .9) * W * .3; if (Math.floor(bo.t * 2.2) !== Math.floor((bo.t - dt) * 2.2)) for (let a = -2; a <= 2; a++) g.eb.push({ x: bo.x + a * 16, y: bo.y + 40, vx: a * 60, vy: 240 }); }
@@ -257,7 +299,7 @@ function flappy() {
   const g = { id: "flappy", score: 0, over: false }; g.fresh = flappy;
   g.init = () => {
     g.b = { x: W * .3, y: H * .45, vy: 0, a: 0 }; g.pipes = []; g.t = 0; g.started = false; g.gnd = 0; g.cloud = Array.from({ length: 6 }, () => ({ x: rnd(0, W), y: rnd(40, H * .4), s: rnd(.6, 1.4) })); PART.length = 0;
-    g.gap = Math.max(130, H * .23); g.spd = 150;
+    g.gap = Math.max(130, H * .23) + [0, 40, 0, -22][DIFF]; g.spd = 150 * DF();
     CV.onpointerdown = () => { if (g.over) return; g.started = true; g.b.vy = -Math.max(330, H * .52); haptic(); };
   };
   const GH = () => H * .12;
@@ -265,7 +307,7 @@ function flappy() {
     g.t += dt; const b = g.b;
     for (const c of g.cloud) { c.x -= 12 * c.s * dt; if (c.x < -80) { c.x = W + 60; c.y = rnd(40, H * .4); } }
     if (!g.started) { b.y = H * .45 + Math.sin(g.t * 3) * 8; return; }
-    g.spd = Math.min(260, 150 + g.score * 3);
+    g.spd = Math.min(260, 150 + g.score * 3) * DF();
     b.vy += 1400 * dt; b.y += b.vy * dt; b.a = clamp(b.vy / 600, -.5, 1.3);
     g.gnd = (g.gnd + g.spd * dt) % 24;
     if (!g.pipes.length || g.pipes[g.pipes.length - 1].x < W - 210) g.pipes.push({ x: W + 40, y: rnd(H * .18, H - GH() - g.gap - H * .1), pass: false });
@@ -363,7 +405,7 @@ function versus(key, title, ic, desc, make) {
   $("#ui").onclick = async (e) => {
     const b = e.target.closest("[data-m]"); if (!b) return; haptic(); const m = b.dataset.m;
     if (m === "back") { $("#ui").onclick = null; return DIRECT ? toGB() : menu(); }
-    if (m === "bot") { $("#ui").onclick = null; return run(make({ bot: true })); }
+    if (m === "bot") { $("#ui").onclick = null; return prep(key, title, ic, () => make({ bot: true }), () => versus(key, title, ic, desc, make)); }
     let code = m === "new" ? String(1000 + Math.floor(Math.random() * 9000)) : m === "join" ? ($("#cd").value || "").replace(/\D/g, "") : null;
     if (m === "join" && code.length !== 4) return $("#cd").focus();
     $("#ui").onclick = null;
@@ -397,7 +439,7 @@ async function waitScreen(key, title, code, share, make, backTo) {
   } catch (e) {
     if (!alive) return;
     show("Onlayn ulanib bo‘lmadi. Internetni tekshiring yoki bot bilan o‘ynang.", `<button id="bt">Bot bilan o‘ynash</button>`);
-    $("#bt").onclick = () => { alive = false; run(make({ bot: true })); };
+    $("#bt").onclick = () => { alive = false; MIS = misGet(key); run(make({ bot: true })); };
   }
 }
 
@@ -467,7 +509,7 @@ function fruit() {
   const g = { id: "fruit", score: 0, over: false }; g.fresh = fruit;
   const S = () => H / 800;
   g.init = () => {
-    g.items = []; g.halves = []; g.splats = []; g.trail = []; g.lives = 3; g.t = 0; g.spawn = .8; g.combo = []; g.msgs = []; g.flash = 0; PART.length = 0; g.down = false;
+    g.items = []; g.halves = []; g.splats = []; g.trail = []; g.lives = [0, 5, 3, 2][DIFF]; g.maxL = g.lives; g.t = 0; g.spawn = .8; g.combo = []; g.msgs = []; g.flash = 0; PART.length = 0; g.down = false;
     CV.onpointerdown = (e) => { g.down = true; g.trail = [{ ...PX(e), t: g.t }]; };
     CV.onpointermove = (e) => { if (!g.down) return; const p = PX(e), q = g.trail[g.trail.length - 1]; g.trail.push({ ...p, t: g.t }); if (q) slice(q, p); };
     CV.onpointerup = CV.onpointercancel = () => { g.down = false; };
@@ -499,7 +541,7 @@ function fruit() {
       const lvl = Math.min(1, g.t / 120); g.spawn = rnd(1.1, 1.8) - lvl * .5;
       const n = 1 + Math.floor(Math.random() * (2 + lvl * 3));
       for (let i = 0; i < n; i++) setTimeout(() => !g.over && launch(false), i * 120);
-      if (Math.random() < .12 + lvl * .12) setTimeout(() => !g.over && launch(true), n * 120);
+      if (Math.random() < (.12 + lvl * .12) * DF()) setTimeout(() => !g.over && launch(true), n * 120);
     }
     for (const it of g.items) { it.x += it.vx * dt; it.y += it.vy * dt; it.vy += G * dt; it.rot += it.vr * dt; }
     for (const it of g.items) if (!it.cut && !it.bomb && it.vy > 0 && it.y > H + 50) { it.cut = true; g.lives--; notify("warning"); g.msgs.push({ t: "✕", x: clamp(it.x, 30, W - 30), y: H - 40, l: 1, c: "#ff5252" }); if (g.lives <= 0) return gameOver(g, "Mevalar tushib ketdi"); }
@@ -523,7 +565,7 @@ function fruit() {
     drawParts();
     if (g.trail.length > 1) { X.lineCap = "round"; for (let i = 1; i < g.trail.length; i++) { const a = g.trail[i - 1], b = g.trail[i], k = i / g.trail.length; X.strokeStyle = `rgba(200,240,255,${k})`; X.lineWidth = 2 + k * 9; X.shadowColor = "#8fdcff"; X.shadowBlur = 14; X.beginPath(); X.moveTo(a.x, a.y); X.lineTo(b.x, b.y); X.stroke(); } X.shadowBlur = 0; }
     for (const m of g.msgs) { X.globalAlpha = Math.min(1, m.l); X.fillStyle = m.c; X.font = "900 28px Onest, sans-serif"; X.textAlign = "center"; X.strokeStyle = "rgba(0,0,0,.6)"; X.lineWidth = 5; X.strokeText(m.t, m.x, m.y); X.fillText(m.t, m.x, m.y); X.textAlign = "left"; } X.globalAlpha = 1;
-    X.font = "900 24px Onest, sans-serif"; for (let i = 0; i < 3; i++) { X.fillStyle = i < 3 - g.lives ? "#ff3d3d" : "rgba(255,255,255,.3)"; X.fillText("✕", W - 34 - i * 28, 86); }
+    X.font = "900 24px Onest, sans-serif"; for (let i = 0; i < g.maxL; i++) { X.fillStyle = i < g.maxL - g.lives ? "#ff3d3d" : "rgba(255,255,255,.3)"; X.fillText("✕", W - 34 - i * 28, 86); }
     if (g.flash > 0) { X.fillStyle = `rgba(255,255,255,${g.flash})`; X.fillRect(0, 0, W, H); }
   };
   return g;
@@ -533,7 +575,7 @@ function fruit() {
 function basket() {
   const g = { id: "basket", score: 0, over: false }; g.fresh = basket;
   g.init = () => {
-    g.gy = H - 70; g.br = 16; g.bx = W - 26; g.time = 60; g.msgs = []; g.made = 0; g.netSw = 0; g.t = 0; PART.length = 0;
+    g.gy = H - 70; g.br = 16; g.bx = W - 26; g.time = [0, 75, 60, 45][DIFF]; g.msgs = []; g.made = 0; g.netSw = 0; g.t = 0; PART.length = 0;
     g.hy = H * .36; g.rw = 64; placeBall();
     CV.onpointerdown = (e) => { if (g.ball.fly) return; const p = PX(e); g.drag = { sx: p.x, sy: p.y, x: p.x, y: p.y }; };
     CV.onpointermove = (e) => { if (g.drag) { const p = PX(e); g.drag.x = p.x; g.drag.y = p.y; } };
@@ -617,7 +659,7 @@ function basket() {
 function runner() {
   const g = { id: "runner", score: 0, over: false }; g.fresh = runner;
   g.init = () => {
-    g.s = H / 800; g.gy = H * .74; g.px = W * .24; g.y = 0; g.vy = 0; g.jumps = 0; g.slide = 0; g.ph = 0; g.speed = 380 * g.s; g.dist = 0; g.coins = 0;
+    g.s = H / 800; g.gy = H * .74; g.px = W * .24; g.y = 0; g.vy = 0; g.jumps = 0; g.slide = 0; g.ph = 0; g.speed = 380 * g.s * DF(); g.dist = 0; g.coins = 0;
     g.obs = []; g.cn = []; g.next = 1.4; g.t = 0; PART.length = 0;
     g.far = Array.from({ length: 14 }, (_, i) => ({ x: i * 70, w: rnd(40, 70), h: rnd(80, 220) * g.s }));
     g.near = Array.from({ length: 8 }, (_, i) => ({ x: i * 120, k: Math.random() }));
@@ -717,11 +759,11 @@ function breakout() {
       g.bricks.push({ x: 10 + c * bw, y: 90 + r * (bh + 4), w: bw - 4, h: bh, hp, max: hp, col: COLS[r % COLS.length] });
     }
   };
-  g.init = () => { g.lvl = 1; g.lives = 3; g.pw = 92; g.px = W / 2; g.py = H - 90; g.drops = []; g.wide = 0; g.slow = 0; g.t = 0; PART.length = 0; level(1); newBall();
+  g.init = () => { g.lvl = 1; g.lives = [0, 5, 3, 2][DIFF]; g.pw = 92; g.px = W / 2; g.py = H - 90; g.drops = []; g.wide = 0; g.slow = 0; g.t = 0; PART.length = 0; level(1); newBall();
     CV.onpointerdown = CV.onpointermove = (e) => { const p = PX(e); if (e.buttons || e.type === "pointerdown") g.px = clamp(p.x, g.pw / 2, W - g.pw / 2); };
     CV.onpointerup = () => { for (const b of g.balls) if (b.stuck) { b.stuck = false; b.vx = rnd(-120, 120); b.vy = -g.sp; haptic(); } };
   };
-  const newBall = () => { g.sp = 430 * Math.sqrt(H / 800) * (1 + (g.lvl - 1) * .06); g.balls = [{ x: g.px, y: g.py - 12, vx: 0, vy: 0, stuck: true }]; };
+  const newBall = () => { g.sp = 430 * DF() * Math.sqrt(H / 800) * (1 + (g.lvl - 1) * .06); g.balls = [{ x: g.px, y: g.py - 12, vx: 0, vy: 0, stuck: true }]; };
   g.label = () => `${g.score} · ${"❤".repeat(Math.max(0, g.lives))} · ${g.lvl}-bosqich`;
   g.step = (dt) => {
     g.t += dt; const pw = g.wide > 0 ? 140 : 92; g.pw += (pw - g.pw) * Math.min(1, dt * 8); if (g.wide > 0) g.wide -= dt; if (g.slow > 0) g.slow -= dt;
@@ -776,7 +818,7 @@ function tankMap(seed) {
   const C = 11, R = 15, rng = mul(seed), m = Array.from({ length: R }, (_, y) => Array.from({ length: C }, (_, x) => (x === 0 || y === 0 || x === C - 1 || y === R - 1 ? 1 : 0)));
   const shapes = [[[0, 0], [1, 0]], [[0, 0], [0, 1]], [[0, 0]], [[0, 0], [1, 0], [2, 0]], [[0, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [0, 1]]];
   for (let i = 0; i < 12; i++) { const s = shapes[Math.floor(rng() * shapes.length)], ox = 1 + Math.floor(rng() * (C - 3)), oy = 2 + Math.floor(rng() * ((R >> 1) - 1)); for (const [dx, dy] of s) { const x = ox + dx, y = oy + dy; if (x > 0 && x < C - 1 && y > 0 && y < R - 1) { m[y][x] = 1; m[R - 1 - y][C - 1 - x] = 1; } } }
-  const sp = [[1.5, R - 1.5], [C - 1.5, 1.5]];
+  const sp = [[1.5, R - 1.5], [C - 1.5, 1.5], [1.5, 1.5], [Math.floor(C / 2) + .5, 1.5], [C - 1.5, Math.floor(R / 2) - .5]];
   for (const [sx, sy] of sp) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x = Math.floor(sx) + dx, y = Math.floor(sy) + dy; if (x > 0 && y > 0 && x < C - 1 && y < R - 1) m[y][x] = 0; }
   for (let guard = 0; guard < 60; guard++) {
     const seen = new Set([`1,${R - 2}`]), q = [[1, R - 2]];
@@ -790,13 +832,16 @@ function tankMap(seed) {
 function tank(opt = {}) {
   const online = !!opt.room, g = { id: "tank", score: 0, over: false, online }; const room = opt.room;
   g.fresh = () => tank(opt);
-  g.again = () => versus("tank", "Tank jangi", "🪖", TANK_DESC, tank);
+  g.again = online ? () => versus("tank", "Tank jangi", "🪖", TANK_DESC, tank) : null;
   const WIN = 5, SPD = 2.7, ROT = 3.4, BSP = 6.8, TR = .36;
   g.init = () => {
     const seed = online ? opt.seed : Math.floor(Math.random() * 1e9);
     g.map = tankMap(seed); g.t = 0; g.bul = []; g.msgs = []; PART.length = 0; g.bid = 0; g.tracks = [];
     const me = online ? (opt.host ? 0 : 1) : 0;
-    g.T = [0, 1].map((i) => ({ i, x: g.map.sp[i][0], y: g.map.sp[i][1], a: i ? Math.PI / 2 : -Math.PI / 2, alive: true, resp: 0, inv: 1.5, cd: 0, kills: 0, col: i ? ["#8d1c1c", "#c62828"] : ["#1b5e20", "#43a047"] }));
+    g.mis = online ? null : MISSIONS.tank.t[MIS]; const nE = online ? 1 : g.mis[0];
+    const ECOL = [["#8d1c1c", "#c62828"], ["#5d4037", "#8d6e63"], ["#37474f", "#607d8b"], ["#4a148c", "#7b1fa2"]];
+    g.T = Array.from({ length: nE + 1 }, (_, i) => ({ i, x: g.map.sp[i][0], y: g.map.sp[i][1], a: i ? Math.PI / 2 : -Math.PI / 2, alive: true, resp: 0, inv: 1.5, cd: i ? rnd(.5, 1.5) : 0, kills: 0, col: i ? ECOL[(i - 1) % 4] : ["#1b5e20", "#43a047"] }));
+    g.deaths = 0; g.need = online ? WIN : g.mis[1]; g.lives = online ? 99 : g.mis[2];
     g.me = g.T[me]; g.op = g.T[1 - me]; g.op.name = online ? opt.peer : "Bot"; g.me.name = "Siz";
     g.op.tx = g.op.x; g.op.ty = g.op.y; g.op.ta = g.op.a;
     g.joy = null; g.fire = false; g.keys = {};
@@ -822,14 +867,15 @@ function tank(opt = {}) {
   const wall = (x, y) => { const cx = Math.floor(x), cy = Math.floor(y); return cx < 0 || cy < 0 || cx >= g.map.C || cy >= g.map.R || g.map.m[cy][cx] === 1; };
   const collide = (t) => { for (let k = 0; k < 2; k++) for (let cy = Math.floor(t.y) - 1; cy <= Math.floor(t.y) + 1; cy++) for (let cx = Math.floor(t.x) - 1; cx <= Math.floor(t.x) + 1; cx++) { if (!wall(cx + .5, cy + .5)) continue; const nx = clamp(t.x, cx, cx + 1), ny = clamp(t.y, cy, cy + 1), dx = t.x - nx, dy = t.y - ny, d = Math.hypot(dx, dy); if (d < TR && d > 0) { t.x = nx + dx / d * TR; t.y = ny + dy / d * TR; } } };
   const drive = (t, want, thr, dt) => { const d = angD(t.a, want); t.a += clamp(d, -ROT * dt, ROT * dt); const f = Math.abs(d) < 1.1 ? thr * Math.cos(d) : 0; if (f > 0) { t.x += Math.cos(t.a) * SPD * f * dt; t.y += Math.sin(t.a) * SPD * f * dt; collide(t); t.tr = (t.tr || 0) + f * dt; if (t.tr > .18) { t.tr = 0; g.tracks.push({ x: t.x, y: t.y, a: t.a, l: 3 }); } } };
-  const shoot = (t) => { if (!t.alive || t.cd > 0 || g.bul.filter((b) => b.own === t.i).length >= 4) return; t.cd = t === g.me ? .45 : .9; const x = t.x + Math.cos(t.a) * .55, y = t.y + Math.sin(t.a) * .55; if (wall(x, y)) return; const id = (t === g.me ? ME.id : "o") + "_" + (g.bid++); g.bul.push({ x, y, vx: Math.cos(t.a) * BSP, vy: Math.sin(t.a) * BSP, b: 0, l: 4, own: t.i, id, age: 0 }); boom(g.ox + x * g.cs, g.oy + y * g.cs, 6, ["#fff3b0", "#ffb02e"], 90, .25); if (t === g.me) { haptic(); if (online) room.send("f", { x, y, a: t.a, id }); } };
+  const shoot = (t) => { if (!t.alive || t.cd > 0 || g.bul.filter((b) => b.own === t.i).length >= 4) return; t.cd = t === g.me ? .45 : online ? .9 : [0, 1.3, .9, .65][DIFF]; const x = t.x + Math.cos(t.a) * .55, y = t.y + Math.sin(t.a) * .55; if (wall(x, y)) return; const id = (t === g.me ? ME.id : "o") + "_" + (g.bid++); g.bul.push({ x, y, vx: Math.cos(t.a) * BSP, vy: Math.sin(t.a) * BSP, b: 0, l: 4, own: t.i, id, age: 0 }); boom(g.ox + x * g.cs, g.oy + y * g.cs, 6, ["#fff3b0", "#ffb02e"], 90, .25); if (t === g.me) { haptic(); if (online) room.send("f", { x, y, a: t.a, id }); } };
   const die = (t, remote) => {
-    if (!t.alive) return; t.alive = false; t.resp = 1.6; (t === g.me ? g.op : g.me).kills++;
+    if (!t.alive) return; t.alive = false; t.resp = online ? 1.6 : t === g.me ? 1.8 : rnd(2, 3.5);
+    if (online) (t === g.me ? g.op : g.me).kills++; else if (t === g.me) { g.deaths++; g.op.kills++; } else g.me.kills++;
     boom(g.ox + t.x * g.cs, g.oy + t.y * g.cs, 40, ["#ffb02e", "#ff5a1a", "#fff3b0", "#444"], 260, 1); haptic("heavy");
     g.msgs.push({ t: t === g.me ? "Sizni urishdi!" : "Urildi! +1", l: 1.2, c: t === g.me ? "#ff6b6b" : "#7ee08a" });
-    if (g.me.kills >= WIN || g.op.kills >= WIN) setTimeout(() => finish(), 900);
+    if (online ? (g.me.kills >= WIN || g.op.kills >= WIN) : (g.me.kills >= g.need || g.deaths >= g.lives)) setTimeout(() => finish(), 900);
   };
-  const finish = () => { if (g.over) return; const win = g.me.kills > g.op.kills; g.score = g.me.kills * 100 + (win ? 500 : 0) + (online && win ? 500 : 0); if (win) notify("success"); gameOver(g, win ? "G‘alaba!" : `${g.op.name} yutdi`); };
+  const finish = () => { if (g.over) return; const win = online ? g.me.kills > g.op.kills : g.me.kills >= g.need; g.won = win; g.score = g.me.kills * 100 + (win ? 500 : 0) + (online && win ? 500 : 0); if (win) notify("success"); gameOver(g, win ? "G‘alaba!" : online ? `${g.op.name} yutdi` : "Jonlar tugadi"); };
   const los = (a, b) => { const d = Math.hypot(b.x - a.x, b.y - a.y), n = Math.ceil(d / .15); for (let i = 1; i < n; i++) if (wall(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n)) return false; return true; };
   const nextCell = (from, to) => {
     const sx = Math.floor(from.x), sy = Math.floor(from.y), tx = Math.floor(to.x), ty = Math.floor(to.y), prev = new Map([[`${sx},${sy}`, null]]), q = [[sx, sy]];
@@ -842,7 +888,7 @@ function tank(opt = {}) {
     const p = g.me; b.think = (b.think || 0) - dt;
     if (!p.alive) { drive(b, b.a + .5, .3, dt); return; }
     if (los(b, p)) {
-      if (b.think <= 0) { b.think = .35; b.err = rnd(-.12, .12); }
+      const E = [0, .26, .12, .045][DIFF]; if (b.think <= 0) { b.think = [0, .6, .35, .22][DIFF]; b.err = rnd(-E, E); }
       const want = Math.atan2(p.y - b.y, p.x - b.x) + (b.err || 0), d = Math.hypot(p.x - b.x, p.y - b.y);
       drive(b, want, d > 3 ? .7 : 0, dt);
       if (Math.abs(angD(b.a, want)) < .1) shoot(b);
@@ -851,14 +897,14 @@ function tank(opt = {}) {
       if (b.wp) { drive(b, Math.atan2(b.wp.y - b.y, b.wp.x - b.x), 1, dt); if (Math.hypot(b.wp.x - b.x, b.wp.y - b.y) < .25) b.wp = null; }
     }
     // o'qdan qochish
-    for (const bl of g.bul) if (bl.own !== b.i || bl.b) { const d = Math.hypot(bl.x - b.x, bl.y - b.y); if (d < 1.6 && Math.random() < dt * 3) { b.a += .6; } }
+    for (const bl of g.bul) if (bl.own !== b.i || bl.b) { const d = Math.hypot(bl.x - b.x, bl.y - b.y); if (d < 1.6 && Math.random() < dt * [0, 1, 3, 6][DIFF]) { b.a += .6; } }
   };
-  g.label = () => `🟢 ${g.me.kills} : ${g.op.kills} 🔴`;
+  g.label = () => online ? `🟢 ${g.me.kills} : ${g.op.kills} 🔴` : `🎯 ${g.me.kills}/${g.need}  ❤ ${g.lives - g.deaths}`;
   g.step = (dt) => {
     g.t += dt; const me = g.me, op = g.op;
     if (online && g.lost && g.t - g.lost > 5) { g.me.kills = WIN; return finish(); }
     if (online && op.gone) { g.op.gone = false; g.me.kills = Math.max(g.me.kills, g.op.kills + 1); return finish(); }
-    for (const t of g.T) { t.cd -= dt; if (t.inv > 0) t.inv -= dt; if (!t.alive && t === me) { t.resp -= dt; if (t.resp <= 0 && !g.over) { t.alive = true; t.inv = 1.4; [t.x, t.y] = g.map.sp[t.i]; t.a = t.i ? Math.PI / 2 : -Math.PI / 2; } } if (!t.alive && t === op && !online) { t.resp -= dt; if (t.resp <= 0) { t.alive = true; t.inv = 1.4; [t.x, t.y] = g.map.sp[t.i]; } } }
+    for (const t of g.T) { t.cd -= dt; if (t.inv > 0) t.inv -= dt; if (!t.alive && t === me) { t.resp -= dt; if (t.resp <= 0 && !g.over) { t.alive = true; t.inv = 1.4; [t.x, t.y] = g.map.sp[t.i]; t.a = t.i ? Math.PI / 2 : -Math.PI / 2; } } if (!t.alive && t !== me && !online) { t.resp -= dt; if (t.resp <= 0 && !g.over) { t.alive = true; t.inv = 1.4; [t.x, t.y] = g.map.sp[t.i]; } } }
     if (online && !op.alive) op.resp -= dt;
     if (me.alive) {
       let want = null, thr = 0;
@@ -868,15 +914,15 @@ function tank(opt = {}) {
       if (want !== null) drive(me, want, thr, dt);
       if (g.fire || g.keys[" "]) shoot(me);
     }
-    if (!online && op.alive) bot(op, dt);
-    if (online) { op.x += (op.tx - op.x) * Math.min(1, dt * 12); op.y += (op.ty - op.y) * Math.min(1, dt * 12); op.a += angD(op.a, op.ta) * Math.min(1, dt * 12); g.sendT = (g.sendT || 0) - dt; if (g.sendT <= 0) { g.sendT = .06; room.send("s", { x: +me.x.toFixed(3), y: +me.y.toFixed(3), a: +me.a.toFixed(3), al: me.alive ? 1 : 0 }); } }
+    if (!online) for (const e of g.T) if (e !== me && e.alive) bot(e, dt);
+    if (online) { op.x += (op.tx - op.x) * Math.min(1, dt * 9); op.y += (op.ty - op.y) * Math.min(1, dt * 9); op.a += angD(op.a, op.ta) * Math.min(1, dt * 9); g.sendT = (g.sendT || 0) - dt; const L = g.lastSent || {}, chg = Math.abs(me.x - (L.x ?? 99)) + Math.abs(me.y - (L.y ?? 99)) + Math.abs(angD(me.a, L.a ?? 0)) > .03 || (L.al ?? -1) !== (me.alive ? 1 : 0); if (g.sendT <= 0 && (chg || g.t - (L.t || 0) > 1.5)) { g.sendT = .12; g.lastSent = { x: me.x, y: me.y, a: me.a, al: me.alive ? 1 : 0, t: g.t }; room.send("s", { x: +me.x.toFixed(2), y: +me.y.toFixed(2), a: +me.a.toFixed(2), al: me.alive ? 1 : 0 }); } }
     for (const b of g.bul) {
       b.age += dt; b.l -= dt;
       const nx = b.x + b.vx * dt, ny = b.y + b.vy * dt;
       if (wall(nx, ny)) { let fl = false; if (wall(nx, b.y)) { b.vx = -b.vx; fl = true; } if (wall(b.x, ny)) { b.vy = -b.vy; fl = true; } if (!fl) { b.vx = -b.vx; b.vy = -b.vy; } b.b++; if (b.b > 2) b.l = 0; } else { b.x = nx; b.y = ny; }
       const t = me; // faqat o'zimga tekkanini hisoblaymiz (onlayn adolat)
       const targets = online ? [me] : g.T;
-      for (const tt of targets) { if (!tt.alive || tt.inv > 0) continue; if (tt.i === b.own && b.b === 0 && b.age < .3) continue; if (Math.hypot(b.x - tt.x, b.y - tt.y) < TR + .06) { b.l = 0; if (online) room.send("h", { bid: b.id }); die(tt); } }
+      for (const tt of targets) { if (!tt.alive || tt.inv > 0) continue; if (tt.i === b.own && b.b === 0 && b.age < .3) continue; if (!online && b.own !== 0 && tt.i !== 0) continue; if (Math.hypot(b.x - tt.x, b.y - tt.y) < TR + .06) { b.l = 0; if (online) room.send("h", { bid: b.id }); die(tt); } }
     }
     g.bul = g.bul.filter((b) => b.l > 0);
     for (const tr of g.tracks) tr.l -= dt; g.tracks = g.tracks.filter((t) => t.l > 0);
@@ -915,7 +961,7 @@ function tank(opt = {}) {
     for (const b of g.bul) { const x = g.ox + b.x * cs, y = g.oy + b.y * cs; X.fillStyle = "#ffe082"; X.shadowColor = "#ffb300"; X.shadowBlur = 8; X.beginPath(); X.arc(x, y, Math.max(2.5, cs * .08), 0, 7); X.fill(); X.shadowBlur = 0; }
     for (const t of g.T) if (t.alive) tankDraw(t);
     drawParts();
-    X.font = "700 13px Onest, sans-serif"; X.fillStyle = "#cfe8b8"; X.fillText(`Siz ${g.me.kills}/${WIN}`, g.ox + 4, g.oy - 6); X.textAlign = "right"; X.fillStyle = "#ffb4a8"; X.fillText(`${g.op.name} ${g.op.kills}/${WIN}`, g.ox + cs * M.C - 4, g.oy - 6); X.textAlign = "left";
+    X.font = "700 13px Onest, sans-serif"; X.fillStyle = "#cfe8b8"; X.fillText(online ? `Siz ${g.me.kills}/${WIN}` : `${MIS + 1}-missiya · yo‘q qilindi ${g.me.kills}/${g.need}`, g.ox + 4, g.oy - 6); X.textAlign = "right"; X.fillStyle = "#ffb4a8"; X.fillText(online ? `${g.op.name} ${g.op.kills}/${WIN}` : `jon: ${g.lives - g.deaths}`, g.ox + cs * M.C - 4, g.oy - 6); X.textAlign = "left";
     for (const m of g.msgs) { X.globalAlpha = Math.min(1, m.l); X.fillStyle = m.c; X.font = "900 24px Onest, sans-serif"; X.textAlign = "center"; X.fillText(m.t, W / 2, g.oy + cs * M.R / 2); X.textAlign = "left"; } X.globalAlpha = 1;
     // boshqaruv
     X.fillStyle = "rgba(255,255,255,.08)"; X.beginPath(); X.arc(g.jx, g.jy, 54, 0, 7); X.fill(); X.strokeStyle = "rgba(255,255,255,.25)"; X.lineWidth = 2; X.stroke();
@@ -931,8 +977,8 @@ const TANK_DESC = "Labirintda tank jangi. Chap tomonda — harakat, o‘ngda —
 // ================================================================ PENALTI
 function penalty(opt = {}) {
   const online = !!opt.room, room = opt.room, g = { id: "penalty", score: 0, over: false, online };
-  g.fresh = () => penalty(opt); g.again = () => versus("penalty", "Penalti", "⚽", PEN_DESC, penalty);
-  const REACH = .38;
+  g.fresh = () => penalty(opt); g.again = online ? () => versus("penalty", "Penalti", "⚽", PEN_DESC, penalty) : null;
+  const REACH = online ? .38 : MISSIONS.penalty.t[MIS] * [0, .9, 1, 1.08][DIFF];
   g.init = () => {
     g.t = 0; g.k = 0; g.res = [[], []]; g.picks = {}; g.anim = null; g.msg = null; g.timer = 10; PART.length = 0;
     g.meI = online ? (opt.host ? 0 : 1) : 0; g.opName = online ? opt.peer : "Bot";
@@ -951,7 +997,7 @@ function penalty(opt = {}) {
   const pick = (c) => {
     if (g.mine()) return; (g.picks[g.k] = g.picks[g.k] || {})[g.meI] = c; haptic("medium");
     if (online) room.send("p", { k: g.k, u: +c.u.toFixed(3), v: +c.v.toFixed(3) });
-    else { const shoot = !g.shooter(); g.picks[g.k][1 - g.meI] = shoot ? { u: (Math.random() < .5 ? -1 : 1) * rnd(.25, .95) + (Math.random() < .08 ? rnd(-.3, .3) : 0), v: rnd(.08, .9) + (Math.random() < .06 ? .3 : 0) } : { u: [-.62, 0, .62][Math.floor(Math.random() * 3)] + rnd(-.15, .15), v: rnd(.2, .7) }; }
+    else { const shoot = !g.shooter(); g.picks[g.k][1 - g.meI] = shoot ? { u: (Math.random() < .5 ? -1 : 1) * rnd(.25, .95) + (Math.random() < [0, .16, .08, .03][DIFF] ? rnd(-.3, .3) : 0), v: rnd(.08, .9) + (Math.random() < [0, .12, .06, .02][DIFF] ? .3 : 0) } : { u: [-.62, 0, .62][Math.floor(Math.random() * 3)] + rnd(-.15, .15), v: rnd(.2, .7) }; }
   };
   const resolve = () => {
     const pk = g.picks[g.k], sI = g.shooterI(), sh = pk[sI], kp = pk[1 - sI];
@@ -961,7 +1007,7 @@ function penalty(opt = {}) {
   const done = () => { const a = g.res[0], b = g.res[1], ga = a.filter(Boolean).length, gb = b.filter(Boolean).length, na = a.length, nb = b.length;
     if (na <= 5 && nb <= 5) { if (ga + (5 - na) < gb || gb + (5 - nb) < ga) return true; if (na === 5 && nb === 5) return ga !== gb; return false; }
     return na === nb && ga !== gb; };
-  const finish = (forfeit) => { if (g.over) return; const my = g.res[g.meI].filter(Boolean).length, op = g.res[1 - g.meI].filter(Boolean).length, win = forfeit || my > op; g.score = my * 100 + (win ? 500 : 0) + (online && win ? 500 : 0); if (win) notify("success"); gameOver(g, win ? `G‘alaba! ${my}:${op}` : `${g.opName} yutdi ${op}:${my}`); };
+  const finish = (forfeit) => { if (g.over) return; const my = g.res[g.meI].filter(Boolean).length, op = g.res[1 - g.meI].filter(Boolean).length, win = forfeit || my > op; g.won = win; g.score = my * 100 + (win ? 500 : 0) + (online && win ? 500 : 0); if (win) notify("success"); gameOver(g, win ? `G‘alaba! ${my}:${op}` : `${g.opName} yutdi ${op}:${my}`); };
   g.label = () => `${g.res[g.meI].filter(Boolean).length} : ${g.res[1 - g.meI].filter(Boolean).length}`;
   g.step = (dt) => {
     g.t += dt;
@@ -1096,7 +1142,7 @@ function city() {
       const cx = tx * T + T / 2, cy = ty * T + T / 2, dist = Math.hypot(cx - g.car.x, cy - g.car.y);
       if (dist < (police ? 520 : 480) || dist > 950) continue;
       const o = laneOff(d);
-      return { cx, cy, d, x: cx + o[0], y: cy + o[1], a: Math.atan2(DIRS[d][1], DIRS[d][0]), spd: police ? 0 : rnd(110, 170), max: police ? 300 : rnd(110, 170), col: police ? "#f5f5f5" : CARC[Math.floor(Math.random() * CARC.length)], police };
+      return { cx, cy, d, x: cx + o[0], y: cy + o[1], a: Math.atan2(DIRS[d][1], DIRS[d][0]), spd: police ? 0 : rnd(110, 170), max: police ? 300 * DF() : rnd(110, 170), col: police ? "#f5f5f5" : CARC[Math.floor(Math.random() * CARC.length)], police };
     }
     return null;
   };
@@ -1178,7 +1224,7 @@ function city() {
     g.peds = g.peds.filter((p) => Math.hypot(p.x - c.x, p.y - c.y) < 1000);
     // vazifa
     const m = g.mis, dm = Math.hypot(m.x - c.x, m.y - c.y);
-    if (m.st === "pick") { if (dm < 48 && Math.abs(c.v) < 70) { m.hold += dt; if (m.hold > .6) { const d = roadSpot(c, 700, 1700); Object.assign(m, { st: "drop", x: d.x, y: d.y, hold: 0, time: Math.round(Math.hypot(d.x - c.x, d.y - c.y) / 120 + 14) }); notify("success"); say("Yo‘lovchi o‘tirdi — manzilga yetkazing!"); } } else m.hold = 0; }
+    if (m.st === "pick") { if (dm < 48 && Math.abs(c.v) < 70) { m.hold += dt; if (m.hold > .6) { const d = roadSpot(c, 700, 1700); Object.assign(m, { st: "drop", x: d.x, y: d.y, hold: 0, time: Math.round((Math.hypot(d.x - c.x, d.y - c.y) / 120 + 14) / DF()) }); notify("success"); say("Yo‘lovchi o‘tirdi — manzilga yetkazing!"); } } else m.hold = 0; }
     else { m.time -= dt; if (dm < 50 && Math.abs(c.v) < 70) { m.hold += dt; if (m.hold > .5) { const r = 100 + Math.round(Math.max(0, m.time) * 6); g.score += r; notify("success"); say(`Yetkazildi! +${r} so‘m`, "#ffd54f"); boom(m.x, m.y, 20, ["#ffd54f", "#fff"], 160, .8); newMission(); } } else m.hold = 0; if (m.time <= 0) { say("Kechikdingiz — yo‘lovchi tushib qoldi", "#ff8a80"); newMission(); } }
     for (const gr of g.garages) if (Math.hypot(gr.x - c.x, gr.y - c.y) < 50 && c.hp < 99 && Math.abs(c.v) < 60) { if (g.score >= 100) { g.score -= 100; c.hp = 100; g.wanted = 0; g.police.length = 0; say("Ustaxona: mashina tuzatildi (−100)", "#a5d6a7"); notify("success"); } else if (!gr.warn || g.t - gr.warn > 4) { gr.warn = g.t; say("Tuzatish uchun 100 so‘m kerak"); } }
     for (const ms of g.msgs) ms.l -= dt; g.msgs = g.msgs.filter((ms) => ms.l > 0).slice(-3);
@@ -1418,6 +1464,8 @@ function fight() {
 
 // ---------------------------------------------------------------- menyu
 const SOLO = { fight, city, race, space, flappy, fruit, basket, runner, breakout };
+const NAMES = { city: ["Shahar haydovchisi", "🚕"], race: ["Mashina poygasi", "🏎️"], space: ["Kosmik jang", "🚀"], flappy: ["Uchar qush", "🐤"], fruit: ["Mevalarni kesish", "🍉"], basket: ["Basketbol", "🏀"], runner: ["Yuguruvchi", "🏃"], breakout: ["G‘isht sindirish", "🧱"] };
+const openSolo = (k) => prep(k, NAMES[k][0], NAMES[k][1], SOLO[k], () => DIRECT ? toGB() : menu());
 const VS = { tank: ["Tank jangi", "🪖", () => TANK_DESC, tank], penalty: ["Penalti", "⚽", () => PEN_DESC, penalty] };
 const openVs = (k) => { const v = VS[k]; versus(k, v[0], v[1], v[2](), v[3]); };
 function menu() {
@@ -1438,10 +1486,10 @@ function menu() {
     ${it("basket", "🏀", "Basketbol", "60 soniyada iloji boricha ko‘p to‘p")}
     ${it("runner", "🏃", "Yuguruvchi", "Sakrang, sirpaning, tanga yig‘ing")}
     ${it("breakout", "🧱", "G‘isht sindirish", "Taxtacha va to‘p, bosqichlar")}</div>`;
-  $("#ui").onclick = (e) => { const b = e.target.closest("[data-g]"); if (!b) return; haptic(); $("#ui").onclick = null; const k = b.dataset.g; VS[k] ? openVs(k) : run(SOLO[k]()); };
+  $("#ui").onclick = (e) => { const b = e.target.closest("[data-g]"); if (!b) return; haptic(); $("#ui").onclick = null; const k = b.dataset.g; VS[k] ? openVs(k) : k === "fight" ? location.href = "zarba.html" + location.hash : openSolo(k); };
 }
 const want = new URLSearchParams(location.search).get("g");
-want === "fight" ? location.replace("zarba.html" + location.hash) : want && VS[want] ? openVs(want) : want && SOLO[want] ? run(SOLO[want]()) : menu();
+want === "fight" ? location.replace("zarba.html" + location.hash) : want && VS[want] ? openVs(want) : want && NAMES[want] ? openSolo(want) : menu();
 </script>
 </body>
 </html>
