@@ -1030,8 +1030,392 @@ function penalty(opt = {}) {
 }
 const PEN_DESC = "Har biri 5 tadan zarba. Urganda to‘pdan darvozaga barmoqni suring, darvozabon bo‘lganda sakraydigan joyni bosing. Durang bo‘lsa — bittadan zarba.";
 
+
+// ================================================================ SHAHAR HAYDOVCHISI (ochiq dunyo)
+function city() {
+  const g = { id: "city", score: 0, over: false }; g.fresh = city;
+  const T = 64, N = 48, NB = 8, DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  const isRoad = (tx, ty) => tx >= 0 && ty >= 0 && tx < N && ty < N && (tx % 6 === 0 || ty % 6 === 0);
+  const isX = (tx, ty) => tx % 6 === 0 && ty % 6 === 0;
+  const ROOFS = ["#8d6e63", "#90a4ae", "#a1887f", "#78909c", "#bcaaa4", "#b0bec5", "#6d4c41", "#c5a880", "#9e9d89"];
+  const CARC = ["#c0392b", "#2c6fbb", "#f1c40f", "#ecf0f1", "#2d2d2d", "#16a085", "#8e44ad", "#e67e22", "#7f8c8d"];
+  g.init = () => {
+    const rng = mul(Math.floor(Math.random() * 1e9)); PART.length = 0;
+    g.blocks = [];
+    for (let by = 0; by < NB; by++) for (let bx = 0; bx < NB; bx++) {
+      const x0 = (bx * 6 + 1) * T, y0 = (by * 6 + 1) * T, S = 5 * T, ins = 14, b = { x0, y0, S, park: rng() < .14, rects: [], trees: [], dets: [] };
+      if (b.park) { for (let i = 0; i < 9; i++) b.trees.push({ x: x0 + ins + 20 + rng() * (S - 2 * ins - 40), y: y0 + ins + 20 + rng() * (S - 2 * ins - 40), r: 14 + rng() * 10 }); }
+      else {
+        const ax = x0 + ins, ay = y0 + ins, A = S - 2 * ins, p = Math.floor(rng() * 4), gap = 10, h = A / 2;
+        const parts = p === 0 ? [[0, 0, A, A]] : p === 1 ? [[0, 0, h - gap / 2, A], [h + gap / 2, 0, h - gap / 2, A]] : p === 2 ? [[0, 0, A, h - gap / 2], [0, h + gap / 2, A, h - gap / 2]] : [[0, 0, h - gap / 2, h - gap / 2], [h + gap / 2, 0, h - gap / 2, h - gap / 2], [0, h + gap / 2, h - gap / 2, h - gap / 2], [h + gap / 2, h + gap / 2, h - gap / 2, h - gap / 2]];
+        for (const [px, py, w, hh] of parts) { const r = { x: ax + px, y: ay + py, w, h: hh, c: ROOFS[Math.floor(rng() * ROOFS.length)], tall: 6 + rng() * 14, ac: [] }; for (let k = 0; k < 3; k++) r.ac.push({ x: r.x + 10 + rng() * (w - 30), y: r.y + 10 + rng() * (hh - 30) }); b.rects.push(r); }
+      }
+      g.blocks.push(b);
+    }
+    const sx = 18 * T + T / 2, sy = 24 * T + T / 2;
+    g.car = { x: sx, y: sy, a: -Math.PI / 2, v: 0, hp: 100 };
+    g.traffic = []; g.police = []; g.peds = []; g.wanted = 0; g.wantT = 0; g.crashCd = 0; g.bust = 0; g.t = 0; g.msgs = []; g.joy = null; g.brake = false; g.keys = {};
+    g.garages = [[6 * T + 4 * T, 12 * T + T * .5], [36 * T + T * 1.5, 30 * T + T * 4.4], [24 * T + T * 3, 42 * T + T * .55]].map(([x, y]) => ({ x, y }));
+    newMission();
+    CV.onpointerdown = (e) => { const p = PX(e); if (p.x > W - 120 && p.y > H - 140) { g.brakeId = e.pointerId; g.brake = true; } else { g.joy = { id: e.pointerId, cx: p.x, cy: p.y, dx: 0, dy: 0 }; } };
+    CV.onpointermove = (e) => { if (g.joy && g.joy.id === e.pointerId) { const p = PX(e); g.joy.dx = p.x - g.joy.cx; g.joy.dy = p.y - g.joy.cy; } };
+    CV.onpointerup = CV.onpointercancel = (e) => { if (g.joy && g.joy.id === e.pointerId) g.joy = null; if (e.pointerId === g.brakeId) g.brake = false; };
+    g.kd = (e) => g.keys[e.key] = true; g.ku = (e) => g.keys[e.key] = false; addEventListener("keydown", g.kd); addEventListener("keyup", g.ku);
+  };
+  g.cleanup = () => { removeEventListener("keydown", g.kd); removeEventListener("keyup", g.ku); };
+  const blockAt = (x, y) => { const bx = Math.floor(x / T / 6), by = Math.floor(y / T / 6); return g.blocks[by * NB + bx]; };
+  const roadSpot = (near, minD, maxD) => {
+    for (let i = 0; i < 80; i++) {
+      const tx = Math.floor(Math.random() * N), ty = Math.floor(Math.random() * N); if (!isRoad(tx, ty) || isX(tx, ty)) continue;
+      const vert = tx % 6 === 0, side = Math.random() < .5 ? -1 : 1;
+      const x = tx * T + T / 2 + (vert ? side * T * .62 : 0), y = ty * T + T / 2 + (vert ? 0 : side * T * .62);
+      const d = near ? Math.hypot(x - near.x, y - near.y) : 1e9; if (near && (d < minD || d > maxD)) continue;
+      if (x < T * .6 || y < T * .6 || x > N * T - T * .6 || y > N * T - T * .6) continue;
+      return { x, y };
+    }
+    return { x: 6 * T + T * .5, y: 6 * T + T * 1.6 };
+  };
+  const newMission = () => { const p = roadSpot(g.car, 300, 1100); g.mis = { st: "pick", x: p.x, y: p.y, hold: 0, col: CARC[Math.floor(Math.random() * 7)] }; };
+  const solid = (x, y, r) => {
+    if (x < r || y < r || x > N * T - r || y > N * T - r) return { nx: x < r ? 1 : x > N * T - r ? -1 : 0, ny: y < r ? 1 : y > N * T - r ? -1 : 0, d: 0 };
+    const b = blockAt(x, y); if (!b) return null;
+    for (const q of b.rects) { const cx = clamp(x, q.x, q.x + q.w), cy = clamp(y, q.y, q.y + q.h), dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy); if (d < r) return d > 0 ? { nx: dx / d, ny: dy / d, d } : { nx: 0, ny: -1, d: 0 }; }
+    for (const t of b.trees) { const dx = x - t.x, dy = y - t.y, d = Math.hypot(dx, dy); if (d < r + t.r * .45) return { nx: dx / d, ny: dy / d, d: d - t.r * .45 }; }
+    return null;
+  };
+  const onGrass = (x, y) => { const b = blockAt(x, y); return b && b.park && x > b.x0 + 14 && y > b.y0 + 14 && x < b.x0 + b.S - 14 && y < b.y0 + b.S - 14; };
+  const say = (t, c = "#fff") => g.msgs.push({ t, c, l: 2 });
+  // --- transport oqimi
+  const laneOff = (d) => [-DIRS[d][1] * T * .23, DIRS[d][0] * T * .23];
+  const spawnCar = (police) => {
+    for (let i = 0; i < 30; i++) {
+      const tx = Math.floor(Math.random() * N), ty = Math.floor(Math.random() * N); if (!isRoad(tx, ty) || isX(tx, ty)) continue;
+      const vert = tx % 6 === 0, d = vert ? (Math.random() < .5 ? 1 : 3) : (Math.random() < .5 ? 0 : 2);
+      const cx = tx * T + T / 2, cy = ty * T + T / 2, dist = Math.hypot(cx - g.car.x, cy - g.car.y);
+      if (dist < (police ? 520 : 480) || dist > 950) continue;
+      const o = laneOff(d);
+      return { cx, cy, d, x: cx + o[0], y: cy + o[1], a: Math.atan2(DIRS[d][1], DIRS[d][0]), spd: police ? 0 : rnd(110, 170), max: police ? 300 : rnd(110, 170), col: police ? "#f5f5f5" : CARC[Math.floor(Math.random() * CARC.length)], police };
+    }
+    return null;
+  };
+  const chooseDir = (c) => {
+    const tx = Math.round((c.cx - T / 2) / T), ty = Math.round((c.cy - T / 2) / T), opts = [];
+    for (let d = 0; d < 4; d++) { if (d === (c.d + 2) % 4) continue; if (isRoad(tx + DIRS[d][0], ty + DIRS[d][1])) opts.push(d); }
+    if (!opts.length) return (c.d + 2) % 4;
+    if (c.police) { let best = opts[0], bd = 1e9; for (const d of opts) { const dd = Math.hypot(c.cx + DIRS[d][0] * T * 3 - g.car.x, c.cy + DIRS[d][1] * T * 3 - g.car.y); if (dd < bd) { bd = dd; best = d; } } return best; }
+    return opts[Math.floor(Math.random() * opts.length)];
+  };
+  const moveAI = (c, dt) => {
+    const free = c.police && Math.hypot(g.car.x - c.x, g.car.y - c.y) < 170;
+    if (free) { // to'g'ridan-to'g'ri ta'qib
+      const want = Math.atan2(g.car.y - c.y, g.car.x - c.x); c.a += clamp(angD(c.a, want), -3 * dt, 3 * dt); c.spd = Math.min(c.max, c.spd + 300 * dt);
+      c.x += Math.cos(c.a) * c.spd * dt; c.y += Math.sin(c.a) * c.spd * dt; const h = solid(c.x, c.y, 13); if (h) { c.x += h.nx * (13 - h.d); c.y += h.ny * (13 - h.d); c.spd *= .5; }
+      c.free = true; return;
+    }
+    if (c.free) { // yo'lga qaytish
+      const tx = Math.floor(c.x / T), ty = Math.floor(c.y / T); let best = null, bd = 1e9;
+      for (let yy = ty - 2; yy <= ty + 2; yy++) for (let xx = tx - 2; xx <= tx + 2; xx++) if (isRoad(xx, yy) && !isX(xx, yy)) { const d = Math.hypot(xx * T + T / 2 - c.x, yy * T + T / 2 - c.y); if (d < bd) { bd = d; best = [xx, yy]; } }
+      if (best) { c.cx = best[0] * T + T / 2; c.cy = best[1] * T + T / 2; c.d = best[0] % 6 === 0 ? (g.car.y > c.cy ? 1 : 3) : (g.car.x > c.cx ? 0 : 2); }
+      c.free = false;
+    }
+    // oldindagi mashinaga qarab tezlik
+    let target = c.police ? c.max : c.max; const fx = DIRS[c.d][0], fy = DIRS[c.d][1];
+    if (!c.police) for (const o of [...g.traffic, g.car]) { if (o === c) continue; const dx = o.x - c.x, dy = o.y - c.y, ahead = dx * fx + dy * fy, side = Math.abs(dx * -fy + dy * fx); if (ahead > 0 && ahead < 70 && side < 20) target = Math.min(target, Math.max(0, (ahead - 34) * 3)); }
+    c.spd += clamp(target - c.spd, -500 * dt, 200 * dt);
+    const step = c.spd * dt, ax = c.d % 2 === 0 ? "cx" : "cy", dir = c.d < 2 ? 1 : -1, before = c[ax], after = before + dir * step;
+    const grid = (v) => Math.floor((v - T / 2) / (6 * T)) * 6 * T + T / 2; // eng yaqin chorraha markazi (pastki)
+    let cross = null; const c0 = grid(Math.min(before, after)) + 6 * T; if ((before < c0 && after >= c0) || (before > c0 && after <= c0)) cross = c0; const c1 = grid(Math.min(before, after)); if (cross === null && ((before < c1 && after >= c1) || (before > c1 && after <= c1))) cross = c1;
+    c[ax] = after;
+    if (cross !== null) { c[ax] = cross; c.d = chooseDir(c); }
+    const o = laneOff(c.d), tx2 = c.cx + o[0], ty2 = c.cy + o[1];
+    c.x += (tx2 - c.x) * Math.min(1, dt * 8); c.y += (ty2 - c.y) * Math.min(1, dt * 8);
+    c.a += angD(c.a, Math.atan2(DIRS[c.d][1], DIRS[c.d][0])) * Math.min(1, dt * 7);
+  };
+  const crash = (o, sp) => { if (g.crashCd > 0) return; g.crashCd = 1; haptic("heavy"); g.car.hp -= Math.min(30, sp * .08); boom(o.x, o.y, 10, ["#ddd", "#999", "#ffd54f"], 150, .5); if (!o.police && sp > 110) { g.wanted = Math.min(3, g.wanted + 1); g.wantT = 0; say("Avariya! Politsiya sizni qidirmoqda", "#ff8a80"); } };
+  g.label = () => `💰 ${g.score}  ${"★".repeat(g.wanted)}${"☆".repeat(3 - g.wanted)}`;
+  g.step = (dt) => {
+    g.t += dt; const c = g.car; if (g.crashCd > 0) g.crashCd -= dt;
+    // boshqaruv
+    let want = null, thr = 0;
+    if (g.joy) { const L = Math.hypot(g.joy.dx, g.joy.dy); if (L > 10) { want = Math.atan2(g.joy.dy, g.joy.dx); thr = Math.min(1, L / 55); } }
+    const kx = (g.keys.ArrowRight ? 1 : 0) - (g.keys.ArrowLeft ? 1 : 0), ky = (g.keys.ArrowDown ? 1 : 0) - (g.keys.ArrowUp ? 1 : 0); if (kx || ky) { want = Math.atan2(ky, kx); thr = 1; }
+    const brake = g.brake || g.keys[" "];
+    const maxV = onGrass(c.x, c.y) ? 130 : 340;
+    if (want !== null && !brake) { const d = angD(c.a, want); c.a += clamp(d, -2.8 * dt, 2.8 * dt) * Math.min(1, Math.abs(c.v) / 60 + .25); c.v += thr * 420 * dt * (Math.abs(d) < 1.6 ? 1 : .2); }
+    if (brake) { if (c.v > 5) c.v -= 700 * dt; else { c.v = Math.max(-110, c.v - 260 * dt); if (want !== null) c.a += clamp(angD(c.a, want + Math.PI), -2 * dt, 2 * dt); } }
+    c.v *= Math.pow(.55, dt); if (c.v > maxV) c.v += (maxV - c.v) * Math.min(1, dt * 4);
+    c.x += Math.cos(c.a) * c.v * dt; c.y += Math.sin(c.a) * c.v * dt;
+    const h = solid(c.x, c.y, 14); if (h) { c.x += h.nx * (14 - h.d); c.y += h.ny * (14 - h.d); if (Math.abs(c.v) > 90 && g.crashCd <= 0) { g.crashCd = .6; c.hp -= Math.abs(c.v) * .06; haptic("heavy"); boom(c.x, c.y, 8, ["#bbb", "#777"], 120, .4); } c.v *= -.25; }
+    // transport
+    while (g.traffic.length < 22) { const n = spawnCar(false); if (!n) break; g.traffic.push(n); }
+    for (const o of g.traffic) moveAI(o, dt);
+    g.traffic = g.traffic.filter((o) => Math.hypot(o.x - c.x, o.y - c.y) < 1100);
+    const wantP = g.wanted; while (g.police.length < wantP) { const n = spawnCar(true); if (!n) break; g.police.push(n); }
+    if (g.wanted === 0) g.police = g.police.filter((p) => Math.hypot(p.x - c.x, p.y - c.y) < 600 && (p.leave = true));
+    for (const p of g.police) moveAI(p, dt);
+    // to'qnashuvlar
+    for (const o of [...g.traffic, ...g.police]) { const dx = c.x - o.x, dy = c.y - o.y, d = Math.hypot(dx, dy); if (d < 28 && d > 0) { const push = (28 - d) / 2; c.x += dx / d * push; c.y += dy / d * push; o.x -= dx / d * push; o.y -= dy / d * push; const sp = Math.abs(c.v); crash(o, sp); c.v *= .4; o.spd *= .3; } }
+    // politsiya
+    if (g.wanted > 0) {
+      const near = g.police.some((p) => Math.hypot(p.x - c.x, p.y - c.y) < 380);
+      g.wantT = near ? 0 : g.wantT + dt; if (g.wantT > 10) { g.wanted--; g.wantT = 0; say(g.wanted ? "Yulduz kamaydi" : "Politsiyadan qutuldingiz!", "#a5d6a7"); if (!g.wanted) g.police.length = 0; }
+      const close = g.police.some((p) => Math.hypot(p.x - c.x, p.y - c.y) < 46);
+      g.bust = close && Math.abs(c.v) < 50 ? g.bust + dt : Math.max(0, g.bust - dt);
+      if (g.bust > 2.5) return gameOver(g, "Politsiya qo‘lga oldi!");
+    } else g.bust = 0;
+    if (c.hp <= 0) { boom(c.x, c.y, 50, ["#ffb02e", "#ff5a1a", "#555"], 300, 1.2); return gameOver(g, "Mashina buzildi"); }
+    // piyodalar
+    while (g.peds.length < 26) { const s = roadSpot(c, 200, 900); const b = blockAt(s.x, s.y); g.peds.push({ x: s.x, y: s.y, a: Math.random() * 6.28, sp: rnd(20, 38), col: `hsl(${Math.random() * 360},55%,50%)`, t: Math.random() * 9, jump: 0 }); }
+    for (const p of g.peds) {
+      p.t += dt; const dc = Math.hypot(p.x - c.x, p.y - c.y);
+      if (dc < 55 && Math.abs(c.v) > 40 && p.jump <= 0) { p.jump = .5; const aw = Math.atan2(p.y - c.y, p.x - c.x); p.jx = Math.cos(aw) * 160; p.jy = Math.sin(aw) * 160; }
+      if (p.jump > 0) { p.jump -= dt; p.x += p.jx * dt; p.y += p.jy * dt; }
+      else { if (Math.random() < dt * .3) p.a += rnd(-1.5, 1.5); const nx = p.x + Math.cos(p.a) * p.sp * dt, ny = p.y + Math.sin(p.a) * p.sp * dt; if (solid(nx, ny, 5)) p.a += Math.PI * .7; else { p.x = nx; p.y = ny; } }
+      const hh = solid(p.x, p.y, 5); if (hh) { p.x += hh.nx * (5 - hh.d); p.y += hh.ny * (5 - hh.d); }
+    }
+    g.peds = g.peds.filter((p) => Math.hypot(p.x - c.x, p.y - c.y) < 1000);
+    // vazifa
+    const m = g.mis, dm = Math.hypot(m.x - c.x, m.y - c.y);
+    if (m.st === "pick") { if (dm < 48 && Math.abs(c.v) < 70) { m.hold += dt; if (m.hold > .6) { const d = roadSpot(c, 700, 1700); Object.assign(m, { st: "drop", x: d.x, y: d.y, hold: 0, time: Math.round(Math.hypot(d.x - c.x, d.y - c.y) / 120 + 14) }); notify("success"); say("Yo‘lovchi o‘tirdi — manzilga yetkazing!"); } } else m.hold = 0; }
+    else { m.time -= dt; if (dm < 50 && Math.abs(c.v) < 70) { m.hold += dt; if (m.hold > .5) { const r = 100 + Math.round(Math.max(0, m.time) * 6); g.score += r; notify("success"); say(`Yetkazildi! +${r} so‘m`, "#ffd54f"); boom(m.x, m.y, 20, ["#ffd54f", "#fff"], 160, .8); newMission(); } } else m.hold = 0; if (m.time <= 0) { say("Kechikdingiz — yo‘lovchi tushib qoldi", "#ff8a80"); newMission(); } }
+    for (const gr of g.garages) if (Math.hypot(gr.x - c.x, gr.y - c.y) < 50 && c.hp < 99 && Math.abs(c.v) < 60) { if (g.score >= 100) { g.score -= 100; c.hp = 100; g.wanted = 0; g.police.length = 0; say("Ustaxona: mashina tuzatildi (−100)", "#a5d6a7"); notify("success"); } else if (!gr.warn || g.t - gr.warn > 4) { gr.warn = g.t; say("Tuzatish uchun 100 so‘m kerak"); } }
+    for (const ms of g.msgs) ms.l -= dt; g.msgs = g.msgs.filter((ms) => ms.l > 0).slice(-3);
+    parts(dt);
+  };
+  const policeDraw = (p) => { X.save(); X.translate(p.x, p.y); X.rotate(p.a + Math.PI / 2); carSprite(0, 0, 22, 42, "#fafafa", false); X.fillStyle = "#1a237e"; X.fillRect(-11, -3, 22, 6); const on = Math.floor(g.t * 8) % 2; X.fillStyle = on ? "#ff1744" : "#2979ff"; X.fillRect(-8, -2, 7, 4); X.fillStyle = on ? "#2979ff" : "#ff1744"; X.fillRect(1, -2, 7, 4); const lg = X.createRadialGradient(0, 0, 2, 0, 0, 50); lg.addColorStop(0, on ? "rgba(255,23,68,.35)" : "rgba(41,121,255,.35)"); lg.addColorStop(1, "rgba(0,0,0,0)"); X.fillStyle = lg; X.fillRect(-50, -50, 100, 100); X.restore(); };
+  const pedDraw = (p) => { const sw = Math.sin(p.t * 9) * 3; X.save(); X.translate(p.x, p.y); X.rotate(p.a + Math.PI / 2); X.fillStyle = "rgba(0,0,0,.25)"; X.beginPath(); X.ellipse(2, 3, 7, 5, 0, 0, 7); X.fill(); X.fillStyle = "#333"; X.fillRect(-4, -1 + sw, 3, 6); X.fillRect(1, -1 - sw, 3, 6); X.fillStyle = p.col; X.beginPath(); X.ellipse(0, 0, 7, 4.5, 0, 0, 7); X.fill(); X.fillStyle = "#4e342e"; X.beginPath(); X.arc(0, 0, 3.6, 0, 7); X.fill(); X.restore(); };
+  g.draw = () => {
+    const c = g.car, camx = c.x - W / 2, camy = c.y - H * .55;
+    X.fillStyle = "#3b3e44"; X.fillRect(0, 0, W, H);
+    X.save(); X.translate(-camx, -camy);
+    const tx0 = Math.max(0, Math.floor(camx / T) - 1), tx1 = Math.min(N - 1, Math.floor((camx + W) / T) + 1), ty0 = Math.max(0, Math.floor(camy / T) - 1), ty1 = Math.min(N - 1, Math.floor((camy + H) / T) + 1);
+    // yo'l chiziqlari
+    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+      if (!isRoad(tx, ty)) continue; const x = tx * T, y = ty * T;
+      if (isX(tx, ty)) { X.fillStyle = "rgba(255,255,255,.75)"; for (let k = 0; k < 5; k++) { X.fillRect(x + 8 + k * 10, y - 12, 6, 10); X.fillRect(x + 8 + k * 10, y + T + 2, 6, 10); X.fillRect(x - 12, y + 8 + k * 10, 10, 6); X.fillRect(x + T + 2, y + 8 + k * 10, 10, 6); } continue; }
+      X.fillStyle = "#f2c230"; if (tx % 6 === 0) { X.fillRect(x + T / 2 - 1.5, y + 10, 3, 20); X.fillRect(x + T / 2 - 1.5, y + 42, 3, 14); } else { X.fillRect(x + 10, y + T / 2 - 1.5, 20, 3); X.fillRect(x + 42, y + T / 2 - 1.5, 14, 3); }
+    }
+    X.fillStyle = "#555"; X.fillRect(-40, -40, N * T + 80, 40); X.fillRect(-40, N * T, N * T + 80, 40); X.fillRect(-40, 0, 40, N * T); X.fillRect(N * T, 0, 40, N * T);
+    // kvartallar
+    for (const b of g.blocks) {
+      if (b.x0 > camx + W + 40 || b.y0 > camy + H + 40 || b.x0 + b.S < camx - 40 || b.y0 + b.S < camy - 40) continue;
+      X.fillStyle = "#b7b1a4"; X.fillRect(b.x0, b.y0, b.S, b.S); X.fillStyle = "#9e988c"; X.fillRect(b.x0 + 12, b.y0 + 12, b.S - 24, b.S - 24);
+      if (b.park) { X.fillStyle = "#5d9a45"; X.fillRect(b.x0 + 14, b.y0 + 14, b.S - 28, b.S - 28); X.strokeStyle = "#cbb994"; X.lineWidth = 8; X.beginPath(); X.moveTo(b.x0 + 14, b.y0 + b.S / 2); X.quadraticCurveTo(b.x0 + b.S / 2, b.y0 + b.S * .3, b.x0 + b.S - 14, b.y0 + b.S / 2); X.stroke(); for (const t of b.trees) { X.fillStyle = "rgba(0,0,0,.25)"; X.beginPath(); X.arc(t.x + 7, t.y + 7, t.r, 0, 7); X.fill(); X.fillStyle = "#2e6b2a"; X.beginPath(); X.arc(t.x, t.y, t.r, 0, 7); X.fill(); X.fillStyle = "#4a8f3c"; X.beginPath(); X.arc(t.x - t.r * .3, t.y - t.r * .3, t.r * .55, 0, 7); X.fill(); } }
+      for (const r of b.rects) { X.fillStyle = "rgba(0,0,0,.35)"; X.beginPath(); X.moveTo(r.x + r.w, r.y); X.lineTo(r.x + r.w + r.tall, r.y + r.tall); X.lineTo(r.x + r.w + r.tall, r.y + r.h + r.tall); X.lineTo(r.x + r.tall, r.y + r.h + r.tall); X.lineTo(r.x, r.y + r.h); X.lineTo(r.x + r.w, r.y + r.h); X.fill(); X.fillStyle = r.c; X.fillRect(r.x, r.y, r.w, r.h); X.strokeStyle = shade(r.c, -25); X.lineWidth = 3; X.strokeRect(r.x + 1.5, r.y + 1.5, r.w - 3, r.h - 3); X.fillStyle = shade(r.c, 18); X.fillRect(r.x + 3, r.y + 3, r.w - 6, 4); for (const a of r.ac) { X.fillStyle = "#cfd8dc"; X.fillRect(a.x, a.y, 14, 10); X.fillStyle = "#90a4ae"; X.beginPath(); X.arc(a.x + 7, a.y + 5, 3.5, 0, 7); X.fill(); } }
+    }
+    // ustaxona va vazifa belgilari
+    for (const gr of g.garages) { X.fillStyle = "rgba(76,175,80,.35)"; X.beginPath(); X.arc(gr.x, gr.y, 30, 0, 7); X.fill(); X.font = "22px sans-serif"; X.textAlign = "center"; X.fillText("🔧", gr.x, gr.y + 8); X.textAlign = "left"; }
+    const m = g.mis, pulse = 1 + Math.sin(g.t * 5) * .15;
+    X.strokeStyle = m.st === "pick" ? "#ffd54f" : "#4fc3f7"; X.lineWidth = 4; X.beginPath(); X.arc(m.x, m.y, 30 * pulse, 0, 7); X.stroke(); X.fillStyle = m.st === "pick" ? "rgba(255,213,79,.25)" : "rgba(79,195,247,.25)"; X.fill();
+    if (m.st === "pick") { pedDraw({ x: m.x, y: m.y, a: Math.sin(g.t * 3), t: 0, col: m.col }); X.font = "18px sans-serif"; X.textAlign = "center"; X.fillText("🙋", m.x, m.y - 22); X.textAlign = "left"; } else { X.font = "20px sans-serif"; X.textAlign = "center"; X.fillText("🏁", m.x, m.y + 7); X.textAlign = "left"; }
+    for (const p of g.peds) if (Math.abs(p.x - c.x) < W && Math.abs(p.y - c.y) < H) pedDraw(p);
+    for (const o of g.traffic) if (Math.abs(o.x - c.x) < W && Math.abs(o.y - c.y) < H) { X.save(); X.translate(o.x, o.y); X.rotate(o.a + Math.PI / 2); carSprite(0, 0, 22, 42, o.col, false); X.restore(); }
+    for (const p of g.police) policeDraw(p);
+    if (!g.over) { X.save(); X.translate(c.x, c.y); X.rotate(c.a + Math.PI / 2); carSprite(0, 0, 24, 44, "#ffb300", true); X.fillStyle = "#222"; X.fillRect(-6, -2, 12, 6); X.fillStyle = "#ffeb3b"; X.font = "800 6px Onest, sans-serif"; X.textAlign = "center"; X.fillText("TAXI", 0, 3); X.textAlign = "left"; X.restore(); }
+    drawParts();
+    X.restore();
+    // ekran chetida ko'rsatkich
+    const sx = m.x - camx, sy = m.y - camy;
+    if (sx < 10 || sy < 70 || sx > W - 10 || sy > H - 10) { const a = Math.atan2(sy - H * .55, sx - W / 2), R = Math.min(W, H) * .42, ex = clamp(W / 2 + Math.cos(a) * R, 24, W - 24), ey = clamp(H * .55 + Math.sin(a) * R, 90, H - 160); X.save(); X.translate(ex, ey); X.rotate(a); X.fillStyle = m.st === "pick" ? "#ffd54f" : "#4fc3f7"; X.beginPath(); X.moveTo(16, 0); X.lineTo(-10, -11); X.lineTo(-4, 0); X.lineTo(-10, 11); X.fill(); X.restore(); X.fillStyle = "#fff"; X.font = "700 12px Onest, sans-serif"; X.textAlign = "center"; X.fillText(Math.round(Math.hypot(m.x - c.x, m.y - c.y) / 10) + " m", ex, ey + 26); X.textAlign = "left"; }
+    // xarita
+    const mx = W - 62, my = 116, MR = 52, k = .055;
+    X.save(); X.beginPath(); X.arc(mx, my, MR, 0, 7); X.fillStyle = "rgba(20,24,30,.8)"; X.fill(); X.clip(); X.strokeStyle = "rgba(255,255,255,.35)"; X.lineWidth = 2.5;
+    for (let i = 0; i <= N; i += 6) { const p = i * T + T / 2; X.beginPath(); X.moveTo(mx + (p - c.x) * k, my - 999); X.lineTo(mx + (p - c.x) * k, my + 999); X.stroke(); X.beginPath(); X.moveTo(mx - 999, my + (p - c.y) * k); X.lineTo(mx + 999, my + (p - c.y) * k); X.stroke(); }
+    X.fillStyle = m.st === "pick" ? "#ffd54f" : "#4fc3f7"; X.beginPath(); X.arc(clamp(mx + (m.x - c.x) * k, mx - MR + 5, mx + MR - 5), clamp(my + (m.y - c.y) * k, my - MR + 5, my + MR - 5), 4.5, 0, 7); X.fill();
+    X.fillStyle = "#ff5252"; for (const p of g.police) { X.beginPath(); X.arc(mx + (p.x - c.x) * k, my + (p.y - c.y) * k, 3, 0, 7); X.fill(); }
+    X.fillStyle = "#8f8"; for (const gr of g.garages) { X.fillRect(mx + (gr.x - c.x) * k - 2, my + (gr.y - c.y) * k - 2, 4, 4); }
+    X.restore(); X.save(); X.translate(mx, my); X.rotate(c.a + Math.PI / 2); X.fillStyle = "#fff"; X.beginPath(); X.moveTo(0, -6); X.lineTo(4.5, 5); X.lineTo(-4.5, 5); X.fill(); X.restore();
+    X.strokeStyle = "rgba(255,255,255,.4)"; X.lineWidth = 2; X.beginPath(); X.arc(mx, my, MR, 0, 7); X.stroke();
+    // holat paneli
+    X.fillStyle = "rgba(0,0,0,.55)"; rr(10, 64, 150, 40, 10); X.fill(); X.fillStyle = "#fff"; X.font = "700 11px Onest, sans-serif"; X.fillText("Mashina holati", 18, 79); X.fillStyle = "#333"; X.fillRect(18, 85, 132, 9); X.fillStyle = c.hp > 50 ? "#66bb6a" : c.hp > 25 ? "#ffa726" : "#ef5350"; X.fillRect(18, 85, 132 * Math.max(0, c.hp) / 100, 9);
+    X.fillStyle = "rgba(0,0,0,.55)"; rr(10, H - 210, W - 20, 34, 10); X.fill(); X.fillStyle = "#fff"; X.font = "700 13px Onest, sans-serif"; X.textAlign = "center";
+    X.fillText(m.st === "pick" ? "🙋 Sariq belgidagi yo‘lovchini oling (yonida to‘xtang)" : `🏁 Manzilga yetkazing · ${Math.max(0, Math.ceil(m.time))} s`, W / 2, H - 188); X.textAlign = "left";
+    for (const [i, ms] of g.msgs.entries()) { X.globalAlpha = Math.min(1, ms.l); X.fillStyle = ms.c; X.font = "800 16px Onest, sans-serif"; X.textAlign = "center"; X.strokeStyle = "rgba(0,0,0,.7)"; X.lineWidth = 4; X.strokeText(ms.t, W / 2, 200 + i * 24); X.fillText(ms.t, W / 2, 200 + i * 24); X.textAlign = "left"; } X.globalAlpha = 1;
+    if (g.bust > 0) { X.fillStyle = `rgba(255,0,0,${g.bust / 5})`; X.fillRect(0, 0, W, H); X.fillStyle = "#fff"; X.font = "900 22px Onest, sans-serif"; X.textAlign = "center"; X.fillText("Politsiya yonida — qoching!", W / 2, H * .3); X.textAlign = "left"; }
+    // boshqaruv
+    if (g.joy) { X.fillStyle = "rgba(255,255,255,.1)"; X.beginPath(); X.arc(g.joy.cx, g.joy.cy, 55, 0, 7); X.fill(); const L = Math.min(45, Math.hypot(g.joy.dx, g.joy.dy)), a = Math.atan2(g.joy.dy, g.joy.dx); X.fillStyle = "rgba(255,255,255,.4)"; X.beginPath(); X.arc(g.joy.cx + Math.cos(a) * L, g.joy.cy + Math.sin(a) * L, 22, 0, 7); X.fill(); }
+    else if (g.t < 6) { X.fillStyle = "rgba(255,255,255,.75)"; X.font = "700 13px Onest, sans-serif"; X.textAlign = "center"; X.fillText("Ekranga barmoq qo‘yib, yurish tomonga suring", W / 2, H - 150); X.textAlign = "left"; }
+    X.fillStyle = g.brake ? "rgba(239,83,80,.8)" : "rgba(239,83,80,.5)"; X.beginPath(); X.arc(W - 62, H - 72, 40, 0, 7); X.fill(); X.fillStyle = "#fff"; X.font = "800 13px Onest, sans-serif"; X.textAlign = "center"; X.fillText("TORMOZ", W - 62, H - 68); X.textAlign = "left";
+    X.fillStyle = "rgba(0,0,0,.5)"; rr(W - 132, H - 140, 120, 24, 8); X.fill(); X.fillStyle = "#fff"; X.font = "700 12px Onest, sans-serif"; X.fillText(Math.round(Math.abs(c.v) / 3) + " km/soat", W - 120, H - 123);
+  };
+  return g;
+}
+
+// ================================================================ ZARBA USTALARI (2D jang)
+function fight() {
+  const g = { id: "fight", score: 0, over: false }; g.fresh = fight;
+  const ROSTER = [
+    { name: "Temur", gi: "#c62828", belt: "#212121", skin: "#e0ac80", hair: "#2b1b12", lvl: .35 },
+    { name: "Laylo", gi: "#6a1b9a", belt: "#ffd54f", skin: "#f1c6a0", hair: "#1a1a1a", lvl: .5, fem: true },
+    { name: "Bahodir", gi: "#1565c0", belt: "#fafafa", skin: "#c68e5e", hair: "#3e2723", lvl: .65 },
+    { name: "Qora Burgut", gi: "#263238", belt: "#e53935", skin: "#d8a47a", hair: "#000", lvl: .85, mask: true },
+  ];
+  const BTN = () => { const y = H - 70, s = Math.min(1, W / 390); return [
+    { k: "L", x: 44 * s, y, r: 30 * s, t: "◀" }, { k: "R", x: 112 * s, y, r: 30 * s, t: "▶" }, { k: "U", x: 78 * s, y: y - 62 * s, r: 26 * s, t: "▲" }, { k: "B", x: 78 * s + 0, y: y + 0 - 124 * s, r: 0, t: "" },
+    { k: "P", x: W - 112 * s, y, r: 32 * s, t: "MUSHT" }, { k: "K", x: W - 44 * s, y: y - 40 * s, r: 32 * s, t: "TEPKI" }, { k: "S", x: W - 112 * s, y: y - 78 * s, r: 28 * s, t: "ZARBA" }, { k: "D", x: W - 44 * s, y: y - 116 * s, r: 26 * s, t: "HIMOYA" },
+  ].filter((b) => b.r); };
+  g.init = () => { g.stage = 0; g.total = 0; PART.length = 0; startMatch(); g.held = {}; g.ptr = {}; g.keys = {};
+    CV.onpointerdown = (e) => { const p = PX(e); for (const b of BTN()) if (Math.hypot(p.x - b.x, p.y - b.y) < b.r + 10) { g.ptr[e.pointerId] = b.k; g.held[b.k] = true; press(b.k); return; } };
+    CV.onpointerup = CV.onpointercancel = (e) => { const k = g.ptr[e.pointerId]; if (k) { delete g.ptr[e.pointerId]; if (!Object.values(g.ptr).includes(k)) g.held[k] = false; } };
+    g.kd = (e) => { const k = { ArrowLeft: "L", ArrowRight: "R", ArrowUp: "U", z: "P", x: "K", c: "S", Shift: "D" }[e.key]; if (k && !g.held[k]) { g.held[k] = true; press(k); } };
+    g.ku = (e) => { const k = { ArrowLeft: "L", ArrowRight: "R", ArrowUp: "U", z: "P", x: "K", c: "S", Shift: "D" }[e.key]; if (k) g.held[k] = false; };
+    addEventListener("keydown", g.kd); addEventListener("keyup", g.ku);
+  };
+  g.cleanup = () => { removeEventListener("keydown", g.kd); removeEventListener("keyup", g.ku); };
+  const S = () => Math.min(W / 390, H / 844) * 1.05;
+  const mkF = (x, face, look) => ({ x, y: 0, vx: 0, vy: 0, face, hp: 100, en: 30, st: "idle", t: 0, hit: false, look, wins: 0, combo: 0, cT: 0, think: 0 });
+  const startMatch = () => { const o = ROSTER[g.stage]; g.p = mkF(W * .28, 1, { name: "Siz", gi: "#2e7d32", belt: "#111", skin: "#e8b48a", hair: "#2b1b12" }); g.o = mkF(W * .72, -1, o); g.round = 1; g.p.wins = 0; g.o.wins = 0; startRound(); };
+  const startRound = () => { for (const [f, x] of [[g.p, W * .28], [g.o, W * .72]]) Object.assign(f, { x, y: 0, vx: 0, vy: 0, hp: 100, st: "idle", t: 0, en: 30 }); g.p.face = 1; g.o.face = -1; g.clock = 60; g.intro = 1.8; g.end = 0; g.fx = []; g.proj = []; g.shake = 0; g.slow = 0; g.text = { t: `${g.round}-raund`, l: 1.8 }; };
+  const MOVES = { P: { st: "punch", dur: .3, a0: .08, a1: .17, range: 62, dmg: 6, stun: .28, push: 120 }, K: { st: "kick", dur: .46, a0: .15, a1: .27, range: 84, dmg: 10, stun: .4, push: 220 }, JK: { st: "jkick", dur: .5, a0: .05, a1: .35, range: 78, dmg: 9, stun: .35, push: 180 } };
+  const canAct = (f) => ["idle", "walk", "block"].includes(f.st) || (f.st === "jump");
+  const doMove = (f, k) => {
+    if (g.intro > 0 || g.end) return;
+    if (k === "U") { if (f.y === 0 && canAct(f) && f.st !== "jump") { f.vy = -820 * S(); f.st = "jump"; f.t = 0; } return; }
+    if (k === "S") { if (canAct(f) && f.y === 0 && f.en >= 50) { f.en -= 50; f.st = "special"; f.t = 0; f.fired = false; } return; }
+    if (k === "D") return;
+    const air = f.y < 0; if (!canAct(f)) { if (f.st === "punch" && f.t > .18 && k === "P") f.buf = "P"; return; }
+    const mv = air ? (k === "K" ? MOVES.JK : null) : MOVES[k]; if (!mv) return;
+    f.st = mv.st; f.t = 0; f.mv = mv; f.hit = false; f.air = air;
+  };
+  const press = (k) => { haptic(); doMove(g.p, k); };
+  const hurt = (f) => ({ x0: f.x - 24 * S(), x1: f.x + 24 * S(), y0: f.y - 150 * S(), y1: f.y });
+  const damage = (att, def, dmg, stun, push, kind) => {
+    const blk = def.st === "block" && def.face === -Math.sign(att.face) && def.y === 0;
+    const d = blk ? dmg * .15 : dmg * (1 + Math.min(.5, att.combo * .1));
+    def.hp = Math.max(0, def.hp - d); def.vx = att.face * (blk ? push * .5 : push) * S(); att.en = Math.min(100, att.en + (blk ? 4 : 10)); def.en = Math.min(100, def.en + 6);
+    const hx = def.x - att.face * 18 * S(), hy = def.y - (kind === "low" ? 60 : 110) * S();
+    if (blk) { boom(hx, hy, 8, ["#9fd8ff", "#fff"], 140, .3); haptic(); }
+    else { def.st = "hit"; def.t = 0; def.stun = stun; att.combo++; att.cT = .9; boom(hx, hy, 16, ["#fff", "#ffe082", "#ff7043"], 240, .45); g.fx.push({ x: hx, y: hy, l: .18 }); g.shake = .15; haptic(att === g.p ? "medium" : "heavy"); if (att.combo >= 2) g.text = { t: `${att.combo} zarba ketma-ket!`, l: .9, small: true }; }
+    if (def.hp <= 0) { def.st = "ko"; def.t = 0; def.vy = -400 * S(); def.vx = att.face * 260 * S(); g.slow = 1.2; g.end = 3; att.wins++; g.text = { t: "NOKAUT!", l: 2.4 }; notify(att === g.p ? "success" : "error"); if (att === g.p) g.score += 300 + Math.round(att.hp * 3); }
+  };
+  const ai = (o, p, dt) => {
+    o.think -= dt; const L = o.look.lvl, d = Math.abs(p.x - o.x);
+    if (o.st === "block" && o.think > 0) return;
+    if (o.st === "block") o.st = "idle";
+    if (["punch", "kick", "jkick"].includes(p.st) && p.t < .12 && d < 110 * S() && Math.random() < L * .7 && o.y === 0 && canAct(o)) { o.st = "block"; o.think = .35; return; }
+    if (p.proj && Math.random() < L * .05) { doMove(o, "U"); }
+    if (o.think > 0) return; o.think = rnd(.18, .45) * (1.3 - L);
+    if (!canAct(o)) return;
+    if (o.en >= 50 && d > 160 * S() && Math.random() < .35 * L + .1) return doMove(o, "S");
+    if (d < 70 * S()) { doMove(o, Math.random() < .6 ? "P" : "K"); if (Math.random() < L * .5) o.buf = "P"; }
+    else if (d < 95 * S()) doMove(o, Math.random() < .7 ? "K" : "P");
+    else { o.walk = Math.sign(p.x - o.x) * (Math.random() < .85 ? 1 : -1); o.walkT = rnd(.2, .5); if (Math.random() < .08) doMove(o, "U"); }
+  };
+  const phys = (f, oth, dt, input) => {
+    f.t += dt; if (f.cT > 0) { f.cT -= dt; if (f.cT <= 0) f.combo = 0; }
+    const s = S(), sp = 210 * s;
+    if (f.st === "ko") { f.vy += 1800 * s * dt; f.x += f.vx * dt; f.y = Math.min(0, f.y + f.vy * dt); f.vx *= .96; f.x = clamp(f.x, 30, W - 30); return; }
+    if (f.st === "hit") { if (f.t > f.stun) f.st = f.y < 0 ? "jump" : "idle"; }
+    if (["punch", "kick", "jkick"].includes(f.st)) {
+      const m = f.mv; if (!f.hit && f.t >= m.a0 && f.t <= m.a1) { const hb = hurt(oth); const reach = f.x + f.face * m.range * s; const inX = f.face > 0 ? reach > hb.x0 && f.x < hb.x1 : reach < hb.x1 && f.x > hb.x0; const hy = f.y - (f.st === "kick" ? 80 : 110) * s; if (inX && hy > hb.y0 - 20 && hy < hb.y1 + 20 && oth.st !== "ko") { f.hit = true; damage(f, oth, m.dmg, m.stun, m.push, f.st === "kick" ? "mid" : "high"); } }
+      if (f.t > m.dur) { f.st = f.y < 0 ? "jump" : "idle"; if (f.buf) { const b = f.buf; f.buf = null; doMove(f, b); } }
+    }
+    if (f.st === "special") { if (f.t > .32 && !f.fired) { f.fired = true; g.proj.push({ x: f.x + f.face * 50 * s, y: f.y - 108 * s, vx: f.face * 430 * s, o: f, t: 0 }); f.proj = true; } if (f.t > .6) { f.st = "idle"; f.proj = false; } }
+    let mv = 0;
+    if (input) { if (f.st === "idle" || f.st === "walk" || f.st === "block") { mv = (g.held.R ? 1 : 0) - (g.held.L ? 1 : 0); f.st = g.held.D && f.y === 0 ? "block" : mv ? "walk" : "idle"; if (f.st === "block") mv = 0; } else if (f.st === "jump") mv = (g.held.R ? 1 : 0) - (g.held.L ? 1 : 0); }
+    else if (f.walkT > 0 && (f.st === "idle" || f.st === "walk" || f.st === "jump")) { f.walkT -= dt; mv = f.walk; if (f.st !== "jump") f.st = "walk"; } else if (f.st === "walk") f.st = "idle";
+    if (f.y === 0 && f.st !== "jump") f.face = Math.sign(oth.x - f.x) || f.face;
+    f.x += (mv * sp + f.vx) * dt; f.vx *= Math.pow(.02, dt);
+    if (f.y < 0 || f.vy < 0) { f.vy += 1900 * s * dt; f.y += f.vy * dt; if (f.y >= 0) { f.y = 0; f.vy = 0; if (f.st === "jump" || f.st === "jkick") f.st = "idle"; } }
+    f.x = clamp(f.x, 34 * s, W - 34 * s);
+    if (Math.abs(f.x - oth.x) < 40 * s && Math.abs(f.y - oth.y) < 100 * s) { const pdir = Math.sign(f.x - oth.x) || 1; f.x += pdir * (40 * s - Math.abs(f.x - oth.x)) / 2; }
+  };
+  g.label = () => `🥋 ${g.score}`;
+  g.step = (dt0) => {
+    const dt = g.slow > 0 ? dt0 * .35 : dt0; if (g.slow > 0) g.slow -= dt0;
+    if (g.intro > 0) { g.intro -= dt0; if (g.intro <= 0) g.text = { t: "JANG!", l: .8 }; }
+    else if (!g.end) { g.clock -= dt0; if (g.clock <= 0) { g.clock = 0; const pw = g.p.hp >= g.o.hp; (pw ? g.p : g.o).wins++; if (pw) g.score += 200 + Math.round(g.p.hp * 2); g.end = 2.5; g.text = { t: "Vaqt tugadi!", l: 2 }; } }
+    if (!g.end && g.intro <= 0) ai(g.o, g.p, dt);
+    phys(g.p, g.o, dt, true); phys(g.o, g.p, dt, false);
+    for (const pr of g.proj) { pr.t += dt; pr.x += pr.vx * dt; const tg2 = pr.o === g.p ? g.o : g.p, hb = hurt(tg2); if (!pr.dead && pr.x > hb.x0 && pr.x < hb.x1 && pr.y > hb.y0 && pr.y < hb.y1 && tg2.st !== "ko") { pr.dead = true; damage(pr.o, tg2, 14, .5, 260, "high"); } boom(pr.x - pr.vx * .02, pr.y + rnd(-6, 6), 1, ["#80d8ff", "#e1f5fe"], 40, .3); }
+    for (let i = 0; i < g.proj.length; i++) for (let j = i + 1; j < g.proj.length; j++) if (g.proj[i].o !== g.proj[j].o && Math.abs(g.proj[i].x - g.proj[j].x) < 30) { g.proj[i].dead = g.proj[j].dead = true; boom(g.proj[i].x, g.proj[i].y, 30, ["#80d8ff", "#fff"], 260, .6); }
+    g.proj = g.proj.filter((p) => !p.dead && p.x > -40 && p.x < W + 40);
+    for (const f of g.fx) f.l -= dt; g.fx = g.fx.filter((f) => f.l > 0);
+    if (g.shake > 0) g.shake -= dt0; if (g.text) { g.text.l -= dt0; if (g.text.l <= 0) g.text = null; }
+    if (g.end) { g.end -= dt0; if (g.end <= 0) {
+      if (g.p.wins >= 2) { g.score += 1000; g.stage++; if (g.stage >= ROSTER.length) { g.score += 3000; return gameOver(g, "Siz chempionsiz! 🏆"); } g.text = { t: `Keyingi raqib: ${ROSTER[g.stage].name}`, l: 2 }; startMatch(); }
+      else if (g.o.wins >= 2) return gameOver(g, `${g.o.look.name} yutdi`);
+      else { g.round++; startRound(); } } }
+    parts(dt, 600);
+  };
+  const POSE = (f) => {
+    const t = f.t, s = f.st; let P = { lean: 0, fa: [1.9, -2.3], ba: [1.5, -2.2], fl: [.32, -.12], bl: [-.38, .08], head: 0 };
+    const breath = Math.sin(performance.now() / 300) * .05; P.fa[0] += breath; P.ba[0] += breath;
+    if (s === "walk") { const w = Math.sin(performance.now() / 110); P.fl = [.3 + w * .35, -.25 - Math.max(0, w) * .3]; P.bl = [-.3 - w * .35, -.05 - Math.max(0, -w) * .3]; }
+    if (s === "punch") { const k = t < .17 ? t / .17 : Math.max(0, 1 - (t - .17) / .13); P.fa = [1.9 + (1.57 - 1.9) * k, -2.3 * (1 - k)]; P.lean = .15 * k; }
+    if (s === "kick") { const k = t < .27 ? Math.min(1, t / .2) : Math.max(0, 1 - (t - .27) / .19); P.fl = [.32 + (1.75 - .32) * k, -.12 * (1 - k)]; P.bl = [-.38 + .25 * k, .08]; P.lean = -.35 * k; }
+    if (s === "jkick") { P.fl = [1.45, 0]; P.bl = [-.6, -1.6]; P.lean = -.25; }
+    if (s === "jump") { P.fl = [.9, -1.7]; P.bl = [.4, -1.6]; }
+    if (s === "block") { P.fa = [2.55, -2.75]; P.ba = [2.35, -2.6]; P.lean = -.05; }
+    if (s === "hit") { P.lean = -.4; P.head = -.4; P.fa = [1.2, -1]; P.ba = [.9, -.8]; }
+    if (s === "special") { const k = Math.min(1, t / .3); P.fa = [1.9 - .33 * k, -2.3 * (1 - k)]; P.ba = [1.6 - .05 * k, -2.2 * (1 - k)]; P.lean = .1 * k; P.fl = [.55, -.2]; P.bl = [-.55, .1]; }
+    return P;
+  };
+  const fighterDraw = (f) => {
+    const s = S(), L = f.look, P = POSE(f);
+    X.save(); X.translate(f.x, H * .7 + f.y);
+    X.fillStyle = "rgba(0,0,0,.35)"; X.beginPath(); X.ellipse(0, -f.y + 3, 34 * s * (1 + f.y / 600), 7 * s, 0, 0, 7); X.fill();
+    if (f.st === "ko") { const k = Math.min(1, f.t * 2.5); X.rotate(-f.face * k * 1.5); }
+    X.scale(f.face * s, s);
+    const hip = [0, -72], limb = (x, y, a1, l1, a2, l2, w, c, end) => { const kx = x + Math.sin(a1) * l1, ky = y + Math.cos(a1) * l1, ex = kx + Math.sin(a1 + a2) * l2, ey = ky + Math.cos(a1 + a2) * l2; X.strokeStyle = c; X.lineWidth = w; X.lineCap = "round"; X.lineJoin = "round"; X.beginPath(); X.moveTo(x, y); X.lineTo(kx, ky); X.lineTo(ex, ey); X.stroke(); end?.(ex, ey, a1 + a2); };
+    const giD = shade(L.gi, -28);
+    const sh = [Math.sin(P.lean) * 50, hip[1] - Math.cos(P.lean) * 48];
+    // orqa oyoq va qo'l
+    limb(-4, hip[1], P.bl[0], 36, P.bl[1], 36, 15, giD, (x, y) => { X.fillStyle = shade(L.skin, -20); X.beginPath(); X.ellipse(x + 6, y + 2, 10, 5, 0, 0, 7); X.fill(); });
+    limb(sh[0] - 6, sh[1] + 4, P.ba[0], 26, P.ba[1], 25, 11, shade(L.skin, -20), (x, y) => { X.fillStyle = "#b71c1c"; X.beginPath(); X.arc(x, y, 8, 0, 7); X.fill(); });
+    // tana
+    X.save(); X.translate(0, hip[1]); X.rotate(P.lean);
+    const tg4 = X.createLinearGradient(-18, 0, 18, 0); tg4.addColorStop(0, giD); tg4.addColorStop(.5, L.gi); tg4.addColorStop(1, giD);
+    X.fillStyle = tg4; X.beginPath(); X.moveTo(-15, 4); X.lineTo(-19, -46); X.quadraticCurveTo(0, -56, 19, -46); X.lineTo(15, 4); X.closePath(); X.fill();
+    X.fillStyle = shade(L.skin, -8); X.beginPath(); X.moveTo(-4, -50); X.lineTo(4, -50); X.lineTo(0, -28); X.fill();
+    X.fillStyle = L.belt; X.fillRect(-16, -6, 32, 7); X.fillRect(8, 0, 5, 12);
+    // bosh
+    X.save(); X.translate(4, -62); X.rotate(P.head);
+    X.fillStyle = L.skin; X.beginPath(); X.ellipse(0, 0, 12, 14, 0, 0, 7); X.fill();
+    X.fillStyle = L.hair; X.beginPath(); X.arc(-1, -3, 12.5, Math.PI * .95, Math.PI * 2.05); X.fill(); if (L.fem) { X.beginPath(); X.ellipse(-12, 6, 6, 14, .3, 0, 7); X.fill(); }
+    if (L.mask) { X.fillStyle = "#111"; X.fillRect(-12, -2, 25, 7); }
+    X.fillStyle = "#e53935"; if (!L.mask) X.fillRect(-12, -6, 25, 4);
+    X.fillStyle = "#fff"; X.fillRect(5, -1, 5, 3); X.fillStyle = "#111"; X.fillRect(8, -1, 2, 3);
+    X.restore(); X.restore();
+    // old oyoq va qo'l
+    limb(4, hip[1], P.fl[0], 36, P.fl[1], 36, 16, L.gi, (x, y) => { X.fillStyle = L.skin; X.beginPath(); X.ellipse(x + 6, y + 2, 10, 5, 0, 0, 7); X.fill(); });
+    limb(sh[0] + 6, sh[1] + 4, P.fa[0], 26, P.fa[1], 25, 12, L.skin, (x, y) => { X.fillStyle = "#e53935"; X.beginPath(); X.arc(x, y, 9, 0, 7); X.fill(); X.fillStyle = "rgba(255,255,255,.3)"; X.beginPath(); X.arc(x - 2, y - 3, 3.5, 0, 7); X.fill(); });
+    X.restore();
+  };
+  let BG = null;
+  const bg = () => { if (BG && BG.w === W && BG.h === H) return BG.c; const c = document.createElement("canvas"); c.width = W * DPR; c.height = H * DPR; const x = c.getContext("2d"); x.scale(DPR, DPR); const fy = H * .7;
+    const sky = x.createLinearGradient(0, 0, 0, fy); sky.addColorStop(0, "#0b1030"); sky.addColorStop(.6, "#4a2a5e"); sky.addColorStop(1, "#d9774a"); x.fillStyle = sky; x.fillRect(0, 0, W, fy);
+    for (let i = 0; i < 60; i++) { x.fillStyle = `rgba(255,255,255,${Math.random() * .7})`; x.fillRect(Math.random() * W, Math.random() * fy * .5, 1.5, 1.5); }
+    x.fillStyle = "#fdf3d0"; x.beginPath(); x.arc(W * .8, fy * .25, 22, 0, 7); x.fill();
+    // uzoqdagi gumbazli binolar (umumiy uslub)
+    const dome = (cx, w, h, col, tile) => { x.fillStyle = col; x.fillRect(cx - w / 2, fy - h, w, h); x.fillStyle = tile; x.beginPath(); x.ellipse(cx, fy - h, w * .38, w * .42, 0, Math.PI, 0); x.fill(); x.fillStyle = "rgba(255,255,255,.12)"; for (let k = -3; k <= 3; k++) { x.beginPath(); x.moveTo(cx + k * w * .1, fy - h); x.quadraticCurveTo(cx + k * w * .05, fy - h - w * .35, cx, fy - h - w * .42); x.lineTo(cx, fy - h - w * .42); x.stroke(); } x.fillStyle = "rgba(0,0,0,.35)"; x.beginPath(); x.moveTo(cx - w * .15, fy); x.lineTo(cx - w * .15, fy - h * .55); x.quadraticCurveTo(cx, fy - h * .8, cx + w * .15, fy - h * .55); x.lineTo(cx + w * .15, fy); x.fill(); };
+    const tower = (cx, h) => { x.fillStyle = "#6d4c41"; x.fillRect(cx - 8, fy - h, 16, h); x.fillStyle = "#1e88a8"; x.fillRect(cx - 8, fy - h * .7, 16, 10); x.fillRect(cx - 8, fy - h * .4, 16, 8); x.fillStyle = "#8d6e63"; x.fillRect(cx - 11, fy - h - 8, 22, 10); };
+    tower(W * .08, fy * .55); dome(W * .3, W * .3, fy * .28, "#7b5845", "#1f7a9c"); dome(W * .68, W * .36, fy * .33, "#86604a", "#2393b8"); tower(W * .93, fy * .5);
+    x.fillStyle = "rgba(30,15,40,.35)"; x.fillRect(0, 0, W, fy);
+    const fl = x.createLinearGradient(0, fy, 0, H); fl.addColorStop(0, "#9c7a5c"); fl.addColorStop(1, "#4a3424"); x.fillStyle = fl; x.fillRect(0, fy, W, H - fy);
+    x.strokeStyle = "rgba(0,0,0,.3)"; for (let i = 0; i < 8; i++) { const y = fy + Math.pow(i / 8, 1.6) * (H - fy); x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); } for (let k = -10; k <= 10; k++) { x.beginPath(); x.moveTo(W / 2 + k * 30, fy); x.lineTo(W / 2 + k * 110, H); x.stroke(); }
+    for (const lx of [W * .15, W * .85]) { x.strokeStyle = "#333"; x.lineWidth = 2; x.beginPath(); x.moveTo(lx, 0); x.lineTo(lx, fy * .3); x.stroke(); const lg = x.createRadialGradient(lx, fy * .33, 2, lx, fy * .33, 60); lg.addColorStop(0, "rgba(255,190,90,.75)"); lg.addColorStop(1, "rgba(255,150,50,0)"); x.fillStyle = lg; x.fillRect(lx - 60, fy * .33 - 60, 120, 120); x.fillStyle = "#e65100"; x.beginPath(); x.ellipse(lx, fy * .33, 9, 13, 0, 0, 7); x.fill(); }
+    BG = { w: W, h: H, c }; return c; };
+  const bar = (x, y, w, v, en, name, wins, right) => { X.fillStyle = "rgba(0,0,0,.6)"; rr(x - 2, y - 2, w + 4, 16, 4); X.fill(); const hw = w * v / 100; const gr = X.createLinearGradient(0, y, 0, y + 12); gr.addColorStop(0, v > 30 ? "#ffe066" : "#ff7043"); gr.addColorStop(1, v > 30 ? "#f59f00" : "#c62828"); X.fillStyle = gr; X.fillRect(right ? x + w - hw : x, y, hw, 12); X.fillStyle = "#4fc3f7"; X.fillRect(right ? x + w - w * en / 100 : x, y + 16, w * en / 100, 4); X.fillStyle = "#fff"; X.font = "800 13px Onest, sans-serif"; X.textAlign = right ? "right" : "left"; X.fillText(name, right ? x + w : x, y + 36); X.fillText("●".repeat(wins) + "○".repeat(2 - wins), right ? x + w - X.measureText(name).width - 8 : x + X.measureText(name).width + 8, y + 36); X.textAlign = "left"; };
+  g.draw = () => {
+    X.save(); if (g.shake > 0) X.translate(rnd(-5, 5), rnd(-5, 5));
+    X.drawImage(bg(), 0, 0, W, H);
+    for (const f of [g.o, g.p].sort((a, b) => (a.st === "ko") - (b.st === "ko"))) fighterDraw(f);
+    for (const pr of g.proj) { const y = H * .7 + pr.y; const gg = X.createRadialGradient(pr.x, y, 2, pr.x, y, 26); gg.addColorStop(0, "#fff"); gg.addColorStop(.35, "#80d8ff"); gg.addColorStop(1, "rgba(0,145,234,0)"); X.fillStyle = gg; X.beginPath(); X.arc(pr.x, y, 26, 0, 7); X.fill(); }
+    X.save(); X.translate(0, H * .7); drawParts(); X.restore();
+    for (const f of g.fx) { X.strokeStyle = `rgba(255,255,255,${f.l * 5})`; X.lineWidth = 3; for (let k = 0; k < 8; k++) { const a = k / 8 * 6.28; X.beginPath(); X.moveTo(f.x + Math.cos(a) * 10, H * .7 + f.y + Math.sin(a) * 10); X.lineTo(f.x + Math.cos(a) * 26, H * .7 + f.y + Math.sin(a) * 26); X.stroke(); } }
+    X.restore();
+    const bw = (W - 80) / 2; bar(12, 62, bw, g.p.hp, g.p.en, "Siz", g.p.wins, false); bar(W - 12 - bw, 62, bw, g.o.hp, g.o.en, g.o.look.name, g.o.wins, true);
+    X.fillStyle = "rgba(0,0,0,.6)"; rr(W / 2 - 24, 56, 48, 30, 8); X.fill(); X.fillStyle = "#fff"; X.font = "900 20px Onest, sans-serif"; X.textAlign = "center"; X.fillText(Math.ceil(g.clock), W / 2, 78);
+    X.font = "700 11px Onest, sans-serif"; X.fillStyle = "rgba(255,255,255,.7)"; X.fillText(`${g.stage + 1}/${ROSTER.length}-raqib`, W / 2, 104); X.textAlign = "left";
+    if (g.text) { X.globalAlpha = Math.min(1, g.text.l * 2); X.font = `900 ${g.text.small ? 22 : 44}px Onest, sans-serif`; X.textAlign = "center"; X.strokeStyle = "rgba(0,0,0,.75)"; X.lineWidth = 7; X.fillStyle = g.text.small ? "#ffd54f" : "#fff"; const y = g.text.small ? H * .3 : H * .38; X.strokeText(g.text.t, W / 2, y); X.fillText(g.text.t, W / 2, y); X.textAlign = "left"; X.globalAlpha = 1; }
+    for (const b of BTN()) { const on = g.held[b.k], sp = b.k === "S" && g.p.en < 50; X.fillStyle = on ? "rgba(255,255,255,.35)" : sp ? "rgba(255,255,255,.06)" : b.k === "P" || b.k === "K" ? "rgba(239,83,80,.4)" : b.k === "S" ? "rgba(79,195,247,.4)" : "rgba(255,255,255,.14)"; X.beginPath(); X.arc(b.x, b.y, b.r, 0, 7); X.fill(); X.strokeStyle = "rgba(255,255,255,.3)"; X.lineWidth = 1.5; X.stroke(); X.fillStyle = sp ? "rgba(255,255,255,.35)" : "#fff"; X.font = `800 ${b.t.length > 2 ? 10 : 18}px Onest, sans-serif`; X.textAlign = "center"; X.fillText(b.t, b.x, b.y + (b.t.length > 2 ? 4 : 6)); X.textAlign = "left"; }
+  };
+  return g;
+}
+
 // ---------------------------------------------------------------- menyu
-const SOLO = { race, space, flappy, fruit, basket, runner, breakout };
+const SOLO = { fight, city, race, space, flappy, fruit, basket, runner, breakout };
 const VS = { tank: ["Tank jangi", "🪖", () => TANK_DESC, tank], penalty: ["Penalti", "⚽", () => PEN_DESC, penalty] };
 const openVs = (k) => { const v = VS[k]; versus(k, v[0], v[1], v[2](), v[3]); };
 function menu() {
@@ -1043,6 +1427,8 @@ function menu() {
     ${it("tank", "🪖", "Tank jangi", "Labirintda duel, o‘qlar devordan qaytadi")}
     ${it("penalty", "⚽", "Penalti", "Siz urasiz, keyin darvozabon bo‘lasiz")}
     <h3 style="margin:14px 0 8px;color:#ffd54f">Yolg‘iz</h3>
+    ${it("fight", "🥋", "Zarba ustalari", "2D jang: musht, tepki, maxsus zarba, 4 raqib")}
+    ${it("city", "🚕", "Shahar haydovchisi", "Ochiq shahar: taksi vazifalari, politsiya ta’qibi")}
     ${it("race", "🏎️", "Mashina poygasi", "Mashinalardan qoching, tanga yig‘ing")}
     ${it("space", "🚀", "Kosmik jang", "Dushman to‘lqinlari va boss")}
     ${it("flappy", "🐤", "Uchar qush", "Quvurlar orasidan uching")}
