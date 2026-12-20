@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>O‘yinlar · GreenBooks</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef5f4;--panel:#fff;--ink:#10292b;--mute:#5d7778;--line:#c9dcda;--teal:#0e4f54;--teal2:#16727a;--good:#1f8a4c;--bad:#c0392b;--f:"Onest",system-ui,sans-serif;--safe:env(safe-area-inset-bottom,0px)}
+[data-theme=dark]{--bg:#081517;--panel:#0f2326;--ink:#e6f1f0;--mute:#8fa9aa;--line:#1f3b3e;--teal2:#3fb0a8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--f);overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:620px;margin:0 auto;padding:12px 14px calc(20px + var(--safe))}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1.5px solid var(--line)}
+.bar .t{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{border:1.5px solid var(--line);background:var(--panel);border-radius:9px;padding:6px 10px;font-size:14px}
+.btn{display:block;width:100%;border:0;border-radius:11px;background:var(--teal);color:#fff;padding:12px;font:700 15px var(--f);margin-top:8px}
+.btn.g2{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.5}
+.card{border:1.5px solid var(--line);background:var(--panel);border-radius:12px;padding:14px;margin-bottom:10px}
+.sub{color:var(--mute);font-size:13.5px;margin:4px 0 0}
+.st{padding:8px 12px;font-size:14px;text-align:center}.st.my{background:var(--teal);color:#fff;font-weight:700}
+.code{font:800 34px var(--f);letter-spacing:.14em;text-align:center;margin:6px 0}
+input.in{width:100%;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;padding:10px;font:700 18px var(--f);text-align:center}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:9px;font-size:14px;z-index:40;display:none;max-width:90vw;text-align:center}
+.win{position:fixed;inset:0;z-index:30;background:rgba(5,15,16,.6);display:flex;align-items:center;justify-content:center;padding:20px}
+.win>div{background:var(--panel);border-radius:14px;padding:22px 20px;max-width:340px;width:100%;text-align:center}
+.win h2{margin:0 0 6px;font:800 24px var(--f)}.win .sc{font:800 40px var(--f);color:var(--teal2)}
+/* bilyard */
+.pool{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 6px}
+#tbl{touch-action:none;border-radius:14px;box-shadow:0 10px 26px rgba(0,0,0,.45)}
+.pctl{display:flex;gap:10px;align-items:center;width:100%;max-width:520px}
+.pctl input[type=range]{flex:1;accent-color:#c47b19;height:28px}
+.pctl .lb{font-size:12.5px;color:var(--mute);min-width:52px}
+.grp{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;min-height:22px}
+.grp i{width:18px;height:18px;border-radius:50%;display:inline-block;box-shadow:inset -2px -2px 3px rgba(0,0,0,.35)}
+/* millioner */
+.mil{min-height:100vh;background:radial-gradient(120% 70% at 50% 0%,#2b2f8a 0%,#151858 45%,#070a2b 100%);color:#eef;padding-bottom:30px}
+.mil .bar{background:transparent;border-color:rgba(160,170,255,.3)}.mil .bar .t{color:#fff}.mil .ib{background:#10134a;color:#fff;border-color:#9aa7ff}
+.mil .q{margin:16px 12px;padding:16px;border:2px solid #9aa7ff;border-radius:40px;background:linear-gradient(#1b1f6a,#0b0e3c);text-align:center;font:700 17px/1.35 var(--f);box-shadow:0 0 18px rgba(120,140,255,.35)}
+.mil .ops{display:grid;gap:9px;margin:0 12px}
+.mil .op{border:2px solid #9aa7ff;border-radius:30px;background:linear-gradient(#1b1f6a,#0b0e3c);color:#fff;padding:12px 16px;text-align:left;font:600 16px var(--f)}
+.mil .op b{color:#f5b800;margin-right:8px}.mil .op.sel{background:linear-gradient(#f5a400,#c77800);color:#111}.mil .op.ok{background:linear-gradient(#26b054,#14762f)}.mil .op.no{background:linear-gradient(#d33,#8a1111)}
+.mil .op[disabled]{opacity:.25}
+.mil .life{display:flex;gap:10px;justify-content:center;margin:10px}
+.mil .life button{width:62px;height:42px;border-radius:50%;border:2px solid #9aa7ff;background:#10134a;color:#fff;font-weight:800}
+.mil .life button:disabled{opacity:.3;text-decoration:line-through}
+.mil .lad{display:flex;flex-direction:column-reverse;gap:2px;margin:12px;font:600 13px var(--f)}
+.mil .lad div{display:flex;justify-content:space-between;padding:3px 12px;border-radius:12px;color:#c9cff8}
+.mil .lad div.safe{color:#fff;font-weight:800}.mil .lad div.cur{background:#f5a400;color:#111}
+.mil .hall{display:flex;gap:10px;justify-content:center;align-items:flex-end;height:90px;margin:8px}
+.mil .hall span{width:34px;background:linear-gradient(#ffd34d,#d88a00);border-radius:4px 4px 0 0;position:relative}.mil .hall span::after{content:attr(data-l);position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:12px}
+.mil .tm{height:6px;background:#23287a;border-radius:3px;margin:0 14px;overflow:hidden}.mil .tm i{display:block;height:100%;background:#f5b800;transition:width 1s linear}
+/* krokodil */
+#cv{width:100%;aspect-ratio:1;background:#fffdf7;border-radius:12px;border:1.5px solid var(--line);touch-action:none;display:block}
+.pal{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;align-items:center}.pal button{width:30px;height:30px;border-radius:50%;border:2px solid var(--line)}.pal button.on{outline:3px solid var(--teal2)}
+.chat{height:150px;overflow:auto;border:1.5px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--panel);font-size:14px}
+.chat p{margin:2px 0}.chat .ok{color:var(--good);font-weight:700}.chat .sys{color:var(--mute);font-style:italic}
+.pl{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.pl span{border:1.5px solid var(--line);border-radius:999px;padding:2px 9px;font-size:13px}.pl span.dr{background:var(--teal);color:#fff}
+.mask{font:800 22px var(--f);letter-spacing:.3em;text-align:center}
+/* arkada */
+.cv2{display:block;margin:8px auto;border-radius:10px;touch-action:none;background:#0c1d1f}
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-width:420px;margin:8px auto}
+.pad button{height:52px;border-radius:12px;border:0;background:var(--panel);box-shadow:0 2px 0 var(--line);font:800 20px var(--f)}
+.sd{display:grid;grid-template-columns:repeat(9,1fr);width:min(96vw,440px);margin:8px auto;border:2.5px solid var(--ink);background:var(--ink);gap:1px}
+.sd span{aspect-ratio:1;background:var(--panel);display:flex;align-items:center;justify-content:center;font:700 min(5.6vw,24px) var(--f)}
+.sd span.g{color:var(--ink)}.sd span.u{color:var(--teal2)}.sd span.s{background:#ffe9a8}.sd span.h{background:#eaf3f2}.sd span.e{color:var(--bad)}
+[data-theme=dark] .sd span.s{background:#5c4b14}[data-theme=dark] .sd span.h{background:#163235}
+.sd span:nth-child(9n+3),.sd span:nth-child(9n+6){margin-right:1.5px}.sd span:nth-child(n+19):nth-child(-n+27),.sd span:nth-child(n+46):nth-child(-n+54){margin-bottom:1.5px}
+.nums{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;width:min(96vw,440px);margin:6px auto}.nums button{height:46px;border-radius:9px;border:1.5px solid var(--line);background:var(--panel);font:800 19px var(--f)}
+.t48{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(92vw,400px);margin:10px auto;padding:8px;background:#bbada0;border-radius:10px;touch-action:none}
+.t48 span{aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;font:800 min(7vw,32px) var(--f);background:rgba(238,228,218,.35);color:#776e65}
+.sc2{display:flex;justify-content:space-around;font-weight:700;margin:6px 0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+<script type="module">
+import { simulate, COLORS, TW, TH, R, POCKETS, newGame, applyShot, botShot } from "./billiard.js";
+const API = "https://zupzvekirthvknydjjga.supabase.co/functions/v1/oyinlar2/api/";
+const tg = window.Telegram?.WebApp; tg?.ready?.(); tg?.expand?.();
+const DEMO = !tg?.initData;
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const APP = $("#app");
+document.documentElement.dataset.theme = tg?.colorScheme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+function toast(m, ms = 2400) { const t = $("#toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", ms); }
+const haptic = (k = "light") => { try { tg?.HapticFeedback?.impactOccurred(k); } catch {} };
+const notify = (k) => { try { tg?.HapticFeedback?.notificationOccurred(k); } catch {} };
+const ERR = { not_your_turn: "Hozir raqib navbati", bad_move: "Bu yerga qo‘yib bo‘lmaydi", not_found: "Topilmadi", busy: "Bu xonada joy yo‘q yoki o‘yin boshlangan", few_players: "Kamida 2 o‘yinchi kerak", too_early: "Raqib 2 daqiqa yurmasa, g‘alabani olish mumkin", net: "Internet bilan aloqa yo‘q", auth: "Botni qayta ochib ko‘ring" };
+const errText = (e) => ERR[e.message] || e.message;
+async function api(action, body = {}) {
+  if (DEMO) return demo(action, body);
+  const r = await fetch(API + action + "?forceFunctionRegion=ap-southeast-1", { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ initData: tg.initData, ...body }) });
+  const j = await r.json().catch(() => ({ error: "net" }));
+  if (j.error) throw new Error(j.error);
+  return j;
+}
+const goHub = () => { location.href = "oyinlar.html" + location.hash; };
+function back(fn) { tg?.BackButton?.offClick?.(back.cur); back.cur = fn; tg?.BackButton?.onClick?.(fn); tg?.BackButton?.show?.(); }
+function shareTg(text) { const link = "https://t.me/share/url?url=" + encodeURIComponent("https://t.me/green_books_bot") + "&text=" + encodeURIComponent(text); tg?.openTelegramLink ? tg.openTelegramLink(link) : window.open(link, "_blank"); }
+function ask(m) { return tg?.showConfirm ? new Promise((res) => tg.showConfirm(m, res)) : Promise.resolve(confirm(m)); }
+let TIMERS = [];
+const clearTimers = () => { TIMERS.forEach((t) => { clearInterval(t); clearTimeout(t); cancelAnimationFrame(t); }); TIMERS = []; };
+function bar(title, extra = "") { return `<div class="bar"><button class="ib" id="bk">←</button><div class="t">${title}</div>${extra}</div>`; }
+function endModal(title, sub, gained, again) {
+  const box = document.createElement("div"); box.className = "win";
+  box.innerHTML = `<div><h2>${title}</h2>${sub ? `<p class="sub">${sub}</p>` : ""}${gained ? `<div class="sc">+${gained}</div><p class="sub">ball haftalik reytingga qo‘shildi</p>` : ""}<button class="btn" id="ag">Yana o‘ynash</button><button class="btn g2" id="hm">O‘yinlar</button></div>`;
+  document.body.appendChild(box);
+  $("#ag", box).onclick = () => { box.remove(); again(); };
+  $("#hm", box).onclick = () => { box.remove(); goHub(); };
+}
+
+// ---------------------------------------------------------------- namuna rejimi (Telegram'dan tashqarida)
+const DM = {};
+function demo(a, b) {
+  if (a === "pool_new") { DM.pool = { code: "DEMO", status: "playing", bot: true, role: "host", me_name: "Siz", op_name: "Kompyuter", state: { g: newGame(), seq: 0, hist: [] } }; return pv(); }
+  if (a === "pool_state") return pv();
+  if (a === "pool_shot") {
+    const s = DM.pool.state, push = (role, shot, before) => { s.seq++; s.hist.push({ seq: s.seq, role, shot, before }); };
+    const before = s.g.balls.map((x) => ({ ...x }));
+    if (b.shot.cx != null) { const c = before.find((x) => x.id === 0); c.x = b.shot.cx; c.y = b.shot.cy; c.in = false; }
+    const r = applyShot(s.g, "host", b.shot); push("host", b.shot, before);
+    if (r.winner) { DM.pool.status = "done"; DM.pool.winner = r.winner === "host" ? "me" : "op"; }
+    let g = 0;
+    while (DM.pool.status === "playing" && s.g.turn === "guest" && g++ < 20) { const bb = s.g.balls.map((x) => ({ ...x })); const bs = botShot(s.g, 1); const r2 = applyShot(s.g, "guest", bs); push("guest", bs, bb); if (r2.winner) { DM.pool.status = "done"; DM.pool.winner = r2.winner === "host" ? "me" : "op"; } }
+    return pv();
+  }
+  if (a === "arc_score") return { gained: 0, best: b.score };
+  if (a === "arc_best") return { best: {} };
+  if (a === "mil_start") {
+    DM.mil = { i: 0, qs: Array.from({ length: 16 }, (_, k) => ({ q: `Namuna savol ${k + 1}: O‘zbekiston poytaxti?`, opts: ["Toshkent", "Buxoro", "Xiva", "Termiz"], ans: 0 })), life: { fifty: 1, hall: 1, swap: 1 } };
+    return { id: 1, ladder: [5, 10, 15, 20, 30, 40, 50, 60, 80, 100, 120, 150, 180, 220, 300], safe: [4, 9], i: 0, q: DM.mil.qs[0], life: DM.mil.life };
+  }
+  if (a === "mil_answer") { const m = DM.mil; if (b.k !== 0) return { done: true, ok: false, correct: 0, won: 0 }; m.i++; if (m.i >= 15) return { done: true, ok: true, won: 300, million: true, correct: 0 }; return { ok: true, correct: 0, i: m.i, q: m.qs[m.i], life: m.life }; }
+  if (a === "mil_take") return { done: true, took: true, won: 10, correct: 0 };
+  if (a === "mil_fifty") { DM.mil.life.fifty = 0; return { hide: [1, 2], life: DM.mil.life }; }
+  if (a === "mil_hall") { DM.mil.life.hall = 0; return { hall: [64, 12, 14, 10], life: DM.mil.life }; }
+  if (a === "mil_swap") { DM.mil.life.swap = 0; return { i: DM.mil.i, q: DM.mil.qs[15], life: DM.mil.life }; }
+  throw new Error("Bu o‘yin uchun botdan oching (onlayn)");
+}
+function pv() { const m = DM.pool; return { code: m.code, status: m.status, bot: true, role: "host", me_name: "Siz", op_name: "Kompyuter", winner: m.winner ?? null, your_turn: m.status === "playing" && m.state.g.turn === "host", g: m.state.g, seq: m.state.seq, hist: m.state.hist.slice(-12), gained: 0, idle: 0 }; }
+
+// ---------------------------------------------------------------- umumiy: rejim tanlash (onlayn o'yinlar)
+function modes(game, title, start) {
+  clearTimers(); back(goHub);
+  const bot = game === "pool";
+  APP.innerHTML = bar(title) + `<div class="wrap">
+    ${bot ? `<div class="card"><b>Kompyuterga qarshi</b><p class="sub">Yolg‘iz o‘ynash uchun. G‘alaba: +20 ball.</p><button class="btn" data-m="bot">Boshlash</button></div>` : ""}
+    <div class="card"><b>Onlayn: tasodifiy ${game === "croc" ? "xona" : "raqib"}</b><p class="sub">${game === "croc" ? "Ochiq xonaga qo‘shilasiz yoki yangisini ochasiz (2–6 kishi)." : "Boshqa o‘yinchi bilan. G‘alaba: +60 ball."}</p><button class="btn" data-m="random">Izlash</button></div>
+    <div class="card"><b>Do‘stlar bilan</b><p class="sub">${game === "croc" ? "Xona yarating va kodni do‘stlaringizga yuboring." : "O‘yin yarating va kodni do‘stingizga yuboring."}</p><button class="btn" data-m="friend">Yaratish</button>
+      <p class="sub" style="margin-top:12px">Kod bormi?</p><input class="in" id="jc" maxlength="6" placeholder="ABC123" style="text-transform:uppercase;letter-spacing:.15em"><button class="btn g2" id="jb">Qo‘shilish</button></div></div>`;
+  $("#bk").onclick = goHub;
+  APP.querySelectorAll("[data-m]").forEach((b) => b.onclick = async () => { b.disabled = true; try { start(await api(game + "_new", { mode: b.dataset.m })); } catch (e) { toast(errText(e)); b.disabled = false; } });
+  $("#jb").onclick = async () => { const c = $("#jc").value.trim().toUpperCase(); if (c.length !== 6) return toast("Kod 6 belgidan iborat"); try { start(await api(game + "_join", { code: c })); } catch (e) { toast(errText(e)); } };
+}
+
+// ================================================================= BILYARD
+let P = null, seen = 0, AIM = { a: Math.PI, p: 0.55, s: 0 }, ANIM = false, PLACE = false;
+const BALLS_DRAW = {};
+function poolStart(m) {
+  clearTimers(); P = m; seen = m.seq; ANIM = false; PLACE = false;
+  back(() => poolLeave());
+  if (m.status === "waiting") return poolWait(m);
+  APP.innerHTML = bar(`🎱 Bilyard: siz — ${esc(m.op_name || "raqib")}`, !m.bot ? `<button class="ib" id="cl" style="display:none">G‘alabani olish</button>` : "") + `<div class="st" id="pst"></div>
+    <div class="pool"><div class="grp" id="gr"></div><canvas id="tbl"></canvas>
+      <div class="pctl"><span class="lb">Kuch</span><input type="range" id="pw" min="5" max="100" value="${Math.round(AIM.p * 100)}"><span class="lb" id="pwv">${Math.round(AIM.p * 100)}%</span></div>
+      <div class="pctl"><span class="lb">Aylanish</span><input type="range" id="sp" min="-100" max="100" value="${Math.round(AIM.s * 100)}"><span class="lb" id="spv"></span></div>
+      <div class="pctl"><button class="btn g2" id="plc" style="margin:0;display:none">Oq sharni joylash</button><button class="btn" id="go" style="margin:0">Zarba</button></div>
+      <p class="sub" style="text-align:center">Stolni barmoq bilan bosib nishon oling, kuchni tanlang va “Zarba”ni bosing.</p></div>`;
+  $("#bk").onclick = () => poolLeave();
+  $("#cl") && ($("#cl").onclick = async () => { try { poolApply(await api("pool_claim", { code: P.code })); } catch (e) { toast(errText(e)); } });
+  $("#pw").oninput = (e) => { AIM.p = e.target.value / 100; $("#pwv").textContent = e.target.value + "%"; drawTable(); };
+  $("#sp").oninput = (e) => { AIM.s = e.target.value / 100; $("#spv").textContent = AIM.s > 0.15 ? "oldinga" : AIM.s < -0.15 ? "orqaga" : "yo‘q"; };
+  $("#sp").oninput({ target: $("#sp") });
+  $("#go").onclick = shoot;
+  $("#plc").onclick = () => { PLACE = !PLACE; $("#plc").classList.toggle("g2", !PLACE); toast(PLACE ? "Stolga bosing — oq shar shu yerga qo‘yiladi" : "Joylash bekor qilindi"); };
+  setupTable();
+  poolUi();
+  TIMERS.push(setInterval(async () => {
+    if (!P || ANIM || document.hidden || P.status === "done" || (P.your_turn && !P.bot)) return;
+    if (P.bot) return;
+    try { poolApply(await api("pool_state", { code: P.code })); } catch {}
+  }, 1600));
+}
+function poolWait(m) {
+  APP.innerHTML = bar("🎱 Bilyard") + `<div class="wrap"><div class="card" style="text-align:center"><b>${m.public ? "Raqib izlanmoqda…" : "Do‘stingizni kutyapmiz"}</b>
+    ${m.public ? `<p class="sub">Kutish 15 daqiqagacha.</p>` : `<p class="sub">Kod:</p><div class="code">${m.code}</div>`}
+    <button class="btn" id="iv">Do‘stni chaqirish</button><button class="btn g2" id="bt">Kompyuter bilan o‘ynash</button><button class="btn g2" id="cx">Bekor qilish</button></div></div>`;
+  $("#bk").onclick = () => poolLeave(); $("#cx").onclick = () => poolLeave();
+  $("#iv").onclick = () => shareTg(`Bilyard o‘ynaymiz! GreenBooks → O‘yinlar → Bilyard → Do‘stlar bilan → kod: ${m.code}`);
+  $("#bt").onclick = async () => { await api("pool_leave", { code: m.code }).catch(() => {}); poolStart(await api("pool_new", { mode: "bot" })); };
+  TIMERS.push(setInterval(async () => { try { const s = await api("pool_state", { code: m.code }); if (s.status === "playing") { notify("success"); poolStart(s); } else if (s.status === "expired") { clearTimers(); toast("Raqib topilmadi"); modes("pool", "🎱 Bilyard", poolStart); } } catch {} }, 2200));
+}
+async function poolLeave() {
+  if (P && P.status === "playing" && !P.bot && !(await ask("O‘yindan chiqasizmi? Bu mag‘lubiyat hisoblanadi."))) return;
+  clearTimers(); if (P) await api("pool_leave", { code: P.code }).catch(() => {}); P = null; modes("pool", "🎱 Bilyard", poolStart);
+}
+async function shoot() {
+  if (!P?.your_turn || ANIM) return;
+  const cue = P.g.balls.find((b) => b.id === 0);
+  const shot = { a: AIM.a, p: AIM.p, s: AIM.s };
+  if (PLACE_POS) { shot.cx = PLACE_POS.x; shot.cy = PLACE_POS.y; }
+  haptic("heavy");
+  $("#go").disabled = true;
+  try { const r = await api("pool_shot", { code: P.code, shot }); PLACE_POS = null; PLACE = false; poolApply(r); }
+  catch (e) { toast(errText(e)); $("#go").disabled = false; }
+}
+let PLACE_POS = null;
+async function poolApply(m) {
+  const fresh = (m.hist || []).filter((h) => h.seq > seen).sort((a, b) => a.seq - b.seq);
+  P = m;
+  for (const h of fresh) { await animateShot(h); seen = h.seq; }
+  seen = Math.max(seen, m.seq);
+  BALLS_DRAW.list = m.g.balls;
+  poolUi();
+  if (m.status === "done" && !m.shown) { m.shown = true; clearTimers(); notify(m.winner === "me" ? "success" : "warning"); setTimeout(() => endModal(m.winner === "me" ? "G‘alaba!" : "Mag‘lubiyat", m.winner === "me" ? "Qora sharni to‘g‘ri tushirdingiz" : "", m.gained, () => modes("pool", "🎱 Bilyard", poolStart)), 300); }
+}
+function poolUi() {
+  if (!$("#pst")) return;
+  const g = P.g, my = g.groups[P.role], last = g.last;
+  const msg = P.status === "done" ? (P.winner === "me" ? "Siz yutdingiz!" : "Raqib yutdi") : P.your_turn ? (g.inHand ? "Sizning navbatingiz — raqib xato qildi, oq sharni joylashingiz mumkin" : "Sizning navbatingiz") : `${esc(P.op_name)} o‘ylayapti…`;
+  $("#pst").className = "st " + (P.your_turn ? "my" : ""); $("#pst").textContent = msg;
+  const left = (ids) => ids.filter((id) => !g.balls.find((b) => b.id === id).in);
+  const mine = my ? left(my === "solid" ? [1, 2, 3, 4, 5, 6, 7] : [9, 10, 11, 12, 13, 14, 15]) : [];
+  $("#gr").innerHTML = my ? `<span style="font-size:13px;color:var(--mute)">Sizniki: ${my === "solid" ? "to‘q" : "yo‘l-yo‘l"}</span>` + mine.map((id) => `<i style="background:${id > 8 ? `linear-gradient(#fff 0 28%,${COLORS[id]} 28% 72%,#fff 72%)` : COLORS[id]}"></i>`).join("") + (mine.length ? "" : `<i style="background:#111"></i>`) : `<span style="font-size:13px;color:var(--mute)">Stol ochiq — birinchi tushgan shar guruhingizni belgilaydi</span>`;
+  $("#go").disabled = !P.your_turn || ANIM;
+  $("#plc").style.display = P.your_turn && g.inHand ? "" : "none";
+  const cl = $("#cl"); if (cl) cl.style.display = P.status === "playing" && !P.your_turn && P.idle >= 120 ? "" : "none";
+  if (last && last.foul && last.role !== P.role && P.your_turn) toast("Raqib xato qildi");
+  drawTable();
+}
+// --- stol chizish (vertikal: stol uzunligi ekran bo'yicha pastga)
+let CV, CX, K = 6, PADW = 0;
+function setupTable() {
+  CV = $("#tbl"); CX = CV.getContext("2d");
+  const w = Math.min(innerWidth - 16, 440), dpr = devicePixelRatio || 1;
+  PADW = w * 0.075; K = (w - 2 * PADW) / TH;
+  const h = TW * K + 2 * PADW;
+  CV.style.width = w + "px"; CV.style.height = h + "px"; CV.width = w * dpr; CV.height = h * dpr; CX.setTransform(dpr, 0, 0, dpr, 0, 0);
+  BALLS_DRAW.list = P.g.balls;
+  const toTable = (e) => { const r = CV.getBoundingClientRect(); const sx = e.clientX - r.left, sy = e.clientY - r.top; return { x: (sy - PADW) / K, y: (sx - PADW) / K }; };
+  const aimAt = (e) => {
+    if (!P?.your_turn || ANIM) return;
+    const t = toTable(e);
+    if (PLACE) { PLACE_POS = { x: Math.max(R + 0.1, Math.min(TW - R - 0.1, t.x)), y: Math.max(R + 0.1, Math.min(TH - R - 0.1, t.y)) }; const c = P.g.balls.find((b) => b.id === 0); c.x = PLACE_POS.x; c.y = PLACE_POS.y; c.in = false; drawTable(); return; }
+    const c = P.g.balls.find((b) => b.id === 0); AIM.a = Math.atan2(t.y - c.y, t.x - c.x); drawTable();
+  };
+  CV.onpointerdown = (e) => { CV.setPointerCapture(e.pointerId); aimAt(e); }; CV.onpointermove = (e) => { if (e.buttons) aimAt(e); };
+  drawTable();
+}
+const tx = (x, y) => [PADW + y * K, PADW + x * K]; // stol -> ekran
+let FELT = null;
+function feltPattern() {
+  if (FELT) return FELT;
+  const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d");
+  const im = g.createImageData(64, 64);
+  for (let i = 0; i < im.data.length; i += 4) { const n = Math.random() * 18 - 9; im.data[i] = 16 + n; im.data[i + 1] = 110 + n; im.data[i + 2] = 64 + n; im.data[i + 3] = 255; }
+  g.putImageData(im, 0, 0); return (FELT = CX.createPattern(c, "repeat"));
+}
+function drawTable() {
+  if (!CX || !$("#tbl")) return;
+  const W = CV.clientWidth, H = CV.clientHeight;
+  // yog'och bortlar
+  const wood = CX.createLinearGradient(0, 0, W, 0); wood.addColorStop(0, "#4a2511"); wood.addColorStop(.5, "#7a4220"); wood.addColorStop(1, "#4a2511");
+  CX.fillStyle = wood; roundRect(0, 0, W, H, 14); CX.fill();
+  CX.strokeStyle = "rgba(255,220,170,.18)"; CX.lineWidth = 1; for (let y = 6; y < H; y += 7) { CX.beginPath(); CX.moveTo(3, y); CX.bezierCurveTo(W * .3, y + 3, W * .7, y - 3, W - 3, y + 1); CX.stroke(); }
+  // movut
+  const fx = PADW, fy = PADW, fw = W - 2 * PADW, fh = H - 2 * PADW;
+  CX.fillStyle = feltPattern(); CX.fillRect(fx - 4, fy - 4, fw + 8, fh + 8);
+  const light = CX.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, H * .62); light.addColorStop(0, "rgba(255,255,220,.16)"); light.addColorStop(1, "rgba(0,0,0,.38)");
+  CX.fillStyle = light; CX.fillRect(fx - 4, fy - 4, fw + 8, fh + 8);
+  CX.strokeStyle = "rgba(0,0,0,.35)"; CX.lineWidth = 3; CX.strokeRect(fx - 2, fy - 2, fw + 4, fh + 4);
+  // olmoschalar
+  CX.fillStyle = "#e9dcc0";
+  for (let i = 1; i < 8; i++) if (i !== 4) { const y = fy + fh * i / 8; dot(fx - PADW / 2, y, 2.2); dot(fx + fw + PADW / 2, y, 2.2); }
+  for (let i = 1; i < 4; i++) { const x = fx + fw * i / 4; dot(x, fy - PADW / 2, 2.2); dot(x, fy + fh + PADW / 2, 2.2); }
+  // bosh chiziq
+  CX.strokeStyle = "rgba(255,255,255,.14)"; CX.lineWidth = 1; const [, hy] = tx(25, 0); CX.beginPath(); CX.moveTo(fx, hy); CX.lineTo(fx + fw, hy); CX.stroke();
+  // cho'ntaklar
+  for (const [px, py, pr] of POCKETS) { const [sx, sy] = tx(px, py); const g = CX.createRadialGradient(sx, sy, 1, sx, sy, pr * K * 1.15); g.addColorStop(0, "#000"); g.addColorStop(.8, "#111"); g.addColorStop(1, "#3b2a1a"); CX.fillStyle = g; CX.beginPath(); CX.arc(sx, sy, pr * K * 1.05, 0, Math.PI * 2); CX.fill(); }
+  const list = BALLS_DRAW.list || [];
+  // soyalar
+  for (const b of list) if (!b.in) { const [sx, sy] = tx(b.x, b.y); CX.fillStyle = "rgba(0,0,0,.35)"; CX.beginPath(); CX.ellipse(sx + R * K * .35, sy + R * K * .45, R * K * 1.02, R * K * .9, 0, 0, Math.PI * 2); CX.fill(); }
+  // nishon chizig'i
+  const cue = list.find((b) => b.id === 0);
+  if (P?.your_turn && !ANIM && cue && !cue.in && P.status === "playing") aimLine(cue);
+  for (const b of list) if (!b.in) ball(b);
+  if (P?.your_turn && !ANIM && cue && !cue.in && P.status === "playing") cueStick(cue);
+}
+function dot(x, y, r) { CX.beginPath(); CX.arc(x, y, r, 0, Math.PI * 2); CX.fill(); }
+function roundRect(x, y, w, h, r) { CX.beginPath(); CX.moveTo(x + r, y); CX.arcTo(x + w, y, x + w, y + h, r); CX.arcTo(x + w, y + h, x, y + h, r); CX.arcTo(x, y + h, x, y, r); CX.arcTo(x, y, x + w, y, r); CX.closePath(); }
+function ball(b) {
+  const [sx, sy] = tx(b.x, b.y), r = R * K;
+  CX.save(); CX.beginPath(); CX.arc(sx, sy, r, 0, Math.PI * 2); CX.clip();
+  const col = COLORS[b.id];
+  if (b.id >= 9) { CX.fillStyle = "#f4f1e8"; CX.fillRect(sx - r, sy - r, 2 * r, 2 * r); CX.fillStyle = col; CX.fillRect(sx - r, sy - r * .55, 2 * r, r * 1.1); }
+  else { CX.fillStyle = col; CX.fillRect(sx - r, sy - r, 2 * r, 2 * r); }
+  if (b.id) { CX.fillStyle = "#fbfaf4"; CX.beginPath(); CX.arc(sx, sy, r * .46, 0, Math.PI * 2); CX.fill(); CX.fillStyle = "#111"; CX.font = `800 ${r * .62}px Onest,sans-serif`; CX.textAlign = "center"; CX.textBaseline = "middle"; CX.fillText(b.id, sx, sy + r * .03); }
+  const sh = CX.createRadialGradient(sx - r * .38, sy - r * .42, r * .05, sx, sy, r * 1.05);
+  sh.addColorStop(0, "rgba(255,255,255,.85)"); sh.addColorStop(.18, "rgba(255,255,255,.18)"); sh.addColorStop(.6, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(0,0,0,.45)");
+  CX.fillStyle = sh; CX.fillRect(sx - r, sy - r, 2 * r, 2 * r); CX.restore();
+}
+function aimLine(cue) {
+  // oddiy nur: birinchi sharni yoki bortni topamiz
+  const dx = Math.cos(AIM.a), dy = Math.sin(AIM.a);
+  let best = Infinity, hit = null;
+  for (const b of BALLS_DRAW.list) { if (b.in || b.id === 0) continue; const fx = b.x - cue.x, fy = b.y - cue.y, t = fx * dx + fy * dy; if (t <= 0) continue; const d2 = fx * fx + fy * fy - t * t; if (d2 > 4 * R * R) continue; const tt = t - Math.sqrt(4 * R * R - d2); if (tt < best) { best = tt; hit = b; } }
+  let tw = Infinity; if (dx > 0) tw = Math.min(tw, (TW - R - cue.x) / dx); if (dx < 0) tw = Math.min(tw, (R - cue.x) / dx); if (dy > 0) tw = Math.min(tw, (TH - R - cue.y) / dy); if (dy < 0) tw = Math.min(tw, (R - cue.y) / dy);
+  const t = Math.min(best, tw), ex = cue.x + dx * t, ey = cue.y + dy * t;
+  const [a, b] = tx(cue.x, cue.y), [c, d] = tx(ex, ey);
+  CX.setLineDash([5, 5]); CX.strokeStyle = "rgba(255,255,255,.7)"; CX.lineWidth = 1.4; CX.beginPath(); CX.moveTo(a, b); CX.lineTo(c, d); CX.stroke(); CX.setLineDash([]);
+  CX.strokeStyle = "rgba(255,255,255,.75)"; CX.beginPath(); CX.arc(c, d, R * K, 0, Math.PI * 2); CX.stroke();
+  if (hit && best <= tw) { // urilgan shar yo'nalishi
+    const nx = hit.x - ex, ny = hit.y - ey, n = Math.hypot(nx, ny); const [h1, h2] = tx(hit.x, hit.y), [h3, h4] = tx(hit.x + nx / n * 12, hit.y + ny / n * 12);
+    CX.strokeStyle = "rgba(255,240,170,.8)"; CX.beginPath(); CX.moveTo(h1, h2); CX.lineTo(h3, h4); CX.stroke();
+  }
+}
+function cueStick(cue) {
+  const [sx, sy] = tx(cue.x, cue.y), ang = Math.atan2(Math.cos(AIM.a), Math.sin(AIM.a)) + Math.PI; // ekranda teskari yo'nalish
+  const back = R * K * 1.6 + AIM.p * 30, len = K * 45;
+  CX.save(); CX.translate(sx, sy); CX.rotate(ang);
+  const g = CX.createLinearGradient(back, 0, back + len, 0); g.addColorStop(0, "#e8e2d0"); g.addColorStop(.04, "#2a62a8"); g.addColorStop(.06, "#f1d9a6"); g.addColorStop(.7, "#a8662b"); g.addColorStop(1, "#2b160a");
+  CX.fillStyle = "rgba(0,0,0,.3)"; CX.fillRect(back + 3, -1, len, 7);
+  CX.fillStyle = g; CX.beginPath(); CX.moveTo(back, -2); CX.lineTo(back + len, -5); CX.lineTo(back + len, 5); CX.lineTo(back, 2); CX.closePath(); CX.fill(); CX.restore();
+}
+function animateShot(h) {
+  return new Promise((res) => {
+    ANIM = true; if ($("#go")) $("#go").disabled = true;
+    const sim = simulate(h.before, h.shot, true), ids = h.before.map((b) => b.id);
+    let i = 0, t0 = performance.now();
+    const step = (now) => {
+      i = Math.max(0, Math.min(sim.frames.length - 1, Math.floor((now - t0) / (1000 / 80))));
+      const f = sim.frames[i];
+      BALLS_DRAW.list = ids.map((id, k) => (f[k] ? { id, x: f[k][0], y: f[k][1], in: false } : { id, in: true }));
+      drawTable();
+      if (i < sim.frames.length - 1 && $("#tbl")) TIMERS.push(requestAnimationFrame(step));
+      else { ANIM = false; if (sim.potted.length) haptic("medium"); setTimeout(res, 250); }
+    };
+    TIMERS.push(requestAnimationFrame(step));
+  });
+}
+
+// ================================================================= MILLIONER
+let MIL = null;
+async function milStart() {
+  clearTimers(); back(goHub);
+  try { MIL = await api("mil_start"); } catch (e) { return toast(errText(e)); }
+  MIL.hide = []; MIL.hall = null; milDraw();
+}
+function milDraw() {
+  clearTimers();
+  const m = MIL, q = m.q;
+  APP.innerHTML = `<div class="mil">${bar(`💰 Millioner — ${m.i + 1}-savol, ${m.ladder[m.i]} ball uchun`, `<button class="ib" id="tk">Pulni olish</button>`)}
+    <div class="life"><button id="l50" ${m.life.fifty ? "" : "disabled"}>50:50</button><button id="lh" ${m.life.hall ? "" : "disabled"}>👥</button><button id="ls" ${m.life.swap ? "" : "disabled"}>🔄</button></div>
+    <div class="tm"><i id="mt" style="width:100%"></i></div>
+    <div class="q">${esc(q.q)}</div>
+    ${m.hall ? `<div class="hall">${m.hall.map((v, k) => `<span style="height:${Math.max(4, v)}%" data-l="${"ABCD"[k]} ${v}%"></span>`).join("")}</div>` : ""}
+    <div class="ops">${q.opts.map((o, k) => `<button class="op" data-k="${k}" ${m.hide.includes(k) ? "disabled" : ""}><b>${"ABCD"[k]}:</b>${m.hide.includes(k) ? "" : esc(o)}</button>`).join("")}</div>
+    <div class="lad">${m.ladder.map((v, k) => `<div class="${m.safe.includes(k) ? "safe" : ""} ${k === m.i ? "cur" : ""}"><span>${k + 1}</span><span>${v} ball</span></div>`).join("")}</div></div>`;
+  $("#bk").onclick = goHub;
+  const t0 = Date.now();
+  TIMERS.push(setInterval(() => { const left = 30 - (Date.now() - t0) / 1000; const el = $("#mt"); if (el) el.style.width = Math.max(0, left / 30 * 100) + "%"; if (left <= 0) { clearTimers(); milAnswer(-1); } }, 250));
+  $(".ops").onclick = async (e) => { const b = e.target.closest(".op"); if (!b || b.disabled) return; const k = +b.dataset.k; b.classList.add("sel"); haptic("medium"); if (!(await ask(`Yakuniy javobmi? ${"ABCD"[k]}: ${q.opts[k]}`))) { b.classList.remove("sel"); return; } milAnswer(k); };
+  $("#tk").onclick = async () => { if (!(await ask(`${m.i ? m.ladder[m.i - 1] : 0} ball bilan to‘xtaysizmi?`))) return; const r = await api("mil_take", { id: m.id }); milEnd(r); };
+  $("#l50").onclick = async () => { const r = await api("mil_fifty", { id: m.id }); m.hide = r.hide; m.life = r.life; milDraw(); };
+  $("#lh").onclick = async () => { const r = await api("mil_hall", { id: m.id }); m.hall = r.hall; m.life = r.life; milDraw(); };
+  $("#ls").onclick = async () => { const r = await api("mil_swap", { id: m.id }); m.q = r.q; m.life = r.life; m.hide = []; m.hall = null; milDraw(); };
+}
+async function milAnswer(k) {
+  clearTimers();
+  let r; try { r = await api("mil_answer", { id: MIL.id, k }); } catch (e) { return toast(errText(e)); }
+  const bs = APP.querySelectorAll(".op"); bs.forEach((b) => b.onclick = null);
+  setTimeout(() => { bs[r.correct]?.classList.add("ok"); if (!r.ok && k >= 0) bs[k]?.classList.add("no"); r.ok ? notify("success") : notify("error"); }, 600);
+  setTimeout(() => { if (r.done) return milEnd(r); MIL.i = r.i; MIL.q = r.q; MIL.life = r.life; MIL.hide = []; MIL.hall = null; milDraw(); }, 1900);
+}
+function milEnd(r) { clearTimers(); endModal(r.million ? "Siz millionersiz! 🏆" : r.took ? "Ballni oldingiz" : "O‘yin tugadi", r.late ? "Vaqt tugadi" : `Yutuq: ${r.won} ball`, r.gained, milStart); }
+
+// ================================================================= KROKODIL
+let C = null, PEND = [], COL = "#111", WID = 4, SENT = 0;
+function crocStart(m) {
+  clearTimers(); C = m; PEND = []; SENT = 0;
+  back(() => crocLeave());
+  crocDraw(true);
+  TIMERS.push(setInterval(async () => { if (document.hidden) return; try { const s = await api("croc_state", { code: C.code }); crocMerge(s); } catch {} }, 1200));
+  TIMERS.push(setInterval(flushStrokes, 450));
+}
+async function crocLeave() { if (C?.status === "playing" && !(await ask("Xonadan chiqasizmi?"))) return; clearTimers(); if (C) api("croc_leave", { code: C.code }).catch(() => {}); C = null; modes("croc", "🐊 Krokodil", crocStart); }
+function crocMerge(s) {
+  const roundChanged = s.round !== C.round || s.status !== C.status || s.i_draw !== C.i_draw || (s.players || []).length !== (C.players || []).length;
+  const myStrokes = C.i_draw ? C.strokes : null;
+  C = s; if (myStrokes && s.i_draw && !roundChanged) C.strokes = myStrokes.length >= s.strokes.length ? myStrokes : s.strokes;
+  if (roundChanged) crocDraw(true); else crocDraw(false);
+  if (s.status === "done" && !C.shown) { C.shown = true; clearTimers(); const best = [...s.players].sort((a, b) => b.sc - a.sc); endModal(`G‘olib: ${esc(best[0]?.name)}`, best.map((p) => `${esc(p.name)} — ${p.sc}`).join(", "), s.gained, () => modes("croc", "🐊 Krokodil", crocStart)); }
+}
+function crocDraw(full) {
+  const s = C;
+  if (s.status === "waiting") {
+    APP.innerHTML = bar("🐊 Krokodil — xona") + `<div class="wrap"><div class="card" style="text-align:center"><b>Xona kodi</b><div class="code">${s.code}</div>
+      <div class="pl">${s.players.map((p) => `<span>${esc(p.name)}</span>`).join("")}</div><p class="sub">${s.players.length}/6 o‘yinchi. Har kim navbat bilan rasm chizadi, qolganlar so‘zni topadi.</p>
+      <button class="btn" id="iv">Do‘stlarni chaqirish</button>${s.host ? `<button class="btn" id="st" ${s.players.length < 2 ? "disabled" : ""}>Boshlash</button>` : `<p class="sub">Xona egasi boshlashini kuting…</p>`}<button class="btn g2" id="cx">Chiqish</button></div></div>`;
+    $("#bk").onclick = crocLeave; $("#cx").onclick = crocLeave;
+    $("#iv").onclick = () => shareTg(`Krokodil o‘ynaymiz! GreenBooks → O‘yinlar → Krokodil → kod: ${s.code}`);
+    $("#st") && ($("#st").onclick = async () => { try { crocMerge(await api("croc_start", { code: s.code })); } catch (e) { toast(errText(e)); } });
+    return;
+  }
+  if (full || !$("#cv")) {
+    APP.innerHTML = bar(`🐊 Krokodil — ${s.round}/${s.rounds}-raund`, `<b id="cl2" style="min-width:34px;text-align:right">${s.left ?? ""}</b>`) + `<div class="wrap" style="padding-top:8px">
+      <div class="pl" id="pls"></div>
+      ${s.i_draw ? `<div class="card" style="padding:10px;margin-bottom:8px;text-align:center">Chizing: <b style="font-size:20px">${esc(s.word)}</b><p class="sub">${esc(s.hint || "")} · harf va raqam yozmang</p></div>`
+        : `<div class="mask" id="mk"></div><p class="sub" style="text-align:center">${esc(s.drawer)} chizyapti — so‘zni toping</p>`}
+      <canvas id="cv" width="600" height="600"></canvas>
+      ${s.i_draw ? `<div class="pal">${["#111", "#d0261e", "#1d4fb8", "#167a3a", "#f2c200", "#f07a13", "#7a4a20", "#fffdf7"].map((c) => `<button data-c="${c}" style="background:${c}" class="${c === COL ? "on" : ""}"></button>`).join("")}<button data-w="3">•</button><button data-w="8" style="font-size:20px">●</button><button id="clr" style="width:auto;border-radius:9px;padding:0 10px">Tozalash</button></div>`
+        : `<div style="display:flex;gap:6px;margin:8px 0"><input class="in" id="gs" placeholder="Javobingiz" autocomplete="off" style="text-align:left;letter-spacing:0"><button class="ib" id="gsb" style="padding:0 16px">Yuborish</button></div>`}
+      <div class="chat" id="ch"></div></div>`;
+    $("#bk").onclick = crocLeave;
+    setupCanvas();
+    if (!s.i_draw) { const send = async () => { const v = $("#gs").value.trim(); if (!v) return; $("#gs").value = ""; try { const r = await api("croc_guess", { code: C.code, text: v }); if (r.ok) { notify("success"); toast("To‘g‘ri!"); } crocMerge(r); } catch (e) { toast(errText(e)); } }; $("#gsb").onclick = send; $("#gs").onkeydown = (e) => { if (e.key === "Enter") send(); }; }
+    else APP.querySelector(".pal").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; if (b.id === "clr") { C.strokes = []; PEND.push({ clear: 1 }); redraw(); return; } if (b.dataset.c) { COL = b.dataset.c; APP.querySelectorAll(".pal [data-c]").forEach((x) => x.classList.toggle("on", x === b)); } if (b.dataset.w) WID = +b.dataset.w; };
+  }
+  $("#pls").innerHTML = s.players.map((p) => `<span class="${p.name === s.drawer ? "dr" : ""}">${esc(p.name)} · ${p.sc}</span>`).join("");
+  const mk = $("#mk"); if (mk) mk.textContent = "_ ".repeat(s.mask).trim();
+  const cl = $("#cl2"); if (cl) cl.textContent = s.left ?? "";
+  $("#ch").innerHTML = s.guesses.map((g) => g.sys ? `<p class="sys">${esc(g.text)}</p>` : `<p class="${g.ok ? "ok" : ""}"><b>${esc(g.name)}:</b> ${esc(g.text)}</p>`).join(""); $("#ch").scrollTop = 1e6;
+  if (!s.i_draw) redraw();
+}
+let CC, cur = null;
+function setupCanvas() {
+  const cv = $("#cv"); CC = cv.getContext("2d"); CC.lineCap = "round"; CC.lineJoin = "round";
+  redraw();
+  if (!C.i_draw) return;
+  const pt = (e) => { const r = cv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * 1000) / 1000, Math.round((e.clientY - r.top) / r.height * 1000) / 1000]; };
+  cv.onpointerdown = (e) => { cv.setPointerCapture(e.pointerId); cur = { c: COL, w: COL === "#fffdf7" ? 22 : WID, p: [pt(e)] }; C.strokes.push(cur); redraw(); };
+  cv.onpointermove = (e) => { if (!cur) return; cur.p.push(pt(e)); redraw(); };
+  cv.onpointerup = () => { if (cur) PEND.push(cur); cur = null; };
+}
+function redraw() {
+  if (!CC) return; CC.fillStyle = "#fffdf7"; CC.fillRect(0, 0, 600, 600);
+  for (const st of C.strokes || []) { CC.strokeStyle = st.c; CC.lineWidth = st.w * 1.5; CC.beginPath(); st.p.forEach(([x, y], i) => i ? CC.lineTo(x * 600, y * 600) : CC.moveTo(x * 600, y * 600)); if (st.p.length === 1) CC.lineTo(st.p[0][0] * 600 + .1, st.p[0][1] * 600); CC.stroke(); }
+}
+async function flushStrokes() {
+  if (!C?.i_draw || !PEND.length) return;
+  const batch = PEND.splice(0), clear = batch.some((x) => x.clear);
+  try { await api("croc_draw", { code: C.code, strokes: batch.filter((x) => !x.clear), clear: clear ? 1 : 0 }); } catch { PEND.unshift(...batch); }
+}
+
+// ================================================================= ARKADA: umumiy
+async function arcEnd(game, score, sec, title, again) {
+  let r = { gained: 0 }; try { r = await api("arc_score", { game, score, sec: Math.round(sec) }); } catch {}
+  endModal(title, `Natija: ${score}${r.best ? ` · eng yaxshi: ${r.best}` : ""}${r.short ? " · ball uchun o‘yin juda qisqa" : ""}`, r.gained, again);
+}
+function swipe(el, fn) {
+  let sx = 0, sy = 0;
+  el.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  el.addEventListener("touchend", (e) => { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return fn("tap"); fn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "R" : "L") : (dy > 0 ? "D" : "U")); });
+}
+const KEYS = { ArrowLeft: "L", ArrowRight: "R", ArrowUp: "U", ArrowDown: "D", " ": "drop" };
+let KEYFN = null; addEventListener("keydown", (e) => { if (KEYFN && KEYS[e.key]) { e.preventDefault(); KEYFN(KEYS[e.key]); } });
+
+// ================================================================= SUDOKU
+function sdGen(holes) {
+  const g = Array(81).fill(0);
+  const ok = (g, i, v) => { const r = Math.floor(i / 9), c = i % 9; for (let k = 0; k < 9; k++) if (g[r * 9 + k] === v || g[k * 9 + c] === v) return false; const br = r - r % 3, bc = c - c % 3; for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) if (g[(br + y) * 9 + bc + x] === v) return false; return true; };
+  const fill = (i) => { if (i === 81) return true; const vs = [1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - .5); for (const v of vs) if (ok(g, i, v)) { g[i] = v; if (fill(i + 1)) return true; g[i] = 0; } return false; };
+  fill(0);
+  const sol = g.slice();
+  const count = (p, lim) => { const i = p.indexOf(0); if (i < 0) return 1; let n = 0; for (let v = 1; v <= 9 && n < lim; v++) if (ok(p, i, v)) { p[i] = v; n += count(p, lim - n); p[i] = 0; } return n; };
+  const order = [...Array(81).keys()].sort(() => Math.random() - .5); let removed = 0;
+  for (const i of order) { if (removed >= holes) break; const v = g[i]; g[i] = 0; if (count(g.slice(), 2) !== 1) g[i] = v; else removed++; }
+  return { puz: g, sol };
+}
+let SD = null;
+function sudokuStart(level) {
+  clearTimers(); back(goHub); KEYFN = null;
+  if (!level) {
+    APP.innerHTML = bar("🔢 Sudoku") + `<div class="wrap"><div class="card"><b>Qiyinlikni tanlang</b>${[["oson", 36], ["o‘rta", 46], ["qiyin", 53]].map(([t, h]) => `<button class="btn ${h > 36 ? "g2" : ""}" data-h="${h}">${t[0].toUpperCase() + t.slice(1)}</button>`).join("")}</div></div>`;
+    $("#bk").onclick = goHub; APP.querySelectorAll("[data-h]").forEach((b) => b.onclick = () => sudokuStart(+b.dataset.h)); return;
+  }
+  const { puz, sol } = sdGen(level);
+  SD = { puz, sol, cur: puz.slice(), sel: puz.indexOf(0), t0: Date.now(), err: 0, level };
+  sdDraw();
+}
+function sdDraw() {
+  const s = SD, selV = s.cur[s.sel];
+  const rr = Math.floor(s.sel / 9), cc = s.sel % 9;
+  APP.innerHTML = bar("🔢 Sudoku", `<span id="sdt" style="font-weight:700"></span>`) + `<div class="sd">${s.cur.map((v, i) => {
+    const r = Math.floor(i / 9), c = i % 9, same = r === rr || c === cc || (Math.floor(r / 3) === Math.floor(rr / 3) && Math.floor(c / 3) === Math.floor(cc / 3));
+    return `<span data-i="${i}" class="${s.puz[i] ? "g" : "u"} ${i === s.sel ? "s" : same || (v && v === selV) ? "h" : ""} ${v && !s.puz[i] && v !== s.sol[i] ? "e" : ""}">${v || ""}</span>`;
+  }).join("")}</div><div class="nums">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-n="${n}">${n}</button>`).join("")}<button data-n="0">⌫</button></div><p class="sub" style="text-align:center">Xatolar: ${s.err} · xato raqam qizil ko‘rinadi</p>`;
+  $("#bk").onclick = goHub;
+  $(".sd").onclick = (e) => { const i = e.target.dataset?.i; if (i == null) return; s.sel = +i; haptic(); sdDraw(); };
+  $(".nums").onclick = (e) => { const n = e.target.dataset?.n; if (n == null || s.puz[s.sel]) return; s.cur[s.sel] = +n; if (+n && +n !== s.sol[s.sel]) { s.err++; notify("error"); } else haptic(); sdDraw();
+    if (s.cur.every((v, i) => v === s.sol[i])) { clearTimers(); notify("success"); arcEnd("sudoku", 1, (Date.now() - s.t0) / 1000, "Sudoku yechildi!", () => sudokuStart()); } };
+  clearTimers(); TIMERS.push(setInterval(() => { const t = Math.floor((Date.now() - s.t0) / 1000), el = $("#sdt"); if (el) el.textContent = Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); }, 500));
+}
+
+// ================================================================= 2048
+const C48 = { 2: "#eee4da", 4: "#ede0c8", 8: "#f2b179", 16: "#f59563", 32: "#f67c5f", 64: "#f65e3b", 128: "#edcf72", 256: "#edcc61", 512: "#edc850", 1024: "#edc53f", 2048: "#edc22e" };
+let T48 = null;
+function g48Start() {
+  clearTimers(); back(goHub);
+  T48 = { b: Array(16).fill(0), sc: 0, t0: Date.now(), over: false }; add48(); add48(); g48Draw();
+  KEYFN = (k) => move48(k);
+}
+function add48() { const e = T48.b.map((v, i) => (v ? -1 : i)).filter((i) => i >= 0); if (e.length) T48.b[e[Math.floor(Math.random() * e.length)]] = Math.random() < .9 ? 2 : 4; }
+function move48(dir) {
+  if (T48.over || !"LRUD".includes(dir)) return;
+  const b = T48.b, lines = [];
+  for (let i = 0; i < 4; i++) lines.push([0, 1, 2, 3].map((j) => (dir === "L" ? i * 4 + j : dir === "R" ? i * 4 + 3 - j : dir === "U" ? j * 4 + i : (3 - j) * 4 + i)));
+  let moved = false;
+  for (const ln of lines) {
+    const vals = ln.map((i) => b[i]).filter(Boolean), out = [];
+    for (let k = 0; k < vals.length; k++) { if (vals[k] === vals[k + 1]) { out.push(vals[k] * 2); T48.sc += vals[k] * 2; k++; } else out.push(vals[k]); }
+    ln.forEach((i, k) => { const v = out[k] || 0; if (b[i] !== v) moved = true; b[i] = v; });
+  }
+  if (moved) { add48(); haptic(); }
+  const canMove = b.some((v, i) => !v || (i % 4 < 3 && v === b[i + 1]) || (i < 12 && v === b[i + 4]));
+  g48Draw();
+  if (!canMove) { T48.over = true; KEYFN = null; arcEnd("g2048", T48.sc, (Date.now() - T48.t0) / 1000, Math.max(...b) >= 2048 ? "2048 ga yetdingiz!" : "Yurish qolmadi", g48Start); }
+}
+function g48Draw() {
+  APP.innerHTML = bar("🧮 2048") + `<div class="sc2"><span>Hisob: ${T48.sc}</span><span>Eng katta: ${Math.max(...T48.b)}</span></div>
+    <div class="t48" id="t48">${T48.b.map((v) => `<span style="${v ? `background:${C48[v] || "#3c3a32"};color:${v > 4 ? "#fff" : "#776e65"};font-size:${v > 512 ? "min(5.5vw,26px)" : ""}` : ""}">${v || ""}</span>`).join("")}</div><p class="sub" style="text-align:center">Barmoq bilan suring: bir xil sonlar qo‘shiladi.</p>`;
+  $("#bk").onclick = goHub; swipe($("#t48"), move48);
+}
+
+// ================================================================= ILON
+function snakeStart() {
+  clearTimers(); back(goHub);
+  const N = 20, w = Math.min(innerWidth - 20, 420), cs = Math.floor(w / N);
+  APP.innerHTML = bar("🐍 Ilon", `<b id="ssc">0</b>`) + `<canvas class="cv2" id="sn" width="${cs * N}" height="${cs * N}"></canvas><div class="pad"><span></span><button data-d="U">▲</button><span></span><span></span><span></span><button data-d="L">◀</button><button data-d="D">▼</button><button data-d="R">▶</button></div><p class="sub" style="text-align:center">Suring yoki tugmalarni bosing. Olma — +1, devorga yoki o‘ziga urilsa — tugaydi.</p>`;
+  $("#bk").onclick = goHub;
+  const cv = $("#sn"), g = cv.getContext("2d");
+  let sn = [[10, 10], [9, 10], [8, 10]], dir = [1, 0], nd = [1, 0], food = null, sc = 0, t0 = Date.now(), speed = 150, dead = false;
+  const place = () => { do { food = [Math.floor(Math.random() * N), Math.floor(Math.random() * N)]; } while (sn.some(([x, y]) => x === food[0] && y === food[1])); };
+  place();
+  const set = (d) => { const m = { L: [-1, 0], R: [1, 0], U: [0, -1], D: [0, 1] }[d]; if (m && (m[0] !== -dir[0] || m[1] !== -dir[1])) nd = m; };
+  KEYFN = set; swipe(cv, set); APP.querySelector(".pad").onclick = (e) => { const d = e.target.dataset?.d; if (d) { set(d); haptic(); } };
+  const draw = () => {
+    g.fillStyle = "#0c1d1f"; g.fillRect(0, 0, cv.width, cv.height);
+    g.fillStyle = "rgba(255,255,255,.03)"; for (let i = 0; i < N; i++) for (let j = (i % 2); j < N; j += 2) g.fillRect(i * cs, j * cs, cs, cs);
+    const fx = food[0] * cs + cs / 2, fy = food[1] * cs + cs / 2, gr = g.createRadialGradient(fx - cs * .15, fy - cs * .15, 1, fx, fy, cs / 2); gr.addColorStop(0, "#ff8a7a"); gr.addColorStop(1, "#b3120a");
+    g.fillStyle = gr; g.beginPath(); g.arc(fx, fy, cs * .42, 0, 7); g.fill(); g.fillStyle = "#3a8a2a"; g.fillRect(fx, fy - cs * .55, 2, cs * .2);
+    sn.forEach(([x, y], i) => { const t = 1 - i / sn.length; g.fillStyle = `hsl(${140 - i * 1.5},60%,${30 + t * 25}%)`; const p = i ? cs * .1 : 0; g.beginPath(); g.roundRect(x * cs + p, y * cs + p, cs - 2 * p, cs - 2 * p, cs * .35); g.fill(); });
+    const [hx, hy] = sn[0]; g.fillStyle = "#fff"; g.beginPath(); g.arc(hx * cs + cs * (.5 + dir[0] * .2 - dir[1] * .2), hy * cs + cs * (.5 + dir[1] * .2 - dir[0] * .2), cs * .12, 0, 7); g.arc(hx * cs + cs * (.5 + dir[0] * .2 + dir[1] * .2), hy * cs + cs * (.5 + dir[1] * .2 + dir[0] * .2), cs * .12, 0, 7); g.fill();
+  };
+  const tick = () => {
+    if (dead) return;
+    dir = nd; const h = [sn[0][0] + dir[0], sn[0][1] + dir[1]];
+    if (h[0] < 0 || h[1] < 0 || h[0] >= N || h[1] >= N || sn.some(([x, y]) => x === h[0] && y === h[1])) { dead = true; notify("error"); KEYFN = null; return arcEnd("snake", sc, (Date.now() - t0) / 1000, "Ilon urildi", snakeStart); }
+    sn.unshift(h);
+    if (h[0] === food[0] && h[1] === food[1]) { sc++; $("#ssc").textContent = sc; haptic(); place(); speed = Math.max(60, speed - 4); } else sn.pop();
+    draw(); TIMERS.push(setTimeout(tick, speed));
+  };
+  draw(); TIMERS.push(setTimeout(tick, 600));
+}
+
+// ================================================================= BLOKLAR (tetris turi)
+const SHAPES = [[[1, 1, 1, 1]], [[1, 1], [1, 1]], [[0, 1, 0], [1, 1, 1]], [[1, 0, 0], [1, 1, 1]], [[0, 0, 1], [1, 1, 1]], [[1, 1, 0], [0, 1, 1]], [[0, 1, 1], [1, 1, 0]]];
+const SCOL = ["#2ec4d6", "#f2c200", "#9b4fd1", "#1d6fd8", "#f07a13", "#2fb44a", "#e0352b"];
+function blocksStart() {
+  clearTimers(); back(goHub);
+  const Wc = 10, Hc = 20, cs = Math.floor(Math.min((innerWidth - 20) / Wc, (innerHeight - 300) / Hc));
+  APP.innerHTML = bar("🧱 Bloklar", `<b id="bsc">0</b>`) + `<canvas class="cv2" id="bl" width="${cs * Wc}" height="${cs * Hc}"></canvas>
+    <div class="pad"><button data-d="L">◀</button><button data-d="U">⟳</button><button data-d="D">▼</button><button data-d="R">▶</button><button data-d="drop">⤓</button></div>`;
+  $("#bk").onclick = goHub;
+  const cv = $("#bl"), g = cv.getContext("2d"), F = Array.from({ length: Hc }, () => Array(Wc).fill(0));
+  let pc, px, py, pi, sc = 0, lines = 0, t0 = Date.now(), dead = false, speed = 650;
+  const fits = (s, x, y) => s.every((row, r) => row.every((v, c) => !v || (y + r >= 0 && y + r < Hc && x + c >= 0 && x + c < Wc && !F[y + r][x + c])));
+  const spawn = () => { pi = Math.floor(Math.random() * 7); pc = SHAPES[pi].map((r) => r.slice()); px = 3; py = 0; if (!fits(pc, px, py)) { dead = true; KEYFN = null; notify("error"); arcEnd("blocks", sc, (Date.now() - t0) / 1000, "O‘yin tugadi", blocksStart); } };
+  const lock = () => {
+    pc.forEach((row, r) => row.forEach((v, c) => { if (v) F[py + r][px + c] = pi + 1; }));
+    let n = 0; for (let r = Hc - 1; r >= 0; r--) if (F[r].every(Boolean)) { F.splice(r, 1); F.unshift(Array(Wc).fill(0)); n++; r++; }
+    if (n) { lines += n; sc += [0, 100, 300, 500, 800][n]; $("#bsc").textContent = sc; notify("success"); speed = Math.max(120, 650 - lines * 18); }
+    spawn();
+  };
+  const act = (d) => {
+    if (dead) return;
+    if (d === "L" && fits(pc, px - 1, py)) px--;
+    else if (d === "R" && fits(pc, px + 1, py)) px++;
+    else if (d === "U" || d === "tap") { const rot = pc[0].map((_, c) => pc.map((row) => row[c]).reverse()); for (const k of [0, -1, 1, -2, 2]) if (fits(rot, px + k, py)) { pc = rot; px += k; break; } }
+    else if (d === "D") { if (fits(pc, px, py + 1)) py++; else lock(); }
+    else if (d === "drop") { while (fits(pc, px, py + 1)) { py++; sc += 1; } lock(); }
+    draw();
+  };
+  const cell = (x, y, col) => { const gr = g.createLinearGradient(x, y, x + cs, y + cs); gr.addColorStop(0, col); gr.addColorStop(1, "rgba(0,0,0,.35)"); g.fillStyle = col; g.fillRect(x + 1, y + 1, cs - 2, cs - 2); g.fillStyle = gr; g.globalAlpha = .55; g.fillRect(x + 1, y + 1, cs - 2, cs - 2); g.globalAlpha = 1; g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(x + 2, y + 2, cs - 4, 3); };
+  const draw = () => {
+    g.fillStyle = "#0c1d1f"; g.fillRect(0, 0, cv.width, cv.height);
+    g.strokeStyle = "rgba(255,255,255,.04)"; for (let x = 0; x <= Wc; x++) { g.beginPath(); g.moveTo(x * cs, 0); g.lineTo(x * cs, Hc * cs); g.stroke(); }
+    F.forEach((row, r) => row.forEach((v, c) => v && cell(c * cs, r * cs, SCOL[v - 1])));
+    if (!dead) { let gy = py; while (fits(pc, px, gy + 1)) gy++; g.globalAlpha = .18; pc.forEach((row, r) => row.forEach((v, c) => v && cell((px + c) * cs, (gy + r) * cs, SCOL[pi]))); g.globalAlpha = 1; pc.forEach((row, r) => row.forEach((v, c) => v && cell((px + c) * cs, (py + r) * cs, SCOL[pi]))); }
+  };
+  KEYFN = act; swipe(cv, act); APP.querySelector(".pad").onclick = (e) => { const d = e.target.dataset?.d; if (d) { act(d); haptic(); } };
+  spawn(); draw();
+  const fall = () => { if (dead) return; act("D"); TIMERS.push(setTimeout(fall, speed)); };
+  TIMERS.push(setTimeout(fall, speed));
+}
+
+// ---------------------------------------------------------------- ishga tushirish
+const GAMES = {
+  pool: () => modes("pool", "🎱 Bilyard", poolStart),
+  mil: milStart,
+  croc: () => modes("croc", "🐊 Krokodil", crocStart),
+  sudoku: () => sudokuStart(),
+  g2048: g48Start,
+  snake: snakeStart,
+  blocks: blocksStart,
+};
+(GAMES[new URLSearchParams(location.search).get("g")] || goHub)();
+</script>
+</body>
+</html>

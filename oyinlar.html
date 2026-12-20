@@ -166,14 +166,18 @@ async function hub() {
   back(toGB);
   try { HUB = await api("hub"); } catch (e) { APP.innerHTML = `<div class="wrap"><h1>O‘yinlar</h1><p class="sub">Ochilmadi: ${esc(errText(e))}</p></div>`; return; }
   const tile = (k, wide) => `<button class="gt ${wide ? "wide" : ""}" data-k="${k}"><span class="ic">${G[k].ic}</span><b>${G[k].t}</b><small>${G[k].d}</small>${HUB.waiting?.[k] ? `<span class="w">${HUB.waiting[k]} kishi kutyapti</span>` : ""}</button>`;
+  const tile2 = (k, ic, t, d, wide) => `<button class="gt ${wide ? "wide" : ""}" data-k2="${k}"><span class="ic">${ic}</span><b>${t}</b><small>${d}</small></button>`;
   APP.innerHTML = `<div class="wrap"><h1>O‘yinlar</h1><p class="sub">Hammasi tekin. G‘alabalar haftalik reytingga ball qo‘shadi — haftaning 1-o‘rin egasi 7 kunlik Pro oladi.</p>
     <div class="stat"><div><b>${HUB.week}</b><span>shu hafta ball</span></div><div><b>${HUB.online}</b><span>hozir onlayn</span></div></div>
     <h2>So‘z o‘yinlari</h2><div class="games">${tile("wordle")}${tile("anagram")}${tile("search", true)}</div>
     <h2>Bilim</h2><div class="games">${tile("quiz", true)}<button class="gt wide" data-k="cw"><span class="ic">🧩</span><b>Krossvordlar</b><small>Missiyalar, skanvord, retro gazeta, duel</small></button></div>
-    <h2>Klassik o‘yinlar</h2><div class="games">${tile("chess")}${tile("checkers")}${tile("sea")}${tile("ttt")}</div>
+    <h2>Klassik o‘yinlar</h2><div class="games">${tile2("pool", "🎱", "Bilyard", "Haqiqiy fizika, 8-shar. Onlayn yoki kompyuter bilan", true)}${tile("chess")}${tile("checkers")}${tile("sea")}${tile("ttt")}</div>
+    <h2>Do‘stlar bilan</h2><div class="games">${tile2("mil", "💰", "Millioner", "15 savol, 50:50, zal yordami")}${tile2("croc", "🐊", "Krokodil", "Biri chizadi, qolganlar topadi (2–6 kishi)")}</div>
+    <h2>Boshqotirma va ekshn</h2><div class="games">${tile2("sudoku", "🔢", "Sudoku", "Uch xil qiyinlik")}${tile2("g2048", "🧮", "2048", "Sonlarni qo‘shib 2048 ga yeting")}${tile2("snake", "🐍", "Ilon", "Olmalarni yeng, tezlik oshadi")}${tile2("blocks", "🧱", "Bloklar", "Qatorlarni to‘ldirib yo‘qoting")}</div>
     <button class="btn g2" id="inv">Do‘stni taklif qilish</button></div>`;
   APP.onclick = (e) => {
     const b = e.target.closest(".gt"); if (!b) return; haptic();
+    if (b.dataset.k2) return location.href = "oyinlar2.html?g=" + b.dataset.k2 + location.hash;
     const k = b.dataset.k;
     if (k === "cw") return location.href = "krossvord.html" + location.hash;
     if (G[k].kind === "solo") return solo(k);
