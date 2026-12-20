@@ -6,7 +6,7 @@
 <title>Krossvordlar · GreenBooks</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=Old+Standard+TT:wght@400;700&family=Special+Elite&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=Old+Standard+TT:wght@400;700&family=PT+Sans+Narrow:wght@400;700&family=PT+Serif:wght@700&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#eef5f4;--panel:#ffffff;--ink:#10292b;--mute:#5d7778;--line:#c9dcda;
@@ -16,11 +16,12 @@
 }
 [data-theme=dark]{--bg:#081517;--panel:#0f2326;--ink:#e6f1f0;--mute:#8fa9aa;--line:#1f3b3e;--cell:#132b2e;--block:#03090a;--word:#1d4a4c;--sel:#b8892a;--teal2:#3fb0a8}
 /* retro: gazeta qog'ozi, ruchka siyohi */
-.retro{--bg:#e9dfc6;--panel:#f3ebd7;--ink:#1c1a17;--mute:#6b5f49;--line:#b9ab8a;--teal:#23408e;--teal2:#23408e;--cell:#f7f1e1;--block:#1c1a17;--word:#e2d4ae;--sel:#f0c35a;
-  --gf:"Special Elite","Courier New",monospace;--cf:"Old Standard TT",Georgia,serif;--clf:"Old Standard TT",Georgia,serif}
+.retro{--bg:#ece4cf;--panel:#f4eedd;--ink:#1b1b1b;--mute:#5e584b;--line:#b3aa92;--teal:#1b1b1b;--teal2:#1b1b1b;--cell:#faf6ea;--block:#1b1b1b;--word:#e9dfbf;--sel:#f2cf5b;--good:#1b1b1b;
+  --gf:"PT Serif",Georgia,serif;--cf:"Old Standard TT",Georgia,serif;--clf:"Old Standard TT",Georgia,serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--cf)}
-body.retro{background-image:radial-gradient(rgba(60,45,20,.07) 1px,transparent 1px);background-size:3px 3px}
+body.retro{background-image:radial-gradient(rgba(40,30,10,.06) 1px,transparent 1px);background-size:3px 3px}
+[data-theme=dark] .retro,.retro[data-theme=dark]{color-scheme:light}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,.cell:focus-visible{outline:3px solid var(--teal2);outline-offset:2px}
 .wrap{max-width:620px;margin:0 auto;padding:14px 14px 24px}
@@ -64,8 +65,12 @@ h1{font:800 26px/1.1 var(--cf);margin:4px 0 2px;letter-spacing:-.01em}
 .cell.ok{color:var(--good)}
 .cell.q{background:#d7ebe7;color:#103436;flex-direction:column;align-items:stretch;justify-content:stretch;padding:1px;font:600 9px/1.05 var(--clf);overflow:hidden;cursor:pointer}
 [data-theme=dark] .cell.q{background:#24484b;color:#e6f1f0}
-.retro .cell.q{background:#dccba0;color:#1c1a17}
-.cell.q div{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;text-align:center;position:relative;padding:0 5px 0 1px;overflow-wrap:anywhere;hyphens:auto;overflow:hidden}
+.retro .cell.q{background:#d8d0b9;color:#1b1b1b;font-family:"PT Sans Narrow","Arial Narrow",sans-serif;font-weight:700}
+.retro .grid.scan .cell[data-r]{border:1px solid #1b1b1b}
+.retro .cell.q{border:1px solid #1b1b1b}
+.retro .cell.void{background:transparent}
+.retro .cell.okw{color:#1b1b1b}.retro .cell.okw i{text-decoration:none}.retro .cell.ok{color:#1b1b1b}
+.cell.q div{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;text-align:center;position:relative;padding:0 5px 0 1px;overflow-wrap:anywhere;hyphens:auto;overflow:hidden;line-height:1}
 .cell.q div+div{border-top:.5px solid var(--block)}
 .cell.q div::after{position:absolute;right:0;font-size:8px;opacity:.8}
 .cell.q .a::after{content:"▸";top:50%;transform:translateY(-50%)}
@@ -155,7 +160,7 @@ const DEMO = !tg?.initData;
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const APP = $("#app");
-function theme() { document.documentElement.dataset.theme = (tg?.colorScheme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")); }
+function theme() { document.documentElement.dataset.theme = "light"; } // gazeta qog‘ozi — doim och rang
 theme(); tg?.onEvent?.("themeChanged", theme);
 function toast(m, ms = 2400) { const t = $("#toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", ms); }
 const haptic = (k = "light") => { try { tg?.HapticFeedback?.impactOccurred(k); } catch {} };
@@ -181,7 +186,7 @@ const SAMPLE = [
 const D = { P: null, pr: {}, pts: 0 }; if (DEMO) window.__cwDemo = D;
 function demoSetup() {
   if (D.P) return;
-  const mk = (id, kind, retro, title, extra, seed, max) => ({ id, kind, retro, title, ...extra, full: kind === "grid" ? { items: SAMPLE.map((x) => ({ q: x.clue, a: tokens(x.answer) })) } : buildCrossword(SAMPLE, { max, seed, scan: kind === "scan" }) });
+  const mk = (id, kind, retro, title, extra, seed, max) => ({ id, kind, retro, title, ...extra, full: kind === "grid" ? { items: SAMPLE.map((x) => ({ q: x.clue, a: tokens(x.answer) })) } : buildCrossword(SAMPLE, { max, seed, scan: true }) });
   D.P = [
     mk(1, "classic", false, "Hayvonlar", { track: "main", level: 1 }, 99, 9), mk(2, "scan", false, "Hayvonlar", { track: "main", level: 2 }, 5, 9),
     mk(3, "classic", true, "Hayvonlar", { track: "main", level: 3 }, 11, 11), mk(4, "classic", false, "Hayvonlar", { track: "main", level: 4 }, 21, 11),
@@ -247,7 +252,7 @@ function shareTg(text, url = ME.ref_link) {
 const invite = () => shareTg("GreenBooks'da krossvord yechamiz! Missiyalar, onlayn duel va har hafta g‘olibga Pro obuna. Qo‘shil:");
 
 async function home() {
-  document.body.classList.remove("retro");
+  document.body.classList.add("retro");
   stopDuelPoll();
   if (!DEMO) { tg?.BackButton?.offClick?.(leave); tg?.BackButton?.onClick?.(toGB); tg?.BackButton?.show?.(); }
   const tabs = [["levels", "Missiyalar"], ["daily", "Kunlik"], ["grid", "Boshqotirma"], ["duel", "Onlayn duel"], ["top", "Reyting"]].concat(ME.admin ? [["admin", "Admin"]] : []);
@@ -314,7 +319,7 @@ async function open(id, duel = null) {
   haptic("medium");
   let res; try { res = await api("get", { id }); } catch (e) { return toast("Ochilmadi: " + errText(e)); }
   const p = res.puzzle, pr = res.progress;
-  document.body.classList.toggle("retro", !!p.retro);
+  document.body.classList.add("retro");
   tg?.BackButton?.offClick?.(toGB); tg?.BackButton?.show?.(); tg?.BackButton?.onClick?.(leave);
   clearInterval(G?.timer);
   G = { p, reveals: pr?.reveals || 0, sec: pr?.seconds || 0, solved: !!pr?.solved, dir: "a", page: 0, okW: new Set(), badW: new Set(), duel };
@@ -341,7 +346,7 @@ function draw() {
   const head = p.level ? `${p.level}-missiya: ${p.title}` : p.title;
   APP.innerHTML = `<div class="bar"><button class="ib" id="bk" aria-label="Orqaga">←</button><div class="t">${esc(head)}</div>${p.kind === "grid" ? "" : `<button class="ib" id="zo" aria-label="Kichraytirish">−</button><button class="ib" id="zi" aria-label="Kattalashtirish">+</button>`}<div class="timer">${fmt(G.sec)}</div></div>
     ${G.duel ? `<div class="opbar"><span>Siz</span><div class="tr"><i id="mep" style="width:0"></i></div><span id="opn">${esc(G.duel.op_name || "Raqib")}</span><div class="tr op"><i id="opp" style="width:${G.duel.op_pct || 0}%"></i></div></div>` : ""}
-    ${p.kind === "grid" ? `<div class="clue" id="clue"></div><div class="gq" id="gq"></div><div class="pager" id="pg"></div>` : `<div class="clue" id="clue"></div><div class="board"><div class="grid ${p.kind === "scan" ? "scan" : ""}" id="grid"></div></div><div class="clues" id="cl"></div>`}
+    ${p.kind === "grid" ? `<div class="clue" id="clue"></div><div class="gq" id="gq"></div><div class="pager" id="pg"></div>` : `<div class="clue" id="clue"></div><div class="board"><div class="grid ${p.data.clueCells ? "scan" : ""}" id="grid"></div></div><div class="clues" id="cl"></div>`}
     <div class="kb"><div class="acts"><button id="chk">Tekshirish</button><button id="rv" class="rv">Javobni bilish<b id="rvn"></b></button></div><div id="keys"></div></div>`;
   if (G.duel) $(".clue").style.top = "82px";
   $("#bk").onclick = leave;
@@ -360,7 +365,7 @@ let ZOOM = 1; try { ZOOM = Number(localStorage.getItem("cw_zoom")) || 1; } catch
 function zoom(f) { ZOOM = Math.max(0.6, Math.min(2, ZOOM * f)); try { localStorage.setItem("cw_zoom", String(ZOOM)); } catch {} haptic(); drawCross(); }
 
 function drawCross() {
-  const d = G.p.data, scan = G.p.kind === "scan";
+  const d = G.p.data, scan = !!d.clueCells;
   const avail = Math.min(innerWidth - 16, 640);
   // skanvordda savol katagiga matn sig'ishi uchun katak kattaroq (kerak bo'lsa yonga suriladi)
   const z = ZOOM, size = Math.round(scan ? Math.max(54 * z, Math.floor(avail / d.w)) : Math.max(26 * z, Math.floor(avail / d.w) * Math.min(z, 1.6)));
@@ -388,7 +393,7 @@ function drawCross() {
   };
   const sec = (dir, t) => `<section><h4>${t}</h4>${d.words.filter((w) => w.dir === dir).map((w) => `<p data-n="${w.n}" data-d="${dir}"><b>${w.n}</b>${esc(w.clue)} <span style="color:var(--mute)">(${w.len})</span></p>`).join("")}</section>`;
   // skanvordda ham to'liq savollar ro'yxati — katakda qisqa ko'rinsa ham bu yerda butun matn
-  $("#cl").innerHTML = (scan ? `<p class="sub" style="margin:0">Savol katagini bosing — so‘z belgilanadi. ▸ o‘ngga, ▾ pastga. To‘liq savollar:</p>` : "") + sec("a", scan ? "O‘ngga ▸" : "Gorizontal") + sec("d", scan ? "Pastga ▾" : "Vertikal");
+  $("#cl").innerHTML = scan ? "" : sec("a", "Gorizontal") + sec("d", "Vertikal");
   $("#cl").onclick = (e) => { const p = e.target.closest("p[data-n]"); if (!p) return; const w = d.words.find((x) => x.n === +p.dataset.n && x.dir === p.dataset.d); G.dir = w.dir; G.sel = { r: w.r, c: w.c }; paint(); scrollTo({ top: 0, behavior: "smooth" }); };
   paint();
 }
