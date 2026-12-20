@@ -302,10 +302,32 @@ function home() {
     <h2>GreenBooks</h2><div class="grid">
     <div class="tile wide" onclick="go('tutor')"><b>👨‍🏫 Ustoz AI</b><span>${t("tutorIntro")}</span></div>
     <div class="tile wide" onclick="go('exam')"><b>📝 ${TT("Imtihonlar", "Экзамены", "Exams")}</b><span>${TT("Haqiqiy imtihon muhiti: vaqt, savollar xaritasi, natija va tahlil", "Как настоящий экзамен: таймер, карта вопросов, результат", "A real exam setting: timer, question map, result and review")}</span></div>
-    <div class="tile wide" onclick="openCw()"><b>🧩 ${TT("Krossvordlar", "Кроссворды", "Crosswords")}</b><span>${TT("Har kuni yangi krossvord, skanvord va retro gazeta krossvordlari — reyting bilan", "Каждый день новые кроссворды и сканворды, ретро-газета, рейтинг", "A new crossword and scanword every day, retro newspaper style, leaderboard")}</span></div>
+    <div class="tile wide" onclick="games()"><b>🎮 ${TT("O'yinlar", "Игры", "Games")}</b><span>${TT("Krossvord missiyalari, onlayn duel, haftalik reyting. Tekin — eng ko'p ball olganga 7 kunlik Pro", "Кроссворды-миссии, онлайн-дуэль, рейтинг недели. Бесплатно — лучшему 7 дней Pro", "Crossword missions, online duels, weekly leaderboard. Free — the top player gets 7 days of Pro")}</span></div>
     <div class="tile" onclick="link('student')"><b>${t("student")}</b><span>${t("studentSub")}</span></div>
     ${p.sections.map((s) => `<div class="tile" onclick="section('${s.key}')"><b>${esc(s.title)}</b><span>${esc(s.intro)}</span></div>`).join("")}
     </div>`;
+}
+const CW_API = "https://zupzvekirthvknydjjga.supabase.co/functions/v1/krossvord/api/";
+/** 🎮 O'yinlar bo'limi: tekin, obunasiz. Haftaning g'olibi shu yerda e'lon qilinadi. */
+async function games() {
+  haptic();
+  document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.t === "home"));
+  V.innerHTML = `${spBack("go('home')")}<h2>🎮 ${TT("O'yinlar", "Игры", "Games")}</h2>
+    <p class="hint">${TT("Hamma o'yinlar tekin, obuna kerak emas. Har hafta eng ko'p ball to'plagan o'yinchiga 7 kunlik 📄 Pro sovg'a qilinadi va u shu yerda e'lon qilinadi.", "Все игры бесплатны, подписка не нужна. Каждую неделю лучший игрок получает 7 дней 📄 Pro, и его имя объявляется здесь.", "All games are free, no subscription needed. Each week the top player gets 7 days of 📄 Pro and is announced here.")}</p>
+    <div id="gwin"></div>
+    <div class="grid"><div class="tile wide" onclick="openCw()"><b>🧩 ${TT("Krossvordlar", "Кроссворды", "Crosswords")}</b><span>${TT("Missiyalar (har birida kataklar ko'payadi), skanvord, retro gazeta, boshqotirma, onlayn duel", "Миссии (клеток всё больше), сканворды, ретро-газета, онлайн-дуэль", "Missions with growing grids, scanwords, retro newspaper, online duels")}</span></div></div>
+    <div id="gtop"></div>`;
+  window.scrollTo(0, 0);
+  try {
+    const r = await fetch(CW_API + "top?forceFunctionRegion=ap-southeast-1", { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ initData: tg?.initData || "", scope: "week" }) }).then((x) => x.json());
+    if (r.error) return;
+    const w = (r.winners || [])[0];
+    const box = $("#gwin"); if (box) box.innerHTML = w
+      ? `<div class="tile wide" style="min-height:0;margin-bottom:10px"><b>🏆 ${TT("O'tgan hafta g'olibi", "Победитель прошлой недели", "Last week's winner")}: ${esc(w.name || "")}</b><span>${w.pts} ${TT("ball · 7 kunlik Pro oldi", "баллов · получил 7 дней Pro", "points · won 7 days of Pro")}</span></div>`
+      : `<div class="hint" style="margin-bottom:10px">🏆 ${TT("Birinchi haftalik g'olib dushanba kuni e'lon qilinadi.", "Первый победитель недели будет объявлен в понедельник.", "The first weekly winner is announced on Monday.")}</div>`;
+    const top = (r.items || []).slice(0, 5);
+    const tb = $("#gtop"); if (tb && top.length) tb.innerHTML = `<h2>${TT("Shu hafta yetakchilar", "Лидеры недели", "This week's leaders")}</h2><div class="list">${top.map((x, i) => `<div class="course"><b>${i + 1}. ${esc(x.name || "")}</b> <small class="hint">${x.score} ${TT("ball", "баллов", "pts")}</small></div>`).join("")}</div>`;
+  } catch {}
 }
 function openCw() {
   haptic();
@@ -1729,13 +1751,15 @@ function go(tab) {
   if (tab === "tutor") { refreshMe(true); clearTimeout(C.t); C.t = setTimeout(poll, 6000); }
 }
 document.querySelectorAll("nav button").forEach((b) => b.onclick = () => { haptic(); go(b.dataset.t); });
+const START = new URLSearchParams(location.search).get("v");
+function goStart() { go("home"); if (START === "games") games(); }
 (async () => {
   if (!tg?.initData) { V.innerHTML = `<div class="ok"><b>📗</b><h2>GreenBooks</h2><p class="hint">${I.uz.noTg}</p></div>`; return; }
   // oldingi ma'lumot bilan darhol ochamiz, yangisi orqada yuklanadi
   const uid = tg.initDataUnsafe?.user?.id || 0, CK = "gb_me_" + uid;
   const apply = (m) => { ME = m; LANG = ME.lang || "uz"; document.querySelectorAll("[data-i]").forEach((el) => el.textContent = t(el.dataset.i)); };
   let shown = false;
-  try { const c = JSON.parse(localStorage.getItem(CK) || "null"); if (c && c.sections) { apply(c); PCALL ? pincoming(PCALL) : CALL ? incoming(CALL) : go("home"); shown = true; } } catch {}
+  try { const c = JSON.parse(localStorage.getItem(CK) || "null"); if (c && c.sections) { apply(c); PCALL ? pincoming(PCALL) : CALL ? incoming(CALL) : goStart(); shown = true; } } catch {}
   if (!shown) V.innerHTML = `<div class="ok"><b>📗</b><p class="hint">…</p></div>`;
   try {
     const fresh = await api("me");
@@ -1746,7 +1770,7 @@ document.querySelectorAll("nav button").forEach((b) => b.onclick = () => { hapti
     poll();
     if (PCALL) { if (!shown) pincoming(PCALL); }
     else if (CALL) { if (!shown) incoming(CALL); }
-    else if (onHome && !document.querySelector(".back")) go("home"); else if (onTutor) go("tutor");
+    else if (onHome && !document.querySelector(".back")) goStart(); else if (onTutor) go("tutor");
   } catch (e) { if (!shown) V.innerHTML = `<div class="ok"><b>⚠️</b><h2>${t("err")}</h2><button class="btn" onclick="location.reload()">↻</button></div>`; }
 })();
 </script>

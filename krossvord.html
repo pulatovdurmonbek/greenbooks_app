@@ -253,10 +253,12 @@ async function home() {
   const tabs = [["levels", "Missiyalar"], ["daily", "Kunlik"], ["grid", "Boshqotirma"], ["duel", "Onlayn duel"], ["top", "Reyting"]].concat(ME.admin ? [["admin", "Admin"]] : []);
   APP.innerHTML = `<div class="wrap"><h1>Krossvordlar</h1><p class="sub">Missiyalarni ketma-ket yeching: har birida kataklar ko‘payib, so‘zlar qiyinlashib boradi. Har hafta 1-o‘rin egasiga ${ME.pro_days} kunlik Pro.</p>
     <div class="me"><div><b>${ME.score}</b><span>ball</span></div><div><b>${ME.week}</b><span>shu hafta</span></div><div><b>#${ME.week_rank}</b><span>hafta reytingi</span></div><div><b>${ME.level}</b><span>missiya</span></div></div>
+    <div id="wb"></div>
     <div class="inv"><button id="inv">Do‘stni taklif qilish${ME.friends ? ` (${ME.friends})` : ""}</button><button id="qd">Tezkor duel</button></div>
     <div class="seg" id="seg">${tabs.map(([k, t]) => `<button data-k="${k}" class="${k === FILTER ? "on" : ""}">${t}</button>`).join("")}</div><div id="body"><p class="empty">Yuklanmoqda…</p></div></div>`;
   $("#seg").onclick = (e) => { const k = e.target.dataset?.k; if (!k) return; FILTER = k; haptic(); home(); };
   $("#inv").onclick = invite;
+  winnerBanner();
   $("#qd").onclick = () => { FILTER = "duel"; findDuel(); };
   if (FILTER === "top") return top();
   if (FILTER === "admin") return admin();
@@ -286,6 +288,13 @@ function levels(track) {
   if (cur) setTimeout(() => document.querySelector(".lv.cur")?.scrollIntoView({ block: "center", behavior: "smooth" }), 60);
 }
 
+let WINNER;
+async function winnerBanner() {
+  try { if (WINNER === undefined) WINNER = (await api("top", { scope: "week" })).winners?.[0] || null; } catch { WINNER = null; }
+  const b = $("#wb"); if (!b) return;
+  b.innerHTML = WINNER ? `<div class="prize">🏆 O‘tgan hafta g‘olibi: <b>${esc(WINNER.name || "O‘yinchi")}</b> (${WINNER.pts} ball) — 7 kunlik Pro oldi. Krossvordlar tekin, obuna kerak emas.</div>`
+    : `<div class="prize">Krossvordlar tekin, obuna kerak emas. Haftaning 1-o‘rin egasi dushanba kuni shu yerda e’lon qilinadi va 7 kunlik Pro oladi.</div>`;
+}
 async function thumb(cv, id) {
   const p = LIST.find((x) => x.id === id); const ctx = cv.getContext("2d"); const css = getComputedStyle(document.documentElement);
   ctx.fillStyle = css.getPropertyValue("--block").trim() || "#0e4f54";
@@ -666,7 +675,7 @@ async function admin() {
     };
   } catch (e) { $("#al").innerHTML = `<p class="sub">${esc(errText(e))}</p>`; }
 }
-function toGB() { tg?.BackButton?.offClick?.(toGB); location.href = "./" + location.hash; }
+function toGB() { tg?.BackButton?.offClick?.(toGB); location.href = "./?v=games" + location.hash; }
 function ask(m) { return tg?.showConfirm ? new Promise((res) => tg.showConfirm(m, res)) : Promise.resolve(confirm(m)); }
 boot();
 </script>
