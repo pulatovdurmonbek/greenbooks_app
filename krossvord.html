@@ -159,7 +159,7 @@ function theme() { document.documentElement.dataset.theme = (tg?.colorScheme || 
 theme(); tg?.onEvent?.("themeChanged", theme);
 function toast(m, ms = 2400) { const t = $("#toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", ms); }
 const haptic = (k = "light") => { try { tg?.HapticFeedback?.impactOccurred(k); } catch {} };
-const ERR = { locked: "Bu bosqich hali yopiq. Avval oldingisini yeching.", limit: "Bu o‘yinda javobni bilish imkoniyati tugadi (3 ta).", duel_not_found: "Bunday kodli duel topilmadi.", duel_busy: "Bu duelda allaqachon ikki o‘yinchi bor.", net: "Internet bilan aloqa yo‘q.", auth: "Botni qayta ochib ko‘ring." };
+const ERR = { locked: "Bu missiya hali yopiq. Avval oldingisini yeching.", limit: "Bu o‘yinda javobni bilish imkoniyati tugadi (3 ta).", duel_not_found: "Bunday kodli duel topilmadi.", duel_busy: "Bu duelda allaqachon ikki o‘yinchi bor.", net: "Internet bilan aloqa yo‘q.", auth: "Botni qayta ochib ko‘ring." };
 const errText = (e) => ERR[e.message] || e.message;
 
 // ---------- API (Telegram'dan tashqarida — namuna rejimi, javoblar shu yerda saqlanadi)
@@ -201,7 +201,7 @@ function demoApi(a, b) {
   const iOk = (p, i, st) => p.full.items[i].a.every((ch, k) => st?.[i]?.[k] === ch);
   switch (a) {
     case "me": return { name: "Mehmon", admin: false, solved: Object.values(D.pr).filter((x) => x.solved).length, score: D.pts, week: D.pts, rank: 1, week_rank: 1, level: Math.max(0, ...P.filter((x) => x.track === "main" && D.pr[x.id]?.solved).map((x) => x.level)), friends: 0, online: 1, reveals_max: 3, reveal_cost: 15, duel_bonus: 50, pro_days: 7, ref_link: "https://t.me/green_books_bot" };
-    case "list": return { items: P.map((x) => ({ ...x, full: undefined, n: x.full.words?.length ?? x.full.items.length, solved: !!D.pr[x.id]?.solved, started: !!D.pr[x.id], locked: !!x.level && x.level > 1 && !solvedLv(x.track, x.level - 1) })) };
+    case "list": return { items: P.map((x) => ({ ...x, full: undefined, n: x.full.words?.length ?? x.full.items.length, cells: x.full.grid ? x.full.grid.flat().filter(Boolean).length : x.full.items.reduce((a, it) => a + it.a.length, 0), solved: !!D.pr[x.id]?.solved, started: !!D.pr[x.id], locked: !!x.level && x.level > 1 && !solvedLv(x.track, x.level - 1) })) };
     case "get": return { puzzle: { ...p, full: undefined, data: pub(p) }, progress: D.pr[p.id] ?? null };
     case "save": Object.assign(pr(b.id), { state: b.state, seconds: b.seconds }); return { ok: true };
     case "check": {
@@ -244,15 +244,15 @@ function shareTg(text, url = ME.ref_link) {
   const link = "https://t.me/share/url?url=" + encodeURIComponent(url) + "&text=" + encodeURIComponent(text);
   tg?.openTelegramLink ? tg.openTelegramLink(link) : window.open(link, "_blank");
 }
-const invite = () => shareTg("GreenBooks'da krossvord yechamiz! Bosqichma-bosqich, onlayn duel va har hafta g‘olibga Pro obuna. Qo‘shil:");
+const invite = () => shareTg("GreenBooks'da krossvord yechamiz! Missiyalar, onlayn duel va har hafta g‘olibga Pro obuna. Qo‘shil:");
 
 async function home() {
   document.body.classList.remove("retro");
   stopDuelPoll();
   if (!DEMO) { tg?.BackButton?.offClick?.(leave); tg?.BackButton?.onClick?.(toGB); tg?.BackButton?.show?.(); }
-  const tabs = [["levels", "Bosqichlar"], ["daily", "Kunlik"], ["grid", "Boshqotirma"], ["duel", "Onlayn duel"], ["top", "Reyting"]].concat(ME.admin ? [["admin", "Admin"]] : []);
-  APP.innerHTML = `<div class="wrap"><h1>Krossvordlar</h1><p class="sub">Bosqichlarni ketma-ket yeching, do‘stlar bilan bellashing. Har hafta 1-o‘rin egasiga ${ME.pro_days} kunlik Pro.</p>
-    <div class="me"><div><b>${ME.score}</b><span>ball</span></div><div><b>${ME.week}</b><span>shu hafta</span></div><div><b>#${ME.week_rank}</b><span>hafta reytingi</span></div><div><b>${ME.level}</b><span>bosqich</span></div></div>
+  const tabs = [["levels", "Missiyalar"], ["daily", "Kunlik"], ["grid", "Boshqotirma"], ["duel", "Onlayn duel"], ["top", "Reyting"]].concat(ME.admin ? [["admin", "Admin"]] : []);
+  APP.innerHTML = `<div class="wrap"><h1>Krossvordlar</h1><p class="sub">Missiyalarni ketma-ket yeching: har birida kataklar ko‘payib, so‘zlar qiyinlashib boradi. Har hafta 1-o‘rin egasiga ${ME.pro_days} kunlik Pro.</p>
+    <div class="me"><div><b>${ME.score}</b><span>ball</span></div><div><b>${ME.week}</b><span>shu hafta</span></div><div><b>#${ME.week_rank}</b><span>hafta reytingi</span></div><div><b>${ME.level}</b><span>missiya</span></div></div>
     <div class="inv"><button id="inv">Do‘stni taklif qilish${ME.friends ? ` (${ME.friends})` : ""}</button><button id="qd">Tezkor duel</button></div>
     <div class="seg" id="seg">${tabs.map(([k, t]) => `<button data-k="${k}" class="${k === FILTER ? "on" : ""}">${t}</button>`).join("")}</div><div id="body"><p class="empty">Yuklanmoqda…</p></div></div>`;
   $("#seg").onclick = (e) => { const k = e.target.dataset?.k; if (!k) return; FILTER = k; haptic(); home(); };
@@ -279,9 +279,9 @@ function levels(track) {
   $("#body").innerHTML = items.length ? `<div class="list">${items.map((p) => `
     <button class="lv ${p.solved ? "ok" : ""} ${p.locked ? "lock" : ""} ${p === cur ? "cur" : ""}" data-id="${p.id}" ${p.locked ? 'aria-disabled="true"' : ""}>
       <span class="no">${p.locked ? "🔒" : p.level}</span>
-      <div><h3>${p.level}-bosqich: ${esc(p.title)}</h3><small>${KIND[p.kind]}${p.retro ? ", retro gazeta" : ""}, ${p.n} ta savol${p.solved && p.score ? `, ${p.score} ball` : ""}</small></div>
+      <div><h3>${p.level}-missiya: ${esc(p.title)}</h3><small>${p.cells ? p.cells + " katak, " : ""}${p.n} ta savol, ${KIND[p.kind].toLowerCase()}${p.retro ? " (retro)" : ""}${p.solved && p.score ? `, ${p.score} ball` : ""}</small></div>
       <span class="st">${p.solved ? "Yechildi" : p.locked ? "Yopiq" : p.started ? "Davom" : "Boshlash"}</span></button>`).join("")}</div>`
-    : `<p class="empty">Bosqichlar tayyorlanmoqda…</p>`;
+    : `<p class="empty">Missiyalar tayyorlanmoqda…</p>`;
   $("#body").onclick = (e) => { const b = e.target.closest(".lv"); if (!b) return; if (b.classList.contains("lock")) return toast(ERR.locked); open(Number(b.dataset.id)); };
   if (cur) setTimeout(() => document.querySelector(".lv.cur")?.scrollIntoView({ block: "center", behavior: "smooth" }), 60);
 }
@@ -329,14 +329,15 @@ function save(now) {
 
 function draw() {
   const p = G.p;
-  const head = p.level ? `${p.level}-bosqich: ${p.title}` : p.title;
-  APP.innerHTML = `<div class="bar"><button class="ib" id="bk" aria-label="Orqaga">←</button><div class="t">${esc(head)}</div><div class="timer">${fmt(G.sec)}</div></div>
+  const head = p.level ? `${p.level}-missiya: ${p.title}` : p.title;
+  APP.innerHTML = `<div class="bar"><button class="ib" id="bk" aria-label="Orqaga">←</button><div class="t">${esc(head)}</div>${p.kind === "grid" ? "" : `<button class="ib" id="zo" aria-label="Kichraytirish">−</button><button class="ib" id="zi" aria-label="Kattalashtirish">+</button>`}<div class="timer">${fmt(G.sec)}</div></div>
     ${G.duel ? `<div class="opbar"><span>Siz</span><div class="tr"><i id="mep" style="width:0"></i></div><span id="opn">${esc(G.duel.op_name || "Raqib")}</span><div class="tr op"><i id="opp" style="width:${G.duel.op_pct || 0}%"></i></div></div>` : ""}
     ${p.kind === "grid" ? `<div class="clue" id="clue"></div><div class="gq" id="gq"></div><div class="pager" id="pg"></div>` : `<div class="clue" id="clue"></div><div class="board"><div class="grid ${p.kind === "scan" ? "scan" : ""}" id="grid"></div></div><div class="clues" id="cl"></div>`}
     <div class="kb"><div class="acts"><button id="chk">Tekshirish</button><button id="rv" class="rv">Javobni bilish<b id="rvn"></b></button></div><div id="keys"></div></div>`;
   if (G.duel) $(".clue").style.top = "82px";
   $("#bk").onclick = leave;
   $("#chk").onclick = check; $("#rv").onclick = reveal;
+  if ($("#zi")) { $("#zi").onclick = () => zoom(1.2); $("#zo").onclick = () => zoom(1 / 1.2); }
   keyboard(); revealBtn();
   p.kind === "grid" ? drawGrid250() : drawCross();
 }
@@ -346,12 +347,14 @@ function wordAt(r, c, dir) {
   return G.p.data.words.find((w) => w.dir === dir && (dir === "a" ? w.r === r && c >= w.c && c < w.c + w.len : w.c === c && r >= w.r && r < w.r + w.len));
 }
 const cellsOf = cellsOfW;
+let ZOOM = 1; try { ZOOM = Number(localStorage.getItem("cw_zoom")) || 1; } catch {}
+function zoom(f) { ZOOM = Math.max(0.6, Math.min(2, ZOOM * f)); try { localStorage.setItem("cw_zoom", String(ZOOM)); } catch {} haptic(); drawCross(); }
 
 function drawCross() {
   const d = G.p.data, scan = G.p.kind === "scan";
   const avail = Math.min(innerWidth - 16, 640);
   // skanvordda savol katagiga matn sig'ishi uchun katak kattaroq (kerak bo'lsa yonga suriladi)
-  const size = scan ? Math.max(54, Math.floor(avail / d.w)) : Math.max(24, Math.floor(avail / d.w));
+  const z = ZOOM, size = Math.round(scan ? Math.max(54 * z, Math.floor(avail / d.w)) : Math.max(26 * z, Math.floor(avail / d.w) * Math.min(z, 1.6)));
   const grid = $("#grid");
   grid.style.gridTemplateColumns = `repeat(${d.w},${size}px)`; grid.style.gridAutoRows = size + "px";
   grid.style.setProperty("--fs", Math.round(size * (scan ? 0.46 : 0.55)) + "px");
@@ -430,7 +433,7 @@ function drawGrid250() {
   $("#gq").onclick = (e) => { const gi = e.target.closest(".gi"); if (!gi) return; const sp = e.target.closest("span[data-k]"); G.cur = { i: +gi.dataset.i, k: sp ? +sp.dataset.k : 0 }; haptic(); drawGrid250(); };
   const it = items[G.cur.i];
   $("#clue").innerHTML = `<b>${G.cur.i + 1}</b><span>${esc(it.q)} (${it.len})</span>`;
-  $(".bar .t").textContent = `${G.p.level ? G.p.level + "-bosqich: " : ""}${G.p.title} · ${G.solved ? items.length : G.okW.size}/${items.length}`;
+  $(".bar .t").textContent = `${G.p.level ? G.p.level + "-missiya: " : ""}${G.p.title} · ${G.solved ? items.length : G.okW.size}/${items.length}`;
 }
 
 // ---------- klaviatura
@@ -546,18 +549,18 @@ async function autoFinish() {
   try { tg?.HapticFeedback?.notificationOccurred("success"); } catch {}
   G.p.kind === "grid" ? drawGrid250() : paint();
   await refreshMe();
-  const g = G, nextLv = r.next, duel = r.duel;
+  const g = G, nextLv = r.next, duel = r.duel, nextCells = LIST.find((p) => p.id === r.next)?.cells;
   const box = document.createElement("div"); box.className = "win";
-  const title = duel ? (duel.win ? "G‘alaba!" : "Raqib oldinroq yechdi") : g.p.level ? `${g.p.level}-bosqich yechildi!` : "Yechildi!";
+  const title = duel ? (duel.win ? "G‘alaba!" : "Raqib oldinroq yechdi") : g.p.level ? `${g.p.level}-missiya bajarildi!` : "Yechildi!";
   box.innerHTML = `<div><h2>${title}</h2><p class="sub">Vaqt: ${fmt(g.sec)}, javobni bilish: ${g.reveals} marta</p><div class="sc">+${(r.score || 0) + (duel?.win ? duel.bonus : 0)}</div>
     ${duel?.win ? `<p class="sub">Shundan ${duel.bonus} ball — duel g‘alabasi uchun</p>` : ""}
-    ${nextLv ? `<button class="btn" id="nx">${g.p.level + 1}-bosqichga o‘tish</button>` : duel ? `<button class="btn" id="rm">Yana duel</button>` : `<button class="btn" id="nx">Keyingi krossvord</button>`}
+    ${nextLv ? `<button class="btn" id="nx">${g.p.level + 1}-missiyaga o‘tish${nextCells ? ` (${nextCells} katak)` : ""}</button>` : duel ? `<button class="btn" id="rm">Yana duel</button>` : `<button class="btn" id="nx">Keyingi krossvord</button>`}
     <button class="btn g" id="lb">Reytingni ko‘rish</button><button class="btn g" id="sh">Do‘stlarga ulashish</button></div>`;
   document.body.appendChild(box);
   $("#nx", box) && ($("#nx", box).onclick = () => { box.remove(); if (nextLv) return open(nextLv); const nxt = LIST.find((p) => !p.solved && !p.locked && p.id !== g.p.id); nxt ? open(nxt.id) : leave(); });
   $("#rm", box) && ($("#rm", box).onclick = () => { box.remove(); G = null; FILTER = "duel"; findDuel(); });
   $("#lb", box).onclick = () => { box.remove(); FILTER = "top"; leave(); };
-  $("#sh", box).onclick = () => shareTg(`Men GreenBooks'da «${g.p.level ? g.p.level + "-bosqich" : g.p.title}» krossvordini ${fmt(g.sec)} da yechdim! Sen-chi?`);
+  $("#sh", box).onclick = () => shareTg(`Men GreenBooks'da «${g.p.level ? g.p.level + "-missiya" : g.p.title}» krossvordini ${fmt(g.sec)} da yechdim! Sen-chi?`);
 }
 
 // ---------- onlayn duel
@@ -638,7 +641,7 @@ async function admin() {
     <label>Qayerdan</label><select id="src"><option value="lines">Qo‘lda: savol — javob</option><option value="ai">AI mavzu bo‘yicha tuzsin</option><option value="bank">Savollar bazasidan</option></select>
     <div class="row"><div><label>Turi</label><select id="kind"><option value="classic">Krossvord</option><option value="scan">Skanvord</option><option value="grid">Boshqotirma</option></select></div>
     <div><label>Ko‘rinish</label><select id="retro"><option value="">Zamonaviy</option><option value="1">Retro gazeta</option></select></div></div>
-    <label>Qayerga</label><select id="place"><option value="level">Bosqichlar oxiriga (yangi bosqich)</option><option value="free">Kunlik bo‘limga (erkin)</option></select>
+    <label>Qayerga</label><select id="place"><option value="level">Missiyalar oxiriga (yangi missiya)</option><option value="free">Kunlik bo‘limga (erkin)</option></select>
     <label>Nomi</label><input id="title" placeholder="Masalan: Navro‘z krossvordi">
     <label>Mavzu</label><input id="topic" placeholder="Masalan: hayvonlar">
     <div id="lw"><label>Savollar (har qatorda: savol — javob)</label><textarea id="lines" placeholder="Sut beradigan uy hayvoni — SIGIR&#10;Tongda qichqiradigan qush — XO‘ROZ"></textarea></div>
@@ -649,12 +652,12 @@ async function admin() {
     const b = $("#mk"); b.disabled = true; b.textContent = "Tuzilmoqda…";
     try {
       const r = await api("admin_create", { source: $("#src").value, kind: $("#kind").value, retro: !!$("#retro").value, place: $("#place").value, title: $("#title").value, topic: $("#topic").value, lines: $("#lines").value });
-      toast(`Tayyor${r.level ? `: ${r.level}-bosqich` : ""}. ${r.placed} ta so‘z joylandi (${r.total} tadan)`, 3500); admin();
+      toast(`Tayyor${r.level ? `: ${r.level}-missiya` : ""}. ${r.placed} ta so‘z joylandi (${r.total} tadan)`, 3500); admin();
     } catch (e) { toast("Yaratilmadi: " + errText(e), 4000); b.disabled = false; b.textContent = "Krossvord yaratish"; }
   };
   try {
     const r = await api("admin_list");
-    $("#al").innerHTML = `<p class="sub">Savollar bazasi: ${r.bank.n} ta, ${r.bank.topics} ta mavzu.${r.awards?.length ? " Haftalik g‘oliblar: " + r.awards.map((a) => `${esc(a.name)} (${a.pts})`).join(", ") : ""}</p>` + r.items.map((x) => `<div><span>${x.level ? `${x.track === "grid" ? "B" : ""}${x.level}-bosqich: ` : ""}${esc(x.title)}<br><small style="color:var(--mute)">${KIND[x.kind]}${x.retro ? ", retro" : ""}, ${x.plays} marta yechilgan${x.active ? "" : ", yashirin"}</small></span>
+    $("#al").innerHTML = `<p class="sub">Savollar bazasi: ${r.bank.n} ta, ${r.bank.topics} ta mavzu.${r.awards?.length ? " Haftalik g‘oliblar: " + r.awards.map((a) => `${esc(a.name)} (${a.pts})`).join(", ") : ""}</p>` + r.items.map((x) => `<div><span>${x.level ? `${x.track === "grid" ? "B" : ""}${x.level}-missiya: ` : ""}${esc(x.title)}<br><small style="color:var(--mute)">${KIND[x.kind]}${x.retro ? ", retro" : ""}, ${x.plays} marta yechilgan${x.active ? "" : ", yashirin"}</small></span>
       <button class="ib" data-t="${x.id}">${x.active ? "Yashirish" : "Ko‘rsatish"}</button>${x.level ? "" : `<button class="ib" data-d="${x.id}">O‘chirish</button>`}</div>`).join("");
     $("#al").onclick = async (e) => {
       const t = e.target.dataset?.t, d = e.target.dataset?.d;
