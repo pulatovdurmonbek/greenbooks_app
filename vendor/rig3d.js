@@ -113,3 +113,39 @@ function fist(r, s) {
     rotateWorld(f.b, qa(axis, (f.k === "Thumb" ? .5 : 1.25) * (s === "Left" ? 1 : -1) * r.fistSign));
   }
 }
+
+// ---------------------------------------------------------------- mocap (CMU) — dunyo-delta retarget
+/** Mocap ma'lumotini modelga tayyorlash: har suyakning tinch holatdagi (root fazosidagi) burchagi. */
+export function prepMocap(r, data) {
+  resetPose(r);
+  const rq = r.root.getWorldQuaternion(new THREE.Quaternion()).invert();
+  r.mb = data.bones.map((n) => r.B[n] || null);
+  r.mrest = r.mb.map((b) => b ? rq.clone().multiply(b.getWorldQuaternion(new THREE.Quaternion())) : null);
+  r.hipsRest = r.B.Hips.getWorldPosition(new THREE.Vector3()); r.root.worldToLocal(r.hipsRest);
+}
+const _a = new THREE.Quaternion(), _b = new THREE.Quaternion();
+/** Klipdan t vaqtdagi deltalar (Float32Array, har suyak 4 son) va son balandligi. */
+export function sampleClip(c, t, loop, out) {
+  const nb = c.q[0].length / 4; out ||= { d: new Float32Array(nb * 4), y: 0 };
+  let f = t * c.fps; if (loop) f = ((f % (c.n - 1)) + (c.n - 1)) % (c.n - 1); else f = Math.max(0, Math.min(c.n - 1.001, f));
+  const i = Math.floor(f), k = f - i, A = c.q[i], Bq = c.q[Math.min(c.n - 1, i + 1)];
+  for (let j = 0; j < nb; j++) { _a.fromArray(A, j * 4); _b.fromArray(Bq, j * 4); if (_a.dot(_b) < 0) _b.set(-_b.x, -_b.y, -_b.z, -_b.w); _a.slerp(_b, k); _a.toArray(out.d, j * 4); }
+  out.y = c.p[i][1] + (c.p[Math.min(c.n - 1, i + 1)][1] - c.p[i][1]) * k;
+  return out;
+}
+/** Ikki namunani aralashtirish: a ← a*(1-w) + b*w */
+export function blendSample(a, b, w) {
+  for (let j = 0; j < a.d.length; j += 4) { _a.fromArray(a.d, j); _b.fromArray(b.d, j); if (_a.dot(_b) < 0) _b.set(-_b.x, -_b.y, -_b.z, -_b.w); _a.slerp(_b, w); _a.toArray(a.d, j); }
+  a.y += (b.y - a.y) * w; return a;
+}
+/** Namunani modelga qo'llash (resetPose shart emas: hamma xaritalangan suyak qayta yoziladi). */
+export function applySample(r, s, yScale = 1) {
+  resetPose(r);
+  const rq = r.root.getWorldQuaternion(new THREE.Quaternion());
+  const hp = r.hipsRest.clone(); hp.y += s.y * yScale; r.root.localToWorld(hp); r.B.Hips.position.copy(r.B.Hips.parent.worldToLocal(hp));
+  for (let j = 0; j < r.mb.length; j++) {
+    const b = r.mb[j]; if (!b) continue;
+    _a.fromArray(s.d, j * 4); const w = rq.clone().multiply(_a).multiply(r.mrest[j]);
+    b.parent.getWorldQuaternion(_q3); b.quaternion.copy(_q3.invert().multiply(w)); b.updateMatrixWorld(true);
+  }
+}

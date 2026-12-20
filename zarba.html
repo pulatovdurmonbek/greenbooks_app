@@ -58,7 +58,7 @@ html,body{margin:0;height:100%;background:#000;color:#fff;font:15px/1.35 system-
 <div class="pad" id="rp"><button data-k="D" style="grid-area:d">HIMOYA</button><button data-k="S" class="s" style="grid-area:s">ZARBA</button><button data-k="P" class="a" style="grid-area:p">MUSHT</button><button data-k="K" class="a" style="grid-area:k">TEPKI</button></div>
 <div id="ui"></div>
 <script type="module">
-import { makeRig, applyPose, THREE } from "./vendor/rig3d.js";
+import { makeRig, applyPose, prepMocap, sampleClip, blendSample, applySample, ik2, rotateWorld, toWorld, dirWorld, THREE } from "./vendor/rig3d.js";
 import { RoomEnvironment } from "./vendor/three/RoomEnvironment.js";
 const tg = window.Telegram?.WebApp; tg?.ready?.(); tg?.expand?.(); try { tg?.disableVerticalSwipes?.(); } catch {}
 const $ = (s) => document.querySelector(s);
@@ -93,17 +93,24 @@ function stepFx(dt) { for (let i = FX.length - 1; i >= 0; i--) { const s = FX[i]
 
 // ---------------------------------------------------------------- jangchilar
 const ROSTER = [
-  { name: "Temur", model: "readyplayer.me", lvl: .35, tint: { re: /Outfit_(Top|Bottom)/, c: 0x2b3a67 } },
-  { name: "Laylo", model: "Michelle", lvl: .5 },
-  { name: "Bahodir", model: "Soldier", lvl: .65, tint: { re: /.*/, c: 0xb05040 } },
-  { name: "Qora Burgut", model: "Soldier", lvl: .85, tint: { re: /.*/, c: 0x3a3a44 } },
+  { name: "Temur", model: "readyplayer.me", lvl: .3, tint: { re: /Outfit_(Top|Bottom)/, c: 0x2b3a67 }, h: 1.8 },
+  { name: "Laylo", model: "Michelle", lvl: .38, h: 1.7 },
+  { name: "Bahodir", model: "Soldier", lvl: .46, tint: { re: /.*/, c: 0xb05040 }, h: 1.84 },
+  { name: "Jasur", model: "readyplayer.me", lvl: .54, tint: { re: /Outfit_(Top|Bottom)/, c: 0x7a1f1f }, h: 1.86, bulk: 1.12 },
+  { name: "Malika", model: "Michelle", lvl: .62, tint: { re: /.*/, c: 0x8a8aa8 }, h: 1.74 },
+  { name: "Qora Burgut", model: "Soldier", lvl: .7, tint: { re: /.*/, c: 0x3a3a44 }, h: 1.86 },
+  { name: "Sardor", model: "readyplayer.me", lvl: .78, tint: { re: /Outfit_(Top|Bottom)|Hair|Beard/, c: 0x555555 }, h: 1.95 },
+  { name: "Usta Rustam", model: "Soldier", lvl: .88, tint: { re: /.*/, c: 0xd4a640 }, h: 1.9, bulk: 1.1 },
 ];
+let DIFF = 2; try { DIFF = +localStorage.getItem("zarba_diff") || 2; } catch {}
+const misDone = () => { try { return Math.min(8, +localStorage.getItem("zarba_mis") || 0); } catch { return 0; } };
 const PLAYER = { name: "Siz", model: "readyplayer.me", tint: { re: /Outfit_(Top|Bottom)/, c: 0x3f7f4c } };
 async function fighter(def, face) {
-  const r = await makeRig(`./models/${def.model}.glb`, { height: def.model === "Michelle" ? 1.72 : 1.82 }); r.fistSign = 1;
+  const r = await makeRig(`./models/${def.model}.glb`, { height: def.h || (def.model === "Michelle" ? 1.72 : 1.82) }); r.fistSign = 1;
+  if (def.bulk) { r.obj.scale.x *= def.bulk; r.obj.scale.z *= def.bulk; }
   if (def.tint) r.obj.traverse((o) => { if (o.isMesh && def.tint.re.test(o.material?.name || o.name)) { o.material = o.material.clone(); o.material.color.multiply(new THREE.Color(def.tint.c)); } });
   r.obj.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.emissive ??= new THREE.Color(0); } });
-  const g = new THREE.Group(); g.add(r.root); S.add(g);
+  const g = new THREE.Group(); g.add(r.root); S.add(g); r.root.updateMatrixWorld(true); prepMocap(r, MOC);
   return { r, g, def, face, x: face > 0 ? -1.3 : 1.3, y: 0, vx: 0, vy: 0, hp: 100, en: 30, st: "idle", t: 0, wins: 0, combo: 0, cT: 0, pose: null, walkPh: 0, think: 0, flash: 0 };
 }
 const L0 = { drop: .1, lf: [.13, 0, .2], rf: [-.15, 0, -.22], lh: [.14, 1.42, .3], rh: [-.1, 1.42, .2], twist: -.12, lean: .1, head: 0, hipTwist: 0, side: 0, lpole: [.7, -1, -.4], rpole: [-.7, -1, -.4] };
@@ -111,12 +118,14 @@ const cl = (P) => JSON.parse(JSON.stringify(P));
 const ease = (k) => k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k);
 const strike = (t, a, b, c) => t < a ? ease(t / a) : t < b ? 1 : 1 - ease((t - b) / (c - b));
 function lerpP(a, b, k) { const o = {}; for (const key in b) { const x = a[key], y = b[key]; if (Array.isArray(y)) o[key] = y.map((v, i) => Array.isArray(v) ? v.map((w, j) => (x?.[i]?.[j] ?? w) + (w - (x?.[i]?.[j] ?? w)) * k) : (x?.[i] ?? v) + (v - (x?.[i] ?? v)) * k); else o[key] = (x ?? y) + (y - (x ?? y)) * k; } return o; }
+let MOC = null;
 const MOVES = {
-  jab: { dur: .32, hitAt: [.08, .16], dmg: 5, stun: .25, push: 1.2, hand: "Left", reach: .9 },
-  cross: { dur: .4, hitAt: [.12, .2], dmg: 7, stun: .3, push: 1.6, hand: "Right", reach: .95 },
-  kick: { dur: .55, hitAt: [.18, .3], dmg: 11, stun: .45, push: 2.6, foot: "Right", reach: 1.2 },
-  jkick: { dur: .5, hitAt: [.06, .34], dmg: 9, stun: .4, push: 2.2, foot: "Right", reach: 1.1 },
+  jab: { dmg: 5, stun: .25, push: 1.2, hand: "Left" },
+  cross: { dmg: 7, stun: .3, push: 1.6, hand: "Right" },
+  kick: { dmg: 11, stun: .45, push: 2.6, foot: "Right" },
+  jkick: { dmg: 9, stun: .4, push: 2.2, foot: "Left" },
 };
+function initMoves() { for (const [k, m] of Object.entries(MOVES)) { const c = MOC.clips[k]; m.dur = (c.n - 1) / c.fps; m.hitAt = [c.hit - .07, c.hit + .06]; } }
 function poseFor(f, now) {
   const P = cl(L0), t = f.t, s = f.st;
   const br = Math.sin(now * 3.2) * .015; P.drop += br; P.lh[1] -= br * 1.5; P.rh[1] -= br * 1.5;
@@ -161,7 +170,8 @@ function doMove(f, k) {
   else if (k === "P") mv = f.lastP === "jab" && f.cT > 0 ? "cross" : "jab";
   else mv = "kick";
   if (mv === "jab" || mv === "cross") f.lastP = mv;
-  f.st = mv; f.t = 0; f.mv = MOVES[mv]; f.hit = false;
+  if (mv === "jab" || mv === "cross") { /* mocap: jab — chap, cross — o'ng qo'l */ }
+  f.st = mv; f.t = 0; f.mv = MOVES[mv]; f.hit = false; f.moveId = (f.moveId || 0) + 1;
 }
 const bonePos = (f, name) => f.r.B[name].getWorldPosition(new THREE.Vector3());
 function hurtHit(def, p, rad) { // nuqta va himoyalanuvchining tanasi (sondan boshgacha) orasidagi masofa
@@ -170,7 +180,8 @@ function hurtHit(def, p, rad) { // nuqta va himoyalanuvchining tanasi (sondan bo
 }
 function damage(att, def, dmg, stun, push, at, heavy) {
   const blk = def.st === "block" && def.y === 0;
-  const d = blk ? dmg * .15 : dmg * (1 + Math.min(.5, att.combo * .12));
+  const dm = att === P1 ? [0, 1.35, 1, .85][DIFF] : [0, .6, 1, 1.3][DIFF];
+  const d = (blk ? dmg * .15 : dmg * (1 + Math.min(.5, att.combo * .12))) * dm;
   def.hp = Math.max(0, def.hp - d); def.vx = att.face * (blk ? push * .4 : push); att.en = Math.min(100, att.en + (blk ? 4 : 10)); def.en = Math.min(100, def.en + 6);
   if (blk) { spark(at, 8, 0x9fd8ff, .12, 2); haptic(); return; }
   def.st = "hit"; def.t = 0; def.stun = stun; def.flash = .12; att.combo++; att.cT = 1; spark(at, heavy ? 22 : 14, 0xffd08a, heavy ? .24 : .16, heavy ? 4 : 3);
@@ -180,7 +191,7 @@ function damage(att, def, dmg, stun, push, at, heavy) {
   if (def.hp <= 0) { def.st = "ko"; def.t = 0; def.vy = 2.4; def.vx = att.face * 2.6; slow = 1.4; G.end = 3.2; att.wins++; att.st = "idle"; say("NOKAUT!", 2.4); notify(att === P1 ? "success" : "error"); if (att === P1) G.score += 300 + Math.round(att.hp * 3); setTimeout(() => { if (att.hp > 0) { att.st = "win"; att.t = 0; } }, 900); }
 }
 function ai(o, p, dt) {
-  o.think -= dt; const L = o.def.lvl, d = Math.abs(p.x - o.x);
+  o.think -= dt; const L = clamp(o.def.lvl * [0, .7, 1, 1.18][DIFF], .1, .98), d = Math.abs(p.x - o.x);
   if (o.st === "block" && o.think > 0) return; if (o.st === "block") o.st = "idle";
   if (["jab", "cross", "kick", "jkick"].includes(p.st) && p.t < .12 && d < 1.6 && Math.random() < L * .65 && o.y === 0 && canAct(o)) { o.st = "block"; o.think = .4; o.walkT = 0; return; }
   if (PROJ.some((q) => q.o === p && Math.abs(q.x - o.x) < 2.2) && Math.random() < L * .08) doMove(o, "U");
@@ -198,9 +209,13 @@ function phys(f, oth, dt, input) {
   if (f.st === "win") return;
   if (f.st === "hit" && f.t > f.stun) f.st = f.y > 0 ? "jump" : "idle";
   const mv = f.mv;
+  if (MOVES[f.st] && f.t < mv.hitAt[1] && f.y === 0) { // zarba paytida oldinga qadam (haqiqiy jangchilardek)
+    const want = mv.foot ? .9 : .74, gapNow = Math.abs(oth.x - f.x);
+    if (gapNow > want && gapNow < want + 1) f.x += f.face * Math.min(gapNow - want, 2.6 * dt);
+  }
   if (MOVES[f.st]) {
     if (!f.hit && f.t >= mv.hitAt[0] && f.t <= mv.hitAt[1] && oth.st !== "ko") {
-      const p = bonePos(f, mv.hand ? mv.hand + "Hand" : mv.foot + "Foot"); const q = hurtHit(oth, p, mv.foot ? .12 : .08);
+      const p = bonePos(f, mv.hand ? mv.hand + "Hand" : mv.foot + "Foot"); const q = hurtHit(oth, p, mv.foot ? .24 : .22);
       if (q) { f.hit = true; damage(f, oth, mv.dmg, mv.stun, mv.push, p, !!mv.foot || f.st === "cross"); }
     }
     if (f.t > mv.dur) { f.st = f.y > 0 ? "jump" : "idle"; if (f.buf) { const b = f.buf; f.buf = null; doMove(f, b); } }
@@ -213,11 +228,11 @@ function phys(f, oth, dt, input) {
     else if (f.st === "jump") m = dir;
   } else if (f.walkT > 0 && ["idle", "walk", "jump"].includes(f.st)) { f.walkT -= dt; m = f.walk; if (f.st !== "jump") f.st = "walk"; } else if (f.st === "walk") f.st = "idle";
   if (f.y === 0 && !["jump", "jkick"].includes(f.st) && !MOVES[f.st]) f.face = Math.sign(oth.x - f.x) || f.face;
-  const sp = m * f.face > 0 ? 2.1 : 1.6; f.x += (m * sp + f.vx) * dt; f.vx *= Math.pow(.02, dt);
+  f.vxIn = m; const sp = m * f.face > 0 ? 1.9 : 1.5; f.x += (m * sp + f.vx) * dt; f.vx *= Math.pow(.02, dt);
   if (m) f.walkPh += dt * 9 * Math.sign(m * f.face);
   if (f.y > 0 || f.vy > 0) { f.vy -= 15 * dt; f.y += f.vy * dt; if (f.y <= 0) { f.y = 0; f.vy = 0; if (f.st === "jump" || f.st === "jkick") f.st = "idle"; } }
   f.x = clamp(f.x, -3.4, 3.4);
-  const gap = .62; if (Math.abs(f.x - oth.x) < gap && Math.abs(f.y - oth.y) < 1) { const s = Math.sign(f.x - oth.x) || -f.face; const push = (gap - Math.abs(f.x - oth.x)) / 2; f.x += s * push; oth.x -= s * push; }
+  const gap = .74; if (Math.abs(f.x - oth.x) < gap && Math.abs(f.y - oth.y) < 1) { const s = Math.sign(f.x - oth.x) || -f.face; const push = (gap - Math.abs(f.x - oth.x)) / 2; f.x += s * push; oth.x -= s * push; }
 }
 const ballMat = new THREE.MeshBasicMaterial({ color: 0x9fe3ff });
 function fireBall(f) {
@@ -238,9 +253,34 @@ function stepProj(dt) {
 function place(f, dt, now) {
   f.g.position.set(f.x, f.y, 0); f.g.rotation.y = f.face > 0 ? Math.PI / 2 : -Math.PI / 2;
   if (f.st === "ko") { const k = ease(f.t / .7); f.r.root.rotation.x = -1.45 * k; f.r.root.position.y = .1 * k; } else { f.r.root.rotation.x = 0; f.r.root.position.y = 0; }
-  const tgt = poseFor(f, now), k = MOVES[f.st] || f.st === "hit" ? 1 : 1 - Math.exp(-dt * 16);
-  f.pose = f.pose ? lerpP(f.pose, tgt, k) : tgt; applyPose(f.r, f.pose);
+  animate(f, dt, now);
   const fl = Math.max(0, f.flash) * 6; f.r.obj.traverse((o) => { if (o.isMesh && o.material.emissive) o.material.emissive.setRGB(fl * .9, fl * .25, fl * .15); });
+}
+// ---------------------------------------------------------------- mocap animatsiya + ustiga qo'shimcha harakatlar
+const cloneS = (s) => ({ d: new Float32Array(s.d), y: s.y });
+function animate(f, dt, now) {
+  const oth = f === P1 ? P2 : P1, st = f.st;
+  let name = "idle", rate = 1;
+  if (st === "walk") { const towards = Math.sign(f.vxIn || 0) === Math.sign(oth.x - f.x); name = towards ? "walkF" : "walkB"; rate = 1.1; }
+  else if (MOVES[st]) name = st;
+  if (!f.an || f.an.name !== name || (MOVES[st] && f.an.start !== f.moveId)) { if (f.lastS) { f.prevS = cloneS(f.lastS); f.fade = .14; } f.an = { name, t: 0, start: f.moveId }; }
+  const c = MOC.clips[name]; f.an.t = MOVES[st] ? f.t : f.an.t + dt * rate;
+  const s = sampleClip(c, f.an.t, !!c.loop, f.sbuf || (f.sbuf = { d: new Float32Array(c.q[0].length), y: 0 }));
+  if (f.fade > 0 && f.prevS) { f.fade -= dt; const w = 1 - Math.max(0, f.fade) / .14; const m = cloneS(f.prevS); blendSample(m, s, w); applySample(f.r, m, f.r.height / 1.8); f.lastS = m; }
+  else { applySample(f.r, s, f.r.height / 1.8); f.lastS = cloneS(s); }
+  overlay(f, now);
+}
+const UPV = new THREE.Vector3(0, 1, 0);
+function overlay(f, now) {
+  const r = f.r, B = r.B, L = r.len, st = f.st, k = Math.min(1, f.t / .12);
+  const left = dirWorld(r, 1, 0, 0);
+  const ikH = (s, p, pole) => ik2(B[s + "Arm"], B[s + "ForeArm"], B[s + "Hand"], toWorld(r, ...p), dirWorld(r, ...pole), L.uArm, L.fArm);
+  if (st === "block") { ikH("Left", [.1, 1.56, .22], [.3, -1, .5]); ikH("Right", [-.07, 1.56, .2], [-.3, -1, .5]); rotateWorld(B.Spine1, new THREE.Quaternion().setFromAxisAngle(left, .25)); }
+  if (st === "hit") { const a = 1 - Math.min(1, f.t / (f.stun || .3)); rotateWorld(B.Spine, new THREE.Quaternion().setFromAxisAngle(left, -.55 * a)); rotateWorld(B.Head, new THREE.Quaternion().setFromAxisAngle(left, -.5 * a)); }
+  if (st === "special") { const a = Math.min(1, f.t / .3); ikH("Left", [.1, 1.32, .3 + .4 * a], [1, -.5, 0]); ikH("Right", [-.02, 1.3, .25 + .45 * a], [-1, -.5, 0]); }
+  if (st === "win") { const a = Math.min(1, f.t / .4); ikH("Right", [-.15, 1.4 + .55 * a, .05], [-1, 0, 0]); }
+  if (st === "jump") { for (const [s, p] of [["Left", [.13, .45, .25]], ["Right", [-.15, .35, -.05]]]) ik2(B[s + "UpLeg"], B[s + "Leg"], B[s + "Foot"], toWorld(r, ...p), dirWorld(r, 0, .2, 1), L.thigh, L.shin); }
+  if (st === "ko") { rotateWorld(B.Head, new THREE.Quaternion().setFromAxisAngle(left, -.4)); }
 }
 // ---------------------------------------------------------------- boshqaruv
 for (const b of document.querySelectorAll(".pad button")) {
@@ -254,12 +294,30 @@ addEventListener("keydown", (e) => { const k = KM[e.key]; if (k && !G.held[k]) {
 addEventListener("keyup", (e) => { const k = KM[e.key]; if (k) G.held[k] = false; });
 $("#ps").onclick = () => { G.paused = !G.paused; $("#ps").textContent = G.paused ? "▶" : "❚❚"; };
 document.addEventListener("visibilitychange", () => { if (document.hidden) { G.paused = true; $("#ps").textContent = "▶"; } });
+// ---------------------------------------------------------------- missiyalar va daraja
+function prepScreen() {
+  const done = misDone(); let sel = Math.min(done, 7);
+  const draw = () => { $("#ui").innerHTML = `<div class="ov"><div style="max-width:380px"><h2>🥋 Zarba ustalari</h2><p>Missiyalar: ${done}/8 · har missiyada yangi raqib</p>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0">${ROSTER.map((r, i) => `<button data-i="${i}" ${i > done ? "disabled" : ""} style="margin:0;padding:10px 2px;font-size:12px;${i === sel ? "outline:3px solid #ffb300;" : ""}background:${i < done ? "#2f9e44" : i > done ? "#333" : "#444"};color:#fff">${i < done ? "✓" : i > done ? "🔒" : i + 1}<br>${i > done ? "" : r.name}</button>`).join("")}</div>
+    <p><b>${sel + 1}-missiya:</b> ${ROSTER[sel].name} bilan jang (3 raunddan 2 tasini yuting)</p>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${[[1, "Oson"], [2, "O‘rtacha"], [3, "Qiyin"]].map(([l, t]) => `<button data-d="${l}" style="margin:0;padding:10px 2px;${l === DIFF ? "" : "background:#333;color:#fff"}">${t}</button>`).join("")}</div>
+    <button id="go">Jangni boshlash</button><button class="g" id="mn">O‘yinlar</button></div></div>`; };
+  draw();
+  $("#ui").onclick = async (e) => {
+    const b = e.target.closest("button"); if (!b) return; haptic();
+    if (b.dataset.i) { sel = +b.dataset.i; return draw(); }
+    if (b.dataset.d) { DIFF = +b.dataset.d; try { localStorage.setItem("zarba_diff", DIFF); } catch {} return draw(); }
+    if (b.id === "mn") return toGB();
+    if (b.id === "go") { $("#ui").onclick = null; $("#ui").innerHTML = ""; G.stage = sel; G.score = 0; G.over = false; await startMatch(); G.t0 = performance.now(); G.ready = true; }
+  };
+}
 // ---------------------------------------------------------------- natija
 async function finish(title) {
   G.over = true; const sec = Math.round((performance.now() - G.t0) / 1000);
-  let r = {}; try { if (tg?.initData) r = await fetch(API + "score?forceFunctionRegion=ap-southeast-1", { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ initData: tg.initData, game: "fight", score: G.score, sec }) }).then((x) => x.json()); } catch {}
+  let r = {}; try { if (tg?.initData) r = await fetch(API + "score?forceFunctionRegion=ap-southeast-1", { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ initData: tg.initData, game: "fight", score: Math.round(G.score * [0, .7, 1, 1.4][DIFF]), sec }) }).then((x) => x.json()); } catch {}
   $("#ui").innerHTML = `<div class="ov"><div><h2>${title}</h2><div class="big">${G.score}</div><p>Eng yaxshi natija: ${Math.max(r.best || 0, G.score)}</p>${r.gained ? `<p style="color:#8ce99a">+${r.gained} ball haftalik reytingga</p>` : ""}<button id="ag">Yana o‘ynash</button><button class="g" id="mn">O‘yinlar</button></div></div>`;
-  $("#ag").onclick = () => { $("#ui").innerHTML = ""; G.stage = 0; G.score = 0; G.over = false; G.t0 = performance.now(); startMatch(); };
+  $("#ag").textContent = G.won && G.stage < ROSTER.length - 1 ? "Keyingi missiya" : "Yana o‘ynash";
+  $("#ag").onclick = () => { G.ready = false; G.won = false; prepScreen(); };
   $("#mn").onclick = toGB;
 }
 // ---------------------------------------------------------------- tsikl
@@ -274,7 +332,7 @@ function loop(now) {
   else if (!G.end && dt0) { G.clock -= dt0; if (G.clock <= 0) { G.clock = 0; const pw = P1.hp >= P2.hp; (pw ? P1 : P2).wins++; if (pw) G.score += 200 + Math.round(P1.hp * 2); G.end = 2.6; say("Vaqt tugadi!", 2); } }
   if (dt) { if (!G.end && G.intro <= 0) ai(P2, P1, dt); phys(P1, P2, dt, true); phys(P2, P1, dt, false); stepProj(dt); stepFx(dt); }
   if (G.end && dt0) { G.end -= dt0; if (G.end <= 0) {
-    if (P1.wins >= 2) { G.score += 1000; G.stage++; if (G.stage >= ROSTER.length) { G.score += 3000; return finish("Siz chempionsiz! 🏆"); } say(`Keyingi raqib: ${ROSTER[G.stage].name}`, 2, true); startMatch(); }
+    if (P1.wins >= 2) { G.score += 1000; G.won = true; if (G.stage + 1 > misDone()) try { localStorage.setItem("zarba_mis", String(G.stage + 1)); } catch {} return finish(G.stage >= ROSTER.length - 1 ? "Siz chempionsiz! 🏆" : `${G.stage + 1}-missiya bajarildi!`); }
     else if (P2.wins >= 2) return finish(`${P2.def.name} yutdi`);
     else { G.round++; startRound(); } } }
   const t = now / 1000; place(P1, dt0, t); place(P2, dt0, t);
@@ -296,7 +354,8 @@ requestAnimationFrame(loop);
   const lb = $("#lb"); let n = 0; const all = ["Soldier", "readyplayer.me", "Michelle"];
   try { await Promise.all(all.map((m) => import("./vendor/rig3d.js").then((x) => x.loadModel(`./models/${m}.glb`)).then(() => { n++; lb.style.width = (n / all.length * 100) + "%"; }))); }
   catch (e) { $("#lt").textContent = "Yuklab bo‘lmadi. Internetni tekshiring."; return; }
-  await startMatch(); G.t0 = performance.now(); G.ready = true; $("#load").remove();
+  MOC = await (await fetch("./models/fight_mocap.json")).json(); initMoves();
+  $("#load").remove(); prepScreen();
   window.__zarba = { G, get P1() { return P1; }, get P2() { return P2; }, doMove };
 })();
 </script>
