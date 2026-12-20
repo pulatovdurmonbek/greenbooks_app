@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Krossvordlar · GreenBooks</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=Old+Standard+TT:wght@400;700&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef5f4;--panel:#ffffff;--ink:#10292b;--mute:#5d7778;--line:#c9dcda;
+  --teal:#0e4f54;--teal2:#16727a;--cell:#ffffff;--block:#0e4f54;--word:#d9efe9;--sel:#ffd866;--bad:#c0392b;--good:#1f8a4c;
+  --gf:"Onest",system-ui,sans-serif;--cf:"Onest",system-ui,sans-serif;--clf:"Onest",system-ui,sans-serif;
+  --safe:env(safe-area-inset-bottom,0px)
+}
+[data-theme=dark]{--bg:#081517;--panel:#0f2326;--ink:#e6f1f0;--mute:#8fa9aa;--line:#1f3b3e;--cell:#132b2e;--block:#03090a;--word:#1d4a4c;--sel:#b8892a;--teal2:#3fb0a8}
+/* retro: gazeta qog'ozi, ruchka siyohi */
+.retro{--bg:#e9dfc6;--panel:#f3ebd7;--ink:#1c1a17;--mute:#6b5f49;--line:#b9ab8a;--teal:#23408e;--teal2:#23408e;--cell:#f7f1e1;--block:#1c1a17;--word:#e2d4ae;--sel:#f0c35a;
+  --gf:"Special Elite","Courier New",monospace;--cf:"Old Standard TT",Georgia,serif;--clf:"Old Standard TT",Georgia,serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--cf)}
+body.retro{background-image:radial-gradient(rgba(60,45,20,.07) 1px,transparent 1px);background-size:3px 3px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,.cell:focus-visible{outline:3px solid var(--teal2);outline-offset:2px}
+.wrap{max-width:620px;margin:0 auto;padding:14px 14px 24px}
+h1{font:800 26px/1.1 var(--cf);margin:4px 0 2px;letter-spacing:-.01em}
+.retro h1{font-weight:700;font-size:30px;letter-spacing:0}
+.sub{color:var(--mute);font-size:13.5px;margin:0 0 14px}
+/* bosh sahifa */
+.me{display:flex;gap:18px;align-items:baseline;margin:6px 0 16px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel)}
+.me b{font:800 22px var(--cf);display:block}.me span{color:var(--mute);font-size:12.5px}
+.seg{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:none}
+.seg button{flex:none;border:1.5px solid var(--line);background:transparent;border-radius:999px;padding:7px 13px;font-size:14px}
+.seg button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.list{display:flex;flex-direction:column;gap:8px}
+.pz{display:grid;grid-template-columns:62px 1fr auto;gap:12px;align-items:center;text-align:left;border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:9px 10px}
+.pz canvas{width:62px;height:62px;border-radius:4px;background:var(--cell)}
+.pz h3{margin:0 0 2px;font:700 15px/1.25 var(--cf)}
+.pz small{color:var(--mute);font-size:12.5px}
+.pz .st{font-size:12px;border-radius:999px;padding:3px 8px;border:1.5px solid var(--line);white-space:nowrap}
+.pz .st.ok{background:var(--good);border-color:var(--good);color:#fff}
+.pz.today{border-color:var(--teal2);border-width:2px}
+.empty{color:var(--mute);text-align:center;padding:30px 10px}
+/* o'yin */
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1.5px solid var(--line)}
+.bar .t{flex:1;min-width:0;font:700 15px var(--cf);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{border:1.5px solid var(--line);background:var(--panel);border-radius:9px;padding:6px 10px;font-size:14px}
+.timer{font:500 14px var(--gf);color:var(--mute);min-width:44px;text-align:right}
+.clue{position:sticky;top:46px;z-index:4;background:var(--teal);color:#fff;padding:9px 12px;font:500 15px/1.35 var(--clf);min-height:44px;display:flex;gap:8px;align-items:center}
+.retro .clue{background:var(--ink);color:#f3ebd7}
+.clue b{font-family:var(--gf);font-weight:700;opacity:.85;flex:none}
+.board{padding:12px 8px 8px;display:flex;justify-content:center}
+.grid{display:grid;gap:0;border:2px solid var(--block);background:var(--block);touch-action:manipulation}
+.cell{position:relative;background:var(--cell);border:.5px solid var(--block);display:flex;align-items:center;justify-content:center;font:700 var(--fs,20px)/1 var(--gf);color:var(--ink);user-select:none}
+.cell.blk{background:var(--block)}
+.retro .cell.blk{background:var(--block);background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.06) 0 2px,transparent 2px 5px)}
+.cell.void{background:transparent;border-color:transparent}
+.grid.scan{background:transparent;border:0}
+.cell i{font-style:normal}
+.cell .n{position:absolute;left:2px;top:1px;font:500 calc(var(--fs,20px)*.42)/1 var(--cf);color:var(--mute)}
+.cell.w{background:var(--word)}.cell.s{background:var(--sel)}
+.cell.bad{color:var(--bad)}.cell.rev{color:var(--teal2)}
+.cell.ok{color:var(--good)}
+.cell.q{background:#d7ebe7;color:#103436;flex-direction:column;align-items:stretch;justify-content:stretch;padding:1px;font:500 max(7.4px,calc(var(--fs,20px)*.38))/1.08 var(--clf);overflow:hidden;cursor:pointer}
+[data-theme=dark] .cell.q{background:#24484b;color:#e6f1f0}
+.retro .cell.q{background:#dccba0;color:#1c1a17}
+.cell.q div{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;position:relative;padding:0 3px 0 1px;word-break:break-word;hyphens:auto}
+.cell.q div+div{border-top:.5px solid var(--block)}
+.cell.q div::after{position:absolute;right:0;font-size:8px;opacity:.8}
+.cell.q .a::after{content:"▸";top:50%;transform:translateY(-50%)}
+.cell.q .d::after{content:"▾";bottom:-1px;right:40%}
+.cell.q.on{outline:2px solid var(--sel);outline-offset:-2px}
+.clues{padding:4px 14px 12px;display:grid;gap:14px}
+.clues h4{margin:6px 0 4px;font:700 14px var(--cf);color:var(--mute)}
+.retro .clues h4{font-variant:small-caps;letter-spacing:.04em}
+.clues p{margin:0;padding:5px 6px;border-radius:6px;font:400 14.5px/1.35 var(--clf)}
+.clues p b{font-family:var(--gf);margin-right:6px}
+.clues p.on{background:var(--word)}.clues p.done{color:var(--mute);text-decoration:line-through}
+.retro .clues{columns:2;column-gap:18px;display:block}.retro .clues section{break-inside:avoid}
+/* boshqotirma */
+.gq{display:grid;gap:8px;padding:10px 12px}
+.gi{border:1.5px solid var(--line);background:var(--panel);border-radius:9px;padding:8px 10px}
+.gi.on{border-color:var(--teal2)}
+.gi p{margin:0 0 6px;font:500 14px/1.3 var(--clf)}.gi p b{font-family:var(--gf);color:var(--mute);margin-right:6px}
+.gi .bx{display:flex;gap:3px;flex-wrap:wrap}
+.gi .bx span{width:28px;height:30px;border:1.5px solid var(--block);display:flex;align-items:center;justify-content:center;font:700 15px var(--gf);background:var(--cell)}
+.gi .bx span.s{background:var(--sel)}.gi .bx span.bad{color:var(--bad)}
+.gi.ok{opacity:.65}.gi.ok .bx span{color:var(--good)}
+.pager{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 12px 10px}
+.pager button{border:1.5px solid var(--line);background:var(--panel);border-radius:7px;padding:4px 9px;font-size:13px}
+.pager button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+/* klaviatura */
+.kb{position:sticky;bottom:0;z-index:6;background:var(--panel);border-top:1.5px solid var(--line);padding:6px 4px calc(6px + var(--safe))}
+.kr{display:flex;gap:4px;justify-content:center;margin:4px 0}
+.kr button{flex:1;max-width:44px;height:42px;border:0;border-radius:7px;background:var(--bg);font:700 16px var(--gf);box-shadow:0 1.5px 0 var(--line)}
+.kr button.w{max-width:66px;font-size:14px}
+.kr button:active{background:var(--sel)}
+.acts{display:flex;gap:6px;justify-content:center;padding:4px}
+.acts button{border:1.5px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px;font-size:13.5px}
+/* tugash */
+.win{position:fixed;inset:0;z-index:20;background:rgba(5,15,16,.55);display:flex;align-items:center;justify-content:center;padding:20px}
+.win>div{background:var(--panel);border-radius:14px;padding:22px 20px;max-width:340px;width:100%;text-align:center}
+.win h2{margin:0 0 6px;font:800 24px var(--cf)}
+.win .sc{font:800 44px var(--gf);color:var(--teal2);margin:8px 0}
+.btn{display:block;width:100%;border:0;border-radius:10px;background:var(--teal);color:#fff;padding:12px;font:700 15px var(--cf);margin-top:8px}
+.btn.g{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.top table{width:100%;border-collapse:collapse}.top td{padding:8px 6px;border-bottom:1px solid var(--line)}.top tr.me td{font-weight:700;background:var(--word)}
+.top td:first-child{width:34px;color:var(--mute);font-family:var(--gf)}.top td:last-child{text-align:right;font-family:var(--gf)}
+/* admin */
+.adm label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+.adm input,.adm select,.adm textarea{width:100%;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);border-radius:9px;padding:9px;font:15px var(--cf)}
+.adm textarea{min-height:170px;font-size:14px}
+.adm .row{display:flex;gap:8px}.adm .row>*{flex:1}
+.al{margin-top:16px}.al div{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.al div span{flex:1}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:9px;font-size:14px;z-index:30;display:none;max-width:90vw}
+@media (prefers-reduced-motion:no-preference){.cell.pop{animation:pop .18s ease-out}@keyframes pop{50%{transform:scale(1.15)}}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+<script type="module">
+import { buildCrossword, tokens } from "./cwgen.js";
+const API = "https://zupzvekirthvknydjjga.supabase.co/functions/v1/krossvord/api/";
+const tg = window.Telegram?.WebApp; tg?.ready?.(); tg?.expand?.();
+const DEMO = !tg?.initData;
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const APP = $("#app");
+function theme() { document.documentElement.dataset.theme = (tg?.colorScheme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")); }
+theme(); tg?.onEvent?.("themeChanged", theme);
+function toast(m, ms = 2400) { const t = $("#toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", ms); }
+const haptic = (k = "light") => { try { tg?.HapticFeedback?.impactOccurred(k); } catch {} };
+
+// ---------- API (Telegram'dan tashqarida — namuna rejimi)
+const demoStore = { puzzles: [], progress: {} };
+async function api(action, body = {}) {
+  if (DEMO) return demoApi(action, body);
+  const r = await fetch(API + action + "?forceFunctionRegion=ap-southeast-1", { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ initData: tg.initData, ...body }) });
+  const j = await r.json().catch(() => ({ error: "net" }));
+  if (j.error) throw new Error(j.error);
+  return j;
+}
+const SAMPLE = [
+  ["Sut beradigan uy hayvoni", "SIGIR"], ["Tongda qichqiradigan qush", "XO‘ROZ"], ["Suvda suzadigan uy qushi", "O‘RDAK"], ["Cho‘l kemasi", "TUYA"],
+  ["Ayyor hayvon", "TULKI"], ["Eng katta quruqlik hayvoni", "FIL"], ["Chiziqli yirtqich", "YO‘LBARS"], ["Asal yig‘adigan hasharot", "ASALARI"],
+  ["Tuxum beradigan uy qushi", "TOVUQ"], ["Qishda uyquga ketadi", "AYIQ"], ["Kosasi qattiq, sekin yuradi", "TOSHBAQA"], ["Uzun quloqli, tez yuguradi", "QUYON"],
+  ["Gapira oladigan qush", "TO‘TI"], ["Daraxtga chiqadigan hayvon", "MAYMUN"], ["Burnida shoxi bor", "KARKIDON"], ["Aqlli dengiz hayvoni", "DELFIN"],
+  ["Poda bo‘lib yuradigan yirtqich", "BO‘RI"], ["Gullarga qo‘nadigan hasharot", "KAPALAK"], ["Oyoqsiz sudraluvchi", "ILON"], ["Mehnatkash hasharot", "CHUMOLI"],
+  ["O‘rmon podshosi", "SHER"], ["Uyga qaytadigan qush", "KABUTAR"], ["Eng katta dengiz hayvoni", "KIT"], ["Chiroyli sayraydigan qush", "BULBUL"],
+].map(([clue, answer]) => ({ clue, answer }));
+function demoApi(action, b) {
+  if (!demoStore.puzzles.length) {
+    demoStore.puzzles = [
+      { id: 1, kind: "classic", retro: true, title: "Kunlik krossvord · hayvonlar", topic: "hayvonlar", daily_date: "today", data: buildCrossword(SAMPLE, { max: 13, seed: 11 }) },
+      { id: 2, kind: "scan", retro: false, title: "Kunlik skanvord · hayvonlar", topic: "hayvonlar", daily_date: "today", data: buildCrossword(SAMPLE, { max: 11, seed: 5, scan: true }) },
+      { id: 3, kind: "classic", retro: false, title: "Hayvonot olami", topic: "hayvonlar", data: buildCrossword(SAMPLE, { max: 13, seed: 99 }) },
+      { id: 4, kind: "grid", retro: false, title: "Boshqotirma · 24 savol", topic: "aralash", data: { items: SAMPLE.map((x) => ({ q: x.clue, a: tokens(x.answer) })) } },
+    ];
+  }
+  const P = demoStore.puzzles;
+  if (action === "me") return { name: "Mehmon", admin: false, solved: 0, score: 0, rank: 1 };
+  if (action === "list") return { items: P.map((p) => ({ ...p, n: p.data.words?.length ?? p.data.items.length, solved: !!demoStore.progress[p.id]?.solved })) };
+  if (action === "get") { const p = P.find((x) => x.id === b.id); return { puzzle: p, progress: demoStore.progress[p.id] ?? null }; }
+  if (action === "save") { demoStore.progress[b.id] = { state: b.state, seconds: b.seconds, hints: b.hints }; return { ok: true }; }
+  if (action === "finish") { demoStore.progress[b.id] = { solved: true, state: b.state }; return { ok: true, solved: true, score: 100 }; }
+  if (action === "top") return { items: [{ name: "Mehmon", score: 0, solved: 0, me: true }] };
+  return {};
+}
+
+// ---------- holat
+let ME = null, LIST = [], FILTER = "today";
+const KIND = { classic: "Krossvord", scan: "Skanvord", grid: "Boshqotirma" };
+
+async function boot() {
+  try { ME = await api("me"); } catch (e) { APP.innerHTML = `<div class="wrap"><h1>Krossvordlar</h1><p class="sub">Ochilmadi: ${esc(e.message)}. Botni qayta ochib ko‘ring.</p></div>`; return; }
+  home();
+}
+
+async function home() {
+  document.body.classList.remove("retro");
+  if (!DEMO) { tg?.BackButton?.offClick?.(leave); tg?.BackButton?.onClick?.(toGB); tg?.BackButton?.show?.(); }
+  APP.innerHTML = `<div class="wrap"><h1>Krossvordlar</h1><p class="sub">Har kuni yangi krossvord va skanvord. Yeching, ball yig‘ing, reytingda ko‘tariling.</p>
+    <div class="me"><div><b>${ME.score}</b><span>ball</span></div><div><b>${ME.solved}</b><span>yechilgan</span></div><div><b>#${ME.rank}</b><span>reyting</span></div></div>
+    <div class="seg" id="seg">${[["today", "Bugun"], ["classic", "Krossvord"], ["retro", "Retro"], ["scan", "Skanvord"], ["grid", "Boshqotirma"], ["top", "Reyting"]].concat(ME.admin ? [["admin", "Admin"]] : [])
+      .map(([k, t]) => `<button data-k="${k}" class="${k === FILTER ? "on" : ""}">${t}</button>`).join("")}</div><div id="body"><p class="empty">Yuklanmoqda…</p></div></div>`;
+  $("#seg").onclick = (e) => { const k = e.target.dataset?.k; if (!k) return; FILTER = k; haptic(); home(); };
+  if (FILTER === "top") return top();
+  if (FILTER === "admin") return admin();
+  try { LIST = (await api("list")).items; } catch (e) { $("#body").innerHTML = `<p class="empty">Ro‘yxat ochilmadi: ${esc(e.message)}</p>`; return; }
+  const items = LIST.filter((p) => FILTER === "today" ? !!p.daily_date || !p.solved : FILTER === "retro" ? p.retro && p.kind !== "grid" : FILTER === "classic" ? p.kind === "classic" && !p.retro : p.kind === FILTER);
+  $("#body").innerHTML = items.length ? `<div class="list">${items.map((p) => `
+    <button class="pz ${p.daily_date ? "today" : ""}" data-id="${p.id}"><canvas data-id="${p.id}" width="124" height="124"></canvas>
+      <div><h3>${esc(p.title)}</h3><small>${KIND[p.kind]}${p.retro ? " (retro)" : ""}, ${p.n} ta savol</small></div>
+      <span class="st ${p.solved ? "ok" : ""}">${p.solved ? "Yechildi" : p.started ? "Davom" : "Boshlash"}</span></button>`).join("")}</div>`
+    : `<p class="empty">Bu bo‘limda hozircha krossvord yo‘q. Boshqa bo‘limni tanlang.</p>`;
+  $("#body").onclick = (e) => { const b = e.target.closest(".pz"); if (b) open(Number(b.dataset.id)); };
+  // eskizlar: har bir krossvordning haqiqiy to'ri
+  [...document.querySelectorAll(".pz canvas")].slice(0, 12).forEach((cv) => thumb(cv, Number(cv.dataset.id)));
+}
+async function thumb(cv, id) {
+  const p = LIST.find((x) => x.id === id); const ctx = cv.getContext("2d"); const css = getComputedStyle(document.documentElement);
+  ctx.fillStyle = css.getPropertyValue("--block").trim() || "#0e4f54";
+  if (p.kind === "grid") { for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) ctx.fillRect(8 + j * 28, 8 + i * 18, 24, 12); return; }
+  if (!p.data) { try { p.data = (await api("get", { id })).puzzle.data; } catch { return; } }
+  const d = p.data, s = Math.floor(116 / Math.max(d.w, d.h)), ox = (124 - s * d.w) / 2, oy = (124 - s * d.h) / 2;
+  for (let r = 0; r < d.h; r++) for (let c = 0; c < d.w; c++) {
+    const q = d.clueCells && d.clueCells[r + "," + c];
+    if (d.grid[r][c]) { ctx.fillStyle = css.getPropertyValue("--block").trim(); ctx.fillRect(ox + c * s, oy + r * s, s - 1, s - 1); }
+    else if (q) { ctx.fillStyle = css.getPropertyValue("--teal2").trim(); ctx.globalAlpha = .45; ctx.fillRect(ox + c * s, oy + r * s, s - 1, s - 1); ctx.globalAlpha = 1; }
+  }
+}
+
+// ---------- o'yin
+let G = null; // {p, state, sel:{r,c}, dir, word, hints, sec, timer}
+async function open(id) {
+  haptic("medium");
+  let res; try { res = await api("get", { id }); } catch (e) { return toast("Ochilmadi: " + e.message); }
+  const p = res.puzzle, pr = res.progress;
+  document.body.classList.toggle("retro", !!p.retro);
+  tg?.BackButton?.offClick?.(toGB); tg?.BackButton?.show?.(); tg?.BackButton?.onClick?.(leave);
+  G = { p, hints: pr?.hints || 0, sec: pr?.seconds || 0, solved: !!pr?.solved, dir: "a", page: 0 };
+  if (p.kind === "grid") { G.state = pr?.state && Array.isArray(pr.state) ? pr.state : p.data.items.map((it) => it.a.map(() => "")); G.cur = { i: 0, k: 0 }; }
+  else { G.state = pr?.state && Array.isArray(pr.state) ? pr.state : p.data.grid.map((row) => row.map((v) => (v ? "" : null))); const w = p.data.words[0]; G.sel = { r: w.r, c: w.c }; G.dir = w.dir; }
+  clearInterval(G.timer); G.timer = setInterval(() => { if (!G.solved && !document.hidden) { G.sec++; const t = $(".timer"); if (t) t.textContent = fmt(G.sec); } }, 1000);
+  draw();
+}
+const fmt = (s) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+function leave() { tg?.BackButton?.offClick?.(leave); save(true); clearInterval(G?.timer); G = null; home(); }
+let saveT = 0;
+function save(now) { if (!G || G.solved) return; clearTimeout(saveT); const go = () => api("save", { id: G.p.id, state: G.state, seconds: G.sec, hints: G.hints }).catch(() => {}); now ? go() : (saveT = setTimeout(go, 1200)); }
+
+function draw() {
+  const p = G.p;
+  APP.innerHTML = `<div class="bar"><button class="ib" id="bk" aria-label="Orqaga">←</button><div class="t">${esc(p.title)}</div><div class="timer">${fmt(G.sec)}</div></div>
+    ${p.kind === "grid" ? `<div class="clue" id="clue"></div><div class="gq" id="gq"></div><div class="pager" id="pg"></div>` : `<div class="clue" id="clue"></div><div class="board"><div class="grid ${p.kind === "scan" ? "scan" : ""}" id="grid"></div></div><div class="clues" id="cl"></div>`}
+    <div class="kb"><div class="acts"><button id="chk">Tekshirish</button><button id="hint">Harf ochish</button><button id="wordrev">So‘zni ochish</button></div><div id="keys"></div></div>`;
+  $("#bk").onclick = leave;
+  $("#chk").onclick = check; $("#hint").onclick = () => reveal(false); $("#wordrev").onclick = () => reveal(true);
+  keyboard();
+  p.kind === "grid" ? drawGrid250() : drawCross();
+}
+
+function wordAt(r, c, dir) {
+  return G.p.data.words.find((w) => w.dir === dir && (dir === "a" ? w.r === r && c >= w.c && c < w.c + w.len : w.c === c && r >= w.r && r < w.r + w.len));
+}
+function cellsOf(w) { return Array.from({ length: w.len }, (_, i) => ({ r: w.r + (w.dir === "d" ? i : 0), c: w.c + (w.dir === "a" ? i : 0) })); }
+
+function drawCross() {
+  const d = G.p.data, scan = G.p.kind === "scan";
+  const avail = Math.min(innerWidth - 20, 600), size = Math.max(22, Math.floor(avail / d.w));
+  const grid = $("#grid");
+  grid.style.gridTemplateColumns = `repeat(${d.w},${size}px)`; grid.style.gridAutoRows = size + "px";
+  grid.style.setProperty("--fs", Math.round(size * 0.55) + "px");
+  const num = {}; for (const w of d.words) num[w.r + "," + w.c] = w.n;
+  let h = "";
+  for (let r = 0; r < d.h; r++) for (let c = 0; c < d.w; c++) {
+    const k = r + "," + c;
+    if (d.grid[r][c]) h += `<div class="cell" data-r="${r}" data-c="${c}">${!scan && num[k] ? `<span class="n">${num[k]}</span>` : ""}<i></i></div>`;
+    else if (scan && d.clueCells[k]) h += `<div class="cell q" data-q="${k}">${d.clueCells[k].map((q) => `<div class="${q.dir}">${esc(q.clue)}</div>`).join("")}</div>`;
+    else h += `<div class="cell ${scan ? "void" : "blk"}"></div>`;
+  }
+  grid.innerHTML = h;
+  grid.onclick = (e) => {
+    const q = e.target.closest(".cell.q");
+    if (q) { const list = d.clueCells[q.dataset.q]; const pick = list.length > 1 && e.target.closest("div.d") ? list.find((x) => x.dir === "d") : list[0]; const w = d.words.find((x) => x.n === pick.n && x.dir === pick.dir); G.dir = w.dir; G.sel = { r: w.r, c: w.c }; return paint(); }
+    const el = e.target.closest(".cell[data-r]"); if (!el) return;
+    const r = +el.dataset.r, c = +el.dataset.c;
+    if (G.sel.r === r && G.sel.c === c) { const o = G.dir === "a" ? "d" : "a"; if (wordAt(r, c, o)) G.dir = o; }
+    else { G.sel = { r, c }; if (!wordAt(r, c, G.dir)) G.dir = G.dir === "a" ? "d" : "a"; }
+    haptic(); paint();
+  };
+  if (!scan) {
+    const sec = (dir, t) => `<section><h4>${t}</h4>${d.words.filter((w) => w.dir === dir).map((w) => `<p data-n="${w.n}" data-d="${dir}"><b>${w.n}</b>${esc(w.clue)} <span style="color:var(--mute)">(${w.len})</span></p>`).join("")}</section>`;
+    $("#cl").innerHTML = sec("a", "Gorizontal") + sec("d", "Vertikal");
+    $("#cl").onclick = (e) => { const p = e.target.closest("p[data-n]"); if (!p) return; const w = d.words.find((x) => x.n === +p.dataset.n && x.dir === p.dataset.d); G.dir = w.dir; G.sel = { r: w.r, c: w.c }; paint(); scrollTo({ top: 0, behavior: "smooth" }); };
+  } else $("#cl").innerHTML = `<p class="sub" style="text-align:center">Savol katagini bosing — so‘z belgilanadi. ▸ o‘ngga, ▾ pastga.</p>`;
+  paint();
+}
+function paint() {
+  const d = G.p.data, w = wordAt(G.sel.r, G.sel.c, G.dir) || wordAt(G.sel.r, G.sel.c, G.dir === "a" ? "d" : "a");
+  if (w) G.dir = w.dir;
+  G.word = w;
+  const inW = new Set(w ? cellsOf(w).map((x) => x.r + "," + x.c) : []);
+  for (const el of document.querySelectorAll("#grid .cell[data-r]")) {
+    const r = +el.dataset.r, c = +el.dataset.c, k = r + "," + c;
+    el.classList.toggle("w", inW.has(k)); el.classList.toggle("s", G.sel.r === r && G.sel.c === c);
+    el.querySelector("i").textContent = G.state[r][c] || "";
+    if (G.solved) el.classList.add("ok");
+  }
+  for (const el of document.querySelectorAll("#grid .cell.q")) el.classList.toggle("on", !!w && d.clueCells[el.dataset.q].some((q) => q.n === w.n && q.dir === w.dir));
+  for (const el of document.querySelectorAll("#cl p[data-n]")) {
+    const x = d.words.find((y) => y.n === +el.dataset.n && y.dir === el.dataset.d);
+    el.classList.toggle("on", !!w && x === w);
+    el.classList.toggle("done", cellsOf(x).every((cc) => G.state[cc.r][cc.c]));
+  }
+  $("#clue").innerHTML = w ? `<b>${w.n}${w.dir === "a" ? "→" : "↓"}</b><span>${esc(w.clue)} (${w.len})</span>` : "";
+}
+
+// ---------- boshqotirma (savol-katak)
+const PER = 20;
+function drawGrid250() {
+  const items = G.p.data.items, pages = Math.ceil(items.length / PER);
+  G.page = Math.floor(G.cur.i / PER);
+  const s = G.page * PER;
+  $("#gq").innerHTML = items.slice(s, s + PER).map((it, j) => {
+    const i = s + j, ok = it.a.every((ch, k) => G.state[i][k] === ch);
+    return `<div class="gi ${G.cur.i === i ? "on" : ""} ${ok ? "ok" : ""}" data-i="${i}"><p><b>${i + 1}</b>${esc(it.q)}</p><div class="bx">${it.a.map((_, k) => `<span data-k="${k}" class="${G.cur.i === i && G.cur.k === k ? "s" : ""}">${esc(G.state[i][k] || "")}</span>`).join("")}</div></div>`;
+  }).join("");
+  $("#pg").innerHTML = pages > 1 ? Array.from({ length: pages }, (_, n) => `<button data-p="${n}" class="${n === G.page ? "on" : ""}">${n * PER + 1}–${Math.min(items.length, n * PER + PER)}</button>`).join("") : "";
+  $("#pg").onclick = (e) => { const n = e.target.dataset?.p; if (n == null) return; G.cur = { i: +n * PER, k: 0 }; drawGrid250(); scrollTo({ top: 0 }); };
+  $("#gq").onclick = (e) => { const gi = e.target.closest(".gi"); if (!gi) return; const sp = e.target.closest("span[data-k]"); G.cur = { i: +gi.dataset.i, k: sp ? +sp.dataset.k : 0 }; haptic(); drawGrid250(); };
+  const it = items[G.cur.i];
+  $("#clue").innerHTML = `<b>${G.cur.i + 1}</b><span>${esc(it.q)} (${it.a.length})</span>`;
+  const doneN = items.filter((x, i) => x.a.every((ch, k) => G.state[i][k] === ch)).length;
+  $(".bar .t").textContent = `${G.p.title} · ${doneN}/${items.length}`;
+}
+
+// ---------- klaviatura
+const ROWS = [["Q", "Y", "U", "I", "O", "P", "O‘", "G‘"], ["A", "S", "D", "F", "G", "H", "J", "K", "L"], ["Z", "X", "V", "B", "N", "M", "T", "R", "E"], ["SH", "CH", "NG", "⌫"]];
+function keyboard() {
+  $("#keys").innerHTML = ROWS.map((r) => `<div class="kr">${r.map((k) => `<button class="${k.length > 1 ? "w" : ""}" data-k="${k}">${k}</button>`).join("")}</div>`).join("");
+  $("#keys").onclick = (e) => { const k = e.target.dataset?.k; if (k) { haptic(); k === "⌫" ? back() : type(k); } };
+}
+addEventListener("keydown", (e) => {
+  if (!G || e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+  if (e.key === "Backspace") { e.preventDefault(); return back(); }
+  if (G.p.kind !== "grid" && e.key.startsWith("Arrow")) { e.preventDefault(); return move(e.key); }
+  const ch = e.key.toUpperCase();
+  if (/^[A-Z]$/.test(ch)) {
+    // SH / CH / NG / O‘ / G‘ — ketma-ket bosilganda birlashtiramiz
+    const prev = G.lastKey, now = Date.now();
+    if (prev && now - prev.t < 700 && ((prev.k === "S" || prev.k === "C") && ch === "H" || prev.k === "N" && ch === "G")) { backOne(); type(prev.k + ch); }
+    else type(ch);
+    G.lastKey = { k: ch, t: now };
+  } else if ((e.key === "'" || e.key === "‘" || e.key === "`") && G.lastKey && /[OG]/.test(G.lastKey.k)) { backOne(); type(G.lastKey.k + "‘"); G.lastKey = null; }
+});
+function move(key) {
+  const d = G.p.data, dr = key === "ArrowDown" ? 1 : key === "ArrowUp" ? -1 : 0, dc = key === "ArrowRight" ? 1 : key === "ArrowLeft" ? -1 : 0;
+  let r = G.sel.r + dr, c = G.sel.c + dc;
+  while (r >= 0 && c >= 0 && r < d.h && c < d.w) { if (d.grid[r][c]) { G.sel = { r, c }; G.dir = dr ? "d" : "a"; return paint(); } r += dr; c += dc; }
+}
+function type(k) {
+  if (!G || G.solved) return;
+  if (G.p.kind === "grid") {
+    const it = G.p.data.items[G.cur.i]; G.state[G.cur.i][G.cur.k] = k;
+    if (G.cur.k < it.a.length - 1) G.cur.k++;
+    else if (it.a.every((ch, j) => G.state[G.cur.i][j] === ch) && G.cur.i < G.p.data.items.length - 1) G.cur = { i: G.cur.i + 1, k: 0 };
+    drawGrid250(); save(); return autoFinish();
+  }
+  const w = G.word; if (!w) return;
+  G.state[G.sel.r][G.sel.c] = k;
+  const cs = cellsOf(w), i = cs.findIndex((x) => x.r === G.sel.r && x.c === G.sel.c);
+  const nxt = cs.slice(i + 1).find((x) => !G.state[x.r][x.c]) || cs[Math.min(i + 1, cs.length - 1)];
+  G.sel = { ...nxt };
+  paint(); save(); autoFinish();
+}
+function backOne() {
+  if (G.p.kind === "grid") { const v = G.state[G.cur.i]; if (!v[G.cur.k] && G.cur.k > 0) G.cur.k--; v[G.cur.k] = ""; return drawGrid250(); }
+  if (G.state[G.sel.r][G.sel.c]) { G.state[G.sel.r][G.sel.c] = ""; return paint(); }
+  const cs = cellsOf(G.word), i = cs.findIndex((x) => x.r === G.sel.r && x.c === G.sel.c);
+  if (i > 0) { G.sel = { ...cs[i - 1] }; G.state[G.sel.r][G.sel.c] = ""; }
+  paint();
+}
+function back() { if (G && !G.solved) { backOne(); save(); } }
+
+function check() {
+  if (G.p.kind === "grid") {
+    let bad = 0; const items = G.p.data.items;
+    document.querySelectorAll("#gq .gi").forEach((gi) => { const i = +gi.dataset.i; gi.querySelectorAll("span").forEach((sp, k) => { const v = G.state[i][k]; const b = v && v !== items[i].a[k]; sp.classList.toggle("bad", b); if (b) bad++; }); });
+    return toast(bad ? `Shu sahifada ${bad} ta harf xato (qizil)` : "Shu sahifada xato yo‘q");
+  }
+  const d = G.p.data; let bad = 0;
+  for (const el of document.querySelectorAll("#grid .cell[data-r]")) { const r = +el.dataset.r, c = +el.dataset.c, v = G.state[r][c]; const b = !!v && v !== d.grid[r][c]; el.classList.toggle("bad", b); if (b) bad++; }
+  haptic("medium"); toast(bad ? `${bad} ta harf xato — qizil rangda` : "Hozircha xato yo‘q");
+}
+function reveal(whole) {
+  if (G.solved) return;
+  if (G.p.kind === "grid") {
+    const it = G.p.data.items[G.cur.i];
+    if (whole) it.a.forEach((ch, k) => G.state[G.cur.i][k] = ch); else G.state[G.cur.i][G.cur.k] = it.a[G.cur.k];
+    G.hints += whole ? 3 : 1; drawGrid250(); save(); return autoFinish();
+  }
+  const d = G.p.data, list = whole && G.word ? cellsOf(G.word) : [G.sel];
+  for (const x of list) G.state[x.r][x.c] = d.grid[x.r][x.c];
+  G.hints += whole ? 3 : 1;
+  paint();
+  for (const x of list) $(`#grid .cell[data-r="${x.r}"][data-c="${x.c}"]`)?.classList.add("rev", "pop");
+  save(); autoFinish();
+}
+function full() {
+  if (G.p.kind === "grid") return G.p.data.items.every((it, i) => it.a.every((ch, k) => G.state[i][k] === ch));
+  const d = G.p.data; for (let r = 0; r < d.h; r++) for (let c = 0; c < d.w; c++) if (d.grid[r][c] && G.state[r][c] !== d.grid[r][c]) return false; return true;
+}
+async function autoFinish() {
+  if (!full() || G.solved) return;
+  G.solved = true; clearInterval(G.timer);
+  try { tg?.HapticFeedback?.notificationOccurred("success"); } catch {}
+  let r = { score: 0 }; try { r = await api("finish", { id: G.p.id, state: G.state, seconds: G.sec, hints: G.hints }); } catch {}
+  if (G.p.kind !== "grid") paint();
+  ME.score += r.score || 0; ME.solved += r.already ? 0 : 1;
+  const box = document.createElement("div"); box.className = "win";
+  box.innerHTML = `<div><h2>Yechildi!</h2><p class="sub">Vaqt: ${fmt(G.sec)}, yordam: ${G.hints} ta</p><div class="sc">+${r.score || 0}</div>
+    <button class="btn" id="nx">Keyingi krossvord</button><button class="btn g" id="lb">Reytingni ko‘rish</button><button class="btn g" id="sh">Do‘stlarga ulashish</button></div>`;
+  document.body.appendChild(box);
+  $("#nx", box).onclick = () => { box.remove(); const nxt = LIST.find((p) => !p.solved && p.id !== G.p.id && p.kind === G.p.kind) || LIST.find((p) => !p.solved && p.id !== G.p.id); const old = G.p.id; LIST = LIST.map((p) => p.id === old ? { ...p, solved: true } : p); nxt ? open(nxt.id) : leave(); };
+  $("#lb", box).onclick = () => { box.remove(); FILTER = "top"; leave(); };
+  $("#sh", box).onclick = () => { const t = `Men GreenBooks'da «${G.p.title}» krossvordini ${fmt(G.sec)} da yechdim! Sen-chi?`; tg?.openTelegramLink ? tg.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent("https://t.me/") + "&text=" + encodeURIComponent(t)) : toast(t); };
+}
+
+// ---------- reyting
+async function top() {
+  let r; try { r = await api("top"); } catch (e) { $("#body").innerHTML = `<p class="empty">${esc(e.message)}</p>`; return; }
+  $("#body").innerHTML = r.items.length ? `<div class="top"><table>${r.items.map((x, i) => `<tr class="${x.me ? "me" : ""}"><td>${i + 1}</td><td>${esc(x.name || "O‘yinchi")}<br><small style="color:var(--mute)">${x.solved} ta yechgan</small></td><td>${x.score}</td></tr>`).join("")}</table></div>` : `<p class="empty">Hali hech kim yechmagan. Birinchi bo‘ling!</p>`;
+}
+
+// ---------- admin
+async function admin() {
+  $("#body").innerHTML = `<div class="adm">
+    <label>Qayerdan</label><select id="src"><option value="lines">Qo‘lda: savol — javob</option><option value="ai">AI mavzu bo‘yicha tuzsin</option><option value="bank">Savollar bazasidan</option></select>
+    <div class="row"><div><label>Turi</label><select id="kind"><option value="classic">Krossvord</option><option value="scan">Skanvord</option><option value="grid">Boshqotirma</option></select></div>
+    <div><label>Ko‘rinish</label><select id="retro"><option value="">Zamonaviy</option><option value="1">Retro gazeta</option></select></div></div>
+    <label>Nomi</label><input id="title" placeholder="Masalan: Navro‘z krossvordi">
+    <label>Mavzu</label><input id="topic" placeholder="Masalan: hayvonlar">
+    <div id="lw"><label>Savollar (har qatorda: savol — javob)</label><textarea id="lines" placeholder="Sut beradigan uy hayvoni — SIGIR&#10;Tongda qichqiradigan qush — XO‘ROZ"></textarea></div>
+    <button class="btn" id="mk">Krossvord yaratish</button>
+    <div class="al" id="al"><p class="sub">Yuklanmoqda…</p></div></div>`;
+  $("#src").onchange = () => $("#lw").style.display = $("#src").value === "lines" ? "" : "none";
+  $("#mk").onclick = async () => {
+    const b = $("#mk"); b.disabled = true; b.textContent = "Tuzilmoqda…";
+    try {
+      const r = await api("admin_create", { source: $("#src").value, kind: $("#kind").value, retro: !!$("#retro").value, title: $("#title").value, topic: $("#topic").value, lines: $("#lines").value });
+      toast(`Tayyor: ${r.placed} ta so‘z joylandi (${r.total} tadan)`, 3500); admin();
+    } catch (e) { toast("Yaratilmadi: " + e.message, 4000); b.disabled = false; b.textContent = "Krossvord yaratish"; }
+  };
+  try {
+    const r = await api("admin_list");
+    $("#al").innerHTML = `<p class="sub">Savollar bazasi: ${r.bank.n} ta, ${r.bank.topics} ta mavzu</p>` + r.items.map((x) => `<div><span>${esc(x.title)}<br><small style="color:var(--mute)">${KIND[x.kind]}${x.retro ? ", retro" : ""}, ${x.plays} marta yechilgan${x.active ? "" : ", yashirin"}</small></span>
+      <button class="ib" data-t="${x.id}">${x.active ? "Yashirish" : "Ko‘rsatish"}</button><button class="ib" data-d="${x.id}">O‘chirish</button></div>`).join("");
+    $("#al").onclick = async (e) => {
+      const t = e.target.dataset?.t, d = e.target.dataset?.d;
+      if (t) { await api("admin_toggle", { id: +t }); admin(); }
+      if (d && await ask("Krossvord butunlay o‘chirilsinmi? Natijalar ham o‘chadi.")) { await api("admin_delete", { id: +d }); admin(); }
+    };
+  } catch (e) { $("#al").innerHTML = `<p class="sub">${esc(e.message)}</p>`; }
+}
+function toGB() { tg?.BackButton?.offClick?.(toGB); location.href = "./" + location.hash; }
+function ask(m) { return tg?.showConfirm ? new Promise((res) => tg.showConfirm(m, res)) : Promise.resolve(confirm(m)); }
+boot();
+</script>
+</body>
+</html>

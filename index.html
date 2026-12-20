@@ -302,9 +302,15 @@ function home() {
     <h2>GreenBooks</h2><div class="grid">
     <div class="tile wide" onclick="go('tutor')"><b>👨‍🏫 Ustoz AI</b><span>${t("tutorIntro")}</span></div>
     <div class="tile wide" onclick="go('exam')"><b>📝 ${TT("Imtihonlar", "Экзамены", "Exams")}</b><span>${TT("Haqiqiy imtihon muhiti: vaqt, savollar xaritasi, natija va tahlil", "Как настоящий экзамен: таймер, карта вопросов, результат", "A real exam setting: timer, question map, result and review")}</span></div>
+    <div class="tile wide" onclick="openCw()"><b>🧩 ${TT("Krossvordlar", "Кроссворды", "Crosswords")}</b><span>${TT("Har kuni yangi krossvord, skanvord va retro gazeta krossvordlari — reyting bilan", "Каждый день новые кроссворды и сканворды, ретро-газета, рейтинг", "A new crossword and scanword every day, retro newspaper style, leaderboard")}</span></div>
     <div class="tile" onclick="link('student')"><b>${t("student")}</b><span>${t("studentSub")}</span></div>
     ${p.sections.map((s) => `<div class="tile" onclick="section('${s.key}')"><b>${esc(s.title)}</b><span>${esc(s.intro)}</span></div>`).join("")}
     </div>`;
+}
+function openCw() {
+  haptic();
+  // initData yangi sahifaga ham o'tsin
+  location.href = "krossvord.html" + (location.hash && location.hash.includes("tgWebAppData") ? location.hash : "#tgWebAppData=" + encodeURIComponent(tg?.initData || "") + "&tgWebAppVersion=" + encodeURIComponent(tg?.version || "7.0"));
 }
 function section(key) {
   haptic();
