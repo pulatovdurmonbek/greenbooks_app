@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>EPS-TOPIK · GreenBooks</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="./vendor/noswipe.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1f5;--panel:#fff;--ink:#13233a;--mute:#5f6e82;--line:#d4dbe5;--red:#c8302e;--blue:#1f4fa3;--blue2:#e3ebf8;--ok:#1f8a4c;--okbg:#e2f3e8;--bad:#c0392b;--badbg:#fbe6e3;
+  --f:"Onest",system-ui,sans-serif;--k:"Noto Sans KR","Apple SD Gothic Neo",sans-serif;--safe:env(safe-area-inset-bottom,0px)}
+[data-theme=dark]{--bg:#0b1220;--panel:#131d2e;--ink:#e7edf6;--mute:#93a1b5;--line:#25324a;--blue:#6f9cf0;--blue2:#1b2a46;--okbg:#14301f;--badbg:#3a1a18;--red:#ef5b57}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--f);overscroll-behavior:none}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.ko{font-family:var(--k)}
+.wrap{max-width:640px;margin:0 auto;padding:12px 14px calc(28px + var(--safe))}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.back{border:0;background:var(--panel);border-radius:10px;padding:8px 12px;font-weight:700;border:1px solid var(--line)}
+.top h2{margin:0;font-size:18px;line-height:1.2;flex:1}
+/* bosh sahifa */
+.mast{position:relative;padding:18px 16px 16px;border-radius:16px;background:var(--ink);color:#fff;overflow:hidden;margin-bottom:14px}
+.mast .big{font:900 44px/1 var(--k);letter-spacing:-.02em;margin:0}
+.mast .big i{font-style:normal;color:#ff7b77}
+.mast p{margin:6px 0 0;color:#c4cede;font-size:13.5px;max-width:30em}
+.mast .yy{position:absolute;right:-26px;top:-26px;width:120px;height:120px;border-radius:50%;background:conic-gradient(from 180deg,var(--red) 0 50%,#2d63c8 50% 100%);opacity:.9}
+.stats{display:flex;gap:18px;margin-top:14px}
+.stats div b{display:block;font:800 22px var(--f)}.stats div span{font-size:12px;color:#aab6c8}
+h3{font-size:13px;color:var(--mute);margin:18px 2px 8px;font-weight:700}
+.trk{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
+.trk .n{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font:900 18px var(--k);color:#fff}
+.trk b{display:block;font-size:16px}.trk small{color:var(--mute);font-size:12.5px;display:block;line-height:1.35}
+.bar{height:5px;background:var(--line);border-radius:9px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.pc{font-weight:800;font-size:13px;color:var(--mute)}
+.act{display:flex;flex-direction:column;gap:8px}
+.btn{border:0;border-radius:12px;padding:13px 14px;font-weight:800;background:var(--blue);color:#fff;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.btn small{font-weight:500;opacity:.85;font-size:12.5px}
+.btn.alt{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.btn.red{background:var(--red)}
+.btn.c{justify-content:center;text-align:center}
+.note{font-size:12.5px;color:var(--mute);margin:10px 2px}
+/* darslar */
+.ls{display:flex;flex-direction:column;gap:6px}
+.li{display:grid;grid-template-columns:30px 1fr 22px;gap:10px;align-items:center;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:10px}
+.li .k{font-weight:800;color:var(--mute);font-size:13px}
+.li.dn .k{color:var(--ok)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.card h4{margin:0 0 8px;font-size:15px}
+.card p{margin:0 0 8px}
+.goal{border-left:4px solid var(--red)}
+table.w{width:100%;border-collapse:collapse;font-size:14px}
+table.w td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+table.w td:first-child{font:700 17px var(--k);white-space:nowrap}
+table.w .r{color:var(--mute);font-size:12.5px}
+.say{border:0;background:var(--blue2);border-radius:8px;padding:3px 7px;font-size:13px}
+.ex{padding:8px 0;border-bottom:1px solid var(--line)}.ex:last-child{border:0}
+.ex .ko{font-size:17px;font-weight:700}
+.ex .r{color:var(--mute);font-size:12.5px}
+/* savol */
+.q{font:700 17px/1.5 var(--k);margin:0 0 10px}
+.psg{font:16px/1.7 var(--k);background:var(--blue2);border-radius:10px;padding:10px 12px;margin-bottom:10px;white-space:pre-wrap}
+.opt{display:flex;gap:10px;width:100%;text-align:left;align-items:flex-start;background:var(--panel);border:1.5px solid var(--line);border-radius:11px;padding:11px 12px;margin-bottom:7px;font:16px/1.45 var(--k)}
+.opt .c{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--mute);display:grid;place-items:center;font:700 13px var(--f)}
+.opt.sel{border-color:var(--blue);background:var(--blue2)}.opt.sel .c{background:var(--blue);border-color:var(--blue);color:#fff}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}.opt.no{border-color:var(--bad);background:var(--badbg)}
+.why{font-size:13.5px;color:var(--mute);margin:4px 0 12px}
+/* UBT */
+.ubt{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;margin:-12px -14px 12px;padding:10px 14px;display:flex;align-items:center;gap:10px}
+.ubt .sec{font:900 15px var(--k)}
+.ubt .tm{margin-left:auto;font:800 18px var(--f);font-variant-numeric:tabular-nums;background:rgba(255,255,255,.12);padding:3px 10px;border-radius:8px}
+.ubt .tm.low{background:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-bottom:12px}
+.grid button{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:5px 0;font-size:12px;font-weight:700}
+.grid button.a{background:var(--blue);color:#fff;border-color:var(--blue)}
+.grid button.cur{outline:2px solid var(--red);outline-offset:1px}
+.nav{display:flex;gap:8px;margin-top:6px}.nav .btn{flex:1}
+.play{display:flex;align-items:center;gap:12px;background:var(--blue2);border-radius:12px;padding:12px;margin-bottom:10px}
+.play button{width:52px;height:52px;border-radius:50%;border:0;background:var(--blue);color:#fff;font-size:20px;flex:none}
+.play button:disabled{opacity:.45}
+.play small{color:var(--mute);display:block}
+/* natija */
+.score{text-align:center;padding:20px 14px}
+.score .s{font:900 60px/1 var(--f)}.score .s small{font-size:20px;color:var(--mute)}
+.badge{display:inline-block;margin-top:8px;padding:5px 12px;border-radius:99px;font-weight:800;font-size:13px}
+/* chat */
+.chat{display:flex;flex-direction:column;gap:8px;padding-bottom:90px}
+.m{max-width:88%;padding:9px 12px;border-radius:14px;white-space:pre-wrap;font-size:15px;line-height:1.5}
+.m.u{align-self:flex-end;background:var(--blue);color:#fff;border-bottom-right-radius:4px}
+.m.t{align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:4px}
+.m.t b.nm{display:block;font-size:12px;color:var(--red);margin-bottom:2px}
+.inp{position:fixed;left:0;right:0;bottom:0;background:var(--bg);padding:8px 12px calc(8px + var(--safe));border-top:1px solid var(--line)}
+.inp .row{max-width:640px;margin:0 auto;display:flex;gap:8px}
+.inp textarea{flex:1;resize:none;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--panel);height:44px;max-height:110px}
+.inp button{border:0;background:var(--red);color:#fff;border-radius:12px;padding:0 16px;font-weight:800}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:8px}
+.chips button{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:6px 11px;font-size:13px}
+.load{color:var(--mute);text-align:center;padding:30px 0}
+.dots::after{content:"";animation:d 1.2s steps(4) infinite}@keyframes d{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+@media (prefers-reduced-motion:reduce){.dots::after{animation:none;content:"…"}}
+</style>
+</head>
+<body>
+<div class="wrap" id="V"><div class="load dots">Yuklanmoqda</div></div>
+<script>
+const tg = window.Telegram?.WebApp;
+try { tg?.ready(); tg?.expand(); } catch {}
+if (tg?.colorScheme === "dark") document.documentElement.dataset.theme = "dark";
+const API = "https://zupzvekirthvknydjjga.supabase.co/functions/v1/eps/api/";
+const V = document.getElementById("V");
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const LS = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+async function api(a, b = {}) {
+  try {
+    const r = await fetch(API + a + "?forceFunctionRegion=ap-southeast-1", { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ initData: tg?.initData || "", ...b }) });
+    return await r.json();
+  } catch { return { error: "net" }; }
+}
+const ERR = { limit: "Bugungi limit tugadi. Ertaga davom etamiz.", ai_busy: "Ustoz hozir band, birozdan keyin qayta urinib ko'ring.", net: "Internet aloqasini tekshiring.", auth: "Bo'limni Telegram ichidagi GreenBooks orqali oching." };
+const errTxt = (e) => ERR[e] || ERR[String(e).split(" ")[0]] || "Xatolik: " + e;
+const hap = (t) => { try { tg?.HapticFeedback?.impactOccurred(t || "light"); } catch {} };
+const toGB = () => { location.href = "./" + (location.hash || ""); };
+const COL = { zero: "#2e9e6a", mid: "#1f4fa3", pro: "#c8302e" };
+const HAN = { zero: "기초", mid: "중급", pro: "실전" };
+let PLAN = null, TRACK = LS.get("eps_track", "zero");
+
+// 🔊 koreyscha talaffuz (telefon ovozi)
+function speak(t) {
+  try { const u = new SpeechSynthesisUtterance(t); u.lang = "ko-KR"; u.rate = .85; const v = speechSynthesis.getVoices().find((x) => /ko/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch {}
+}
+const done = () => LS.get("eps_done", {});
+
+// ------------------------------------------------------------- bosh sahifa
+async function home() {
+  scrollTo(0, 0);
+  if (!PLAN) { V.innerHTML = `<div class="load dots">Yuklanmoqda</div>`; PLAN = await api("plan"); }
+  if (PLAN.error) { V.innerHTML = `<div class="top"><button class="back" onclick="toGB()">←</button><h2>EPS-TOPIK</h2></div><div class="card">${esc(errTxt(PLAN.error))}</div><button class="btn c" onclick="PLAN=null;home()">Qayta urinish</button>`; PLAN = null; return; }
+  const d = done();
+  const tr = Object.entries(PLAN.tracks).map(([k, t]) => {
+    const n = t.lessons.filter((_, i) => d[k + ":" + i]).length, p = Math.round(n / t.lessons.length * 100);
+    return `<button class="trk" onclick="track('${k}')"><span class="n ko" style="background:${COL[k]}">${HAN[k]}</span><span><b>${esc(t.name)} o'qitish</b><small>${esc(t.about)}</small><span class="bar"><i style="width:${p}%"></i></span></span><span class="pc">${n}/${t.lessons.length}</span></button>`;
+  }).join("");
+  V.innerHTML = `<div class="top"><button class="back" onclick="toGB()" aria-label="GreenBooks'ga qaytish">←</button><h2>EPS-TOPIK tayyorlov</h2></div>
+  <div class="mast"><span class="yy"></span><p class="big ko">한국어 <i>EPS</i></p>
+    <p>Ustoz Min faqat EPS-TOPIK uchun o'qitadi: alifbodan imtihongacha. UBT sinovi haqiqiy imtihon kabi: 20 o'qish + 20 tinglash, 50 daqiqa, 200 ball.</p>
+    <div class="stats"><div><b>${PLAN.best ?? "—"}</b><span>eng yaxshi ball /200</span></div><div><b>${PLAN.tests || 0}</b><span>UBT sinovlari</span></div><div><b>${Object.keys(d).length}</b><span>o'tilgan dars</span></div></div></div>
+  <div class="act">
+    <button class="btn red" onclick="startTest(false)"><span>📝 UBT sinov imtihoni<br><small>40 savol · 50 daqiqa · natija 200 balldan</small></span><span>›</span></button>
+    <button class="btn" onclick="startTest(true)"><span>⚡ Tezkor mashq<br><small>10 savol, vaqt cheklovisiz, javob darhol ko'rinadi</small></span><span>›</span></button>
+    <button class="btn alt" onclick="chat()"><span>👨‍🏫 Ustoz Min bilan suhbat<br><small>Faqat EPS-TOPIK savollari: so'z, grammatika, taktika</small></span><span>›</span></button>
+  </div>
+  <h3>O'qitish bosqichlari</h3>${tr}
+  ${PLAN.last?.length ? `<h3>Oxirgi UBT natijalari</h3><div class="card">${PLAN.last.map((x) => `<div style="display:flex;justify-content:space-between;padding:4px 0"><span>${new Date(x.at).toLocaleDateString("uz")}</span><span>O'qish ${x.r}/20 · Tinglash ${x.l}/20</span><b>${x.score}</b></div>`).join("")}</div>` : ""}
+  <p class="note">Savollar EPS-TOPIK uslubida tuzilgan mashq savollari, rasmiy imtihon savollari emas. O'tish uchun kamida 80 ball kerak, lekin tanlov ball bo'yicha raqobatli. Imtihon sanalarini eps.go.kr va Tashqi mehnat migratsiyasi agentligidan tekshiring.</p>`;
+}
+
+// ------------------------------------------------------------- bosqich va dars
+function track(k) {
+  TRACK = k; LS.set("eps_track", k); scrollTo(0, 0);
+  const t = PLAN.tracks[k], d = done();
+  V.innerHTML = `<div class="top"><button class="back" onclick="home()">←</button><h2>${esc(t.name)} o'qitish <span class="ko" style="color:${COL[k]}">${HAN[k]}</span></h2></div>
+  <p class="note" style="margin-top:0">${esc(t.about)}. Har dars oxirida 5 savollik mashq bor: 60% va undan ko'p to'g'ri javob — dars o'tildi.</p>
+  <div class="ls">${t.lessons.map((l, i) => `<button class="li${d[k + ":" + i] ? " dn" : ""}" onclick="lesson('${k}',${i})"><span class="k">${d[k + ":" + i] ? "✓" : i + 1}</span><span>${esc(l)}</span><span>›</span></button>`).join("")}</div>`;
+}
+
+let LES = null;
+async function lesson(k, n) {
+  scrollTo(0, 0);
+  const t = PLAN.tracks[k];
+  V.innerHTML = `<div class="top"><button class="back" onclick="track('${k}')">←</button><h2>${n + 1}. ${esc(t.lessons[n])}</h2></div><div class="load"><span class="dots">Ustoz Min darsni tayyorlayapti</span><br><small>Birinchi ochilishda 10–30 soniya</small></div>`;
+  const r = await api("lesson", { track: k, n });
+  if (r.error) { V.innerHTML = `<div class="top"><button class="back" onclick="track('${k}')">←</button><h2>${esc(t.lessons[n])}</h2></div><div class="card">${esc(errTxt(r.error))}</div><button class="btn c" onclick="lesson('${k}',${n})">Qayta urinish</button>`; return; }
+  const L = r.lesson; LES = { k, n, L, ans: [] };
+  const w = (L.words || []).map((x) => `<tr><td>${esc(x.ko)}</td><td>${esc(x.uz)}<div class="r">${esc(x.rom)}</div></td><td><button class="say" onclick="speak(${esc(JSON.stringify(x.ko))})" aria-label="Eshitish">🔊</button></td></tr>`).join("");
+  const ex = (L.examples || []).map((x) => `<div class="ex"><div class="ko">${esc(x.ko)} <button class="say" onclick="speak(${esc(JSON.stringify(x.ko))})" aria-label="Eshitish">🔊</button></div><div class="r">${esc(x.rom)}</div><div>${esc(x.uz)}</div></div>`).join("");
+  V.innerHTML = `<div class="top"><button class="back" onclick="track('${k}')">←</button><h2>${n + 1}. ${esc(L.title || t.lessons[n])}</h2></div>
+  ${L.goal ? `<div class="card goal"><b>Maqsad:</b> ${esc(L.goal)}</div>` : ""}
+  <div class="card"><h4>👨‍🏫 Tushuntirish</h4>${(L.explain || []).map((p) => `<p>${esc(p)}</p>`).join("")}</div>
+  ${w ? `<div class="card"><h4>📒 Lug'at</h4><table class="w">${w}</table></div>` : ""}
+  ${ex ? `<div class="card"><h4>💬 Misollar</h4>${ex}</div>` : ""}
+  ${L.tips?.length ? `<div class="card"><h4>🎯 EPS imtihoni uchun</h4>${L.tips.map((p) => `<p>• ${esc(p)}</p>`).join("")}</div>` : ""}
+  <div class="card"><h4>✍️ Mashq</h4><div id="QZ"></div></div>
+  <div class="act"><button class="btn alt" onclick="chat(${esc(JSON.stringify("Dars: " + (L.title || t.lessons[n])))})"><span>👨‍🏫 Shu dars bo'yicha Ustozdan so'rash</span><span>›</span></button>
+  ${n + 1 < t.lessons.length ? `<button class="btn" onclick="lesson('${k}',${n + 1})"><span>Keyingi dars: ${esc(t.lessons[n + 1])}</span><span>›</span></button>` : ""}</div>`;
+  quiz();
+}
+function quiz() {
+  const { L, ans } = LES, el = document.getElementById("QZ");
+  el.innerHTML = (L.quiz || []).map((q, i) => {
+    const a = ans[i];
+    return `<div style="margin-bottom:10px"><p class="q">${i + 1}. ${esc(q.q)}</p>${q.options.map((o, j) => `<button class="opt${a === undefined ? "" : j === q.answer ? " ok" : j === a ? " no" : ""}" ${a === undefined ? `onclick="qa(${i},${j})"` : "disabled"}><span class="c">${j + 1}</span><span>${esc(o)}</span></button>`).join("")}${a !== undefined ? `<p class="why">${a === q.answer ? "✅ To'g'ri." : "❌ Noto'g'ri."} ${esc(q.why || "")}</p>` : ""}</div>`;
+  }).join("");
+  const tot = L.quiz?.length || 0, got = ans.filter((a, i) => a === L.quiz[i].answer).length;
+  if (tot && ans.filter((a) => a !== undefined).length === tot) {
+    const pass = got / tot >= .6;
+    if (pass) { const d = done(); d[LES.k + ":" + LES.n] = 1; LS.set("eps_done", d); }
+    el.insertAdjacentHTML("beforeend", `<div class="card" style="margin:0;background:${pass ? "var(--okbg)" : "var(--badbg)"}"><b>${got}/${tot} to'g'ri.</b> ${pass ? "Dars o'tildi ✓" : "Darsni yana bir ko'rib chiqing va qayta ishlang."} ${pass ? "" : `<button class="say" onclick="LES.ans=[];quiz()">Qayta</button>`}</div>`);
+  }
+}
+function qa(i, j) { LES.ans[i] = j; hap(j === LES.L.quiz[i].answer ? "light" : "heavy"); quiz(); }
+
+// ------------------------------------------------------------- UBT sinov
+let T = null, TIMER = 0;
+async function startTest(mini) {
+  scrollTo(0, 0);
+  V.innerHTML = `<div class="load dots">Savollar tayyorlanmoqda</div>`;
+  const r = await api("test", { mini });
+  if (r.error || !r.reading?.length) { V.innerHTML = `<div class="top"><button class="back" onclick="home()">←</button><h2>UBT sinov</h2></div><div class="card">${esc(errTxt(r.error || "bo'sh"))}</div>`; return; }
+  const items = [...r.reading, ...r.listening];
+  T = { mini, items, nr: r.reading.length, ans: {}, i: 0, plays: {}, sec: "r", end: 0, audio: {} };
+  if (mini) return show();
+  V.innerHTML = `<div class="top"><button class="back" onclick="home()">←</button><h2>UBT sinov imtihoni</h2></div>
+  <div class="card"><h4>Imtihon tartibi</h4>
+  <p>1. <b class="ko">읽기</b> (o'qish): ${T.nr} savol, 25 daqiqa.</p><p>2. <b class="ko">듣기</b> (tinglash): ${items.length - T.nr} savol, 25 daqiqa. Yozuv har savol guruhida <b>bir marta</b> eshittiriladi — haqiqiy UBT kabi.</p>
+  <p>Har savol 5 ball, jami 200 ball. Javob berilgan savol raqami ko'k bo'ladi. Vaqt tugasa, bo'lim avtomatik yopiladi.</p>
+  <p class="note" style="margin:0">Quloqchin taqib oling va jim joyda ishlang.</p></div>
+  <button class="btn red c" onclick="go('r')">Boshlash — 읽기</button>`;
+  prefetch();
+}
+async function prefetch() {
+  // tinglash yozuvlari o'qish bo'limi vaqtida tayyorlanadi
+  const keys = [...new Set(T.items.filter((x) => x.section === "listening" && !x.audio).map((x) => x.key))];
+  for (const k of keys) {
+    if (!T || T.audio[k]) continue;
+    const r = await api("audio", { key: k });
+    if (T) T.audio[k] = r.url || r.data || (r.script ? { tts: r.script } : null);
+  }
+}
+function go(sec) {
+  T.sec = sec; T.i = sec === "r" ? 0 : T.nr;
+  T.end = Date.now() + 25 * 60 * 1000;
+  clearInterval(TIMER); TIMER = setInterval(tick, 1000); show();
+}
+function tick() {
+  if (!T || T.mini) return;
+  const left = Math.max(0, T.end - Date.now()), el = document.getElementById("TM");
+  if (el) { el.textContent = String(Math.floor(left / 60000)).padStart(2, "0") + ":" + String(Math.floor(left / 1000) % 60).padStart(2, "0"); el.classList.toggle("low", left < 180000); }
+  if (!left) { T.sec === "r" ? sectionEnd() : finish(); }
+}
+function sectionEnd() {
+  clearInterval(TIMER); stopAudio();
+  V.innerHTML = `<div class="card" style="margin-top:20px"><h4>읽기 bo'limi yakunlandi</h4><p>Javob berildi: ${Object.keys(T.ans).filter((i) => i < T.nr).length}/${T.nr}. Endi tinglash bo'limi: 25 daqiqa.</p></div><button class="btn red c" onclick="go('l')">Boshlash — 듣기</button>`;
+}
+let AU = null;
+function stopAudio() { try { AU?.pause(); speechSynthesis.cancel(); } catch {} }
+function first(i) { const it = T.items[i], p = T.items[i - 1]; return !p || p.key !== it.key || p.section !== it.section; }
+function show() {
+  scrollTo(0, 0);
+  const it = T.items[T.i], lis = it.section === "listening";
+  const lo = T.mini ? 0 : (T.sec === "r" ? 0 : T.nr), hi = T.mini ? T.items.length : (T.sec === "r" ? T.nr : T.items.length);
+  const grid = T.items.slice(lo, hi).map((_, j) => `<button class="${T.ans[lo + j] !== undefined ? "a" : ""}${lo + j === T.i ? " cur" : ""}" onclick="jump(${lo + j})">${lo + j + 1}</button>`).join("");
+  const a = T.ans[T.i], rev = T.mini && a !== undefined;
+  let gi = T.i; while (gi > 0 && !first(gi)) gi--;
+  const key = it.key, played = T.plays[key] || 0, canPlay = T.mini || played < 1;
+  V.innerHTML = `<div class="ubt"><span class="sec">${lis ? "듣기 · Tinglash" : "읽기 · O'qish"}</span>${T.mini ? `<span style="margin-left:auto"></span><button class="back" style="padding:4px 10px" onclick="home()">Chiqish</button>` : `<span class="tm" id="TM">25:00</span>`}</div>
+  <div class="grid">${grid}</div>
+  ${it.title && !lis ? `<p class="note" style="margin:0 0 6px">${esc(it.title)}</p>` : ""}
+  ${lis ? `<div class="play"><button id="PB" onclick="playA('${esc(key)}')" ${canPlay ? "" : "disabled"} aria-label="Eshitish">▶</button><div><b>${played ? "Yozuv eshitildi" : "Yozuvni eshiting"}</b><small>${T.mini ? "Mashqda istalgancha eshitish mumkin" : "Bir marta eshittiriladi"}${gi !== T.i ? ` · ${gi + 1}-savol bilan bir yozuv` : ""}</small></div></div>` : ""}
+  ${it.passage ? `<div class="psg">${esc(it.passage)}</div>` : ""}
+  <p class="q">${T.i + 1}. ${esc(it.q)}</p>
+  ${it.options.map((o, j) => `<button class="opt${rev ? (j === it.answer ? " ok" : j === a ? " no" : "") : a === j ? " sel" : ""}" ${rev ? "disabled" : `onclick="pick(${j})"`}><span class="c">${j + 1}</span><span>${esc(o)}</span></button>`).join("")}
+  ${rev ? `<p class="why">${a === it.answer ? "✅ To'g'ri." : "❌ Noto'g'ri."} ${esc(it.explain)}${lis && it.script ? `<br><span class="ko" style="white-space:pre-wrap">${esc(it.script)}</span>` : ""}</p>` : ""}
+  <div class="nav">${T.i > lo ? `<button class="btn alt c" onclick="jump(${T.i - 1})">‹ Oldingi</button>` : ""}
+  ${T.i < hi - 1 ? `<button class="btn c" onclick="jump(${T.i + 1})">Keyingi ›</button>` : `<button class="btn red c" onclick="${T.mini || T.sec === "l" ? "finish()" : "sectionEnd()"}">${T.mini || T.sec === "l" ? "Yakunlash" : "읽기 ni yakunlash"}</button>`}</div>`;
+  tick();
+}
+function jump(i) { stopAudio(); T.i = i; show(); }
+function pick(j) { T.ans[T.i] = j; hap(); show(); }
+async function playA(key) {
+  const b = document.getElementById("PB"); if (b) { b.disabled = true; b.textContent = "…"; }
+  let src = T.audio[key] ?? T.items.find((x) => x.key === key)?.audio;
+  if (!src) { const r = await api("audio", { key }); src = r.url || r.data || (r.script ? { tts: r.script } : null); T.audio[key] = src; }
+  T.plays[key] = (T.plays[key] || 0) + 1;
+  const reset = () => { const p = document.getElementById("PB"); if (!p) return; if (T?.mini) { p.disabled = false; p.textContent = "▶"; } else p.textContent = "✓"; };
+  if (typeof src === "string") {
+    stopAudio(); AU = new Audio(src); AU.onended = reset;
+    if (b) b.textContent = "♪";
+    AU.play().catch(() => { const it = T.items.find((x) => x.key === key); if (it?.script) ttsLocal(it.script, reset); });
+  } else {
+    const it = T.items.find((x) => x.key === key);
+    ttsLocal(src?.tts || it?.script || "", reset);
+  }
+}
+function ttsLocal(script, cb) {
+  // zaxira: telefon ovozi (server yozuvi bo'lmasa)
+  try {
+    const parts = String(script).split(/\n+/).map((l) => l.replace(/^(남자|여자|남|여)\s*:\s*/, "")).filter(Boolean);
+    speechSynthesis.cancel();
+    parts.forEach((p, i) => { const u = new SpeechSynthesisUtterance(p); u.lang = "ko-KR"; u.rate = .9; u.pitch = /^남/.test(String(script).split(/\n+/)[i] || "") ? .8 : 1.1; if (i === parts.length - 1) u.onend = cb; speechSynthesis.speak(u); });
+  } catch { cb(); }
+}
+async function finish() {
+  clearInterval(TIMER); stopAudio();
+  const it = T.items, okR = it.slice(0, T.nr).filter((x, i) => T.ans[i] === x.answer).length, okL = it.slice(T.nr).filter((x, i) => T.ans[T.nr + i] === x.answer).length;
+  T.res = { okR, okL, r: await api("result", { r: okR, l: okL, mini: T.mini }) };
+  PLAN = null; resView();
+}
+function resView() {
+  const it = T.items, { okR, okL, r } = T.res;
+  const max = it.length * 5, sc = (okR + okL) * 5, pass = T.mini ? sc / max >= .5 : sc >= 80;
+  const wrong = it.map((x, i) => ({ x, i })).filter(({ x, i }) => T.ans[i] !== x.answer);
+  scrollTo(0, 0);
+  V.innerHTML = `<div class="top"><button class="back" onclick="home()">←</button><h2>${T.mini ? "Mashq natijasi" : "UBT natijasi"}</h2></div>
+  <div class="card score"><div class="s">${sc}<small>/${max}</small></div>
+  <div>O'qish: <b>${okR}/${T.nr}</b> · Tinglash: <b>${okL}/${it.length - T.nr}</b></div>
+  <span class="badge" style="background:${pass ? "var(--okbg)" : "var(--badbg)"};color:${pass ? "var(--ok)" : "var(--bad)"}">${T.mini ? (pass ? "Yaxshi" : "Ko'proq mashq kerak") : (pass ? "80 balldan o'tdingiz" : "80 balldan past")}</span>
+  ${!T.mini && r.best ? `<p class="note">Eng yaxshi natijangiz: ${r.best}/200. Tanlov ball bo'yicha bo'lgani uchun iloji boricha yuqori ball oling.</p>` : ""}</div>
+  ${wrong.length ? `<h3>Xatolar tahlili (${wrong.length})</h3>${wrong.map(({ x, i }) => `<div class="card"><p class="note" style="margin:0 0 4px">${i + 1}-savol · ${x.section === "listening" ? "듣기" : "읽기"}</p>${x.passage ? `<div class="psg">${esc(x.passage)}</div>` : ""}${x.script ? `<div class="psg">${esc(x.script)}</div>` : ""}<p class="q">${esc(x.q)}</p>
+    <p>Sizning javobingiz: <b>${T.ans[i] === undefined ? "javob berilmagan" : esc(x.options[T.ans[i]])}</b><br>To'g'ri javob: <b style="color:var(--ok)">${esc(x.options[x.answer])}</b></p>
+    <button class="say" onclick="askWrong(${i})">👨‍🏫 Ustoz tushuntirsin</button></div>`).join("")}` : ""}
+  <div class="act"><button class="btn red" onclick="startTest(${T.mini})"><span>Yana bir sinov</span><span>›</span></button></div>`;
+}
+function askWrong(i) {
+  const x = T.items[i];
+  const ctx = `${x.passage ? "Matn: " + x.passage + "\n" : ""}${x.script ? "Yozuv: " + x.script + "\n" : ""}Savol: ${x.q}\nVariantlar: ${x.options.map((o, j) => j + 1 + ") " + o).join("; ")}\nO'quvchi javobi: ${T.ans[i] === undefined ? "yo'q" : x.options[T.ans[i]]}\nTo'g'ri javob: ${x.options[x.answer]}`;
+  chat("Nega bu savolda to'g'ri javob shu? Tushuntirib bering.", ctx, resView);
+}
+
+// ------------------------------------------------------------- Ustoz Min
+let HIST = LS.get("eps_chat", []), BUSY = false, BACK = null;
+function chat(pre, ctx, back) {
+  BACK = back || (LES && pre?.startsWith("Dars:") ? ((k, n) => () => lesson(k, n))(LES.k, LES.n) : null);
+  scrollTo(0, 0);
+  const chips = ["Hangul'ni qanday tez o'rganaman?", "EPS'da eng ko'p uchraydigan 10 so'z", "-아서/어서 va -니까 farqi", "Tinglashda qanday taktika qo'llay?", "Xavfsizlik belgilari so'zlari"];
+  V.innerHTML = `<div class="top"><button class="back" onclick="BACK?BACK():home()">←</button><h2>👨‍🏫 Ustoz Min <small class="ko" style="color:var(--mute);font-weight:500">EPS 선생님</small></h2><button class="say" onclick="HIST=[];LS.set('eps_chat',[]);chat()">Tozalash</button></div>
+  <div class="chat" id="CH"></div>
+  <div class="inp"><div class="row" style="display:block"><div class="chips">${chips.map((c) => `<button onclick="send(${esc(JSON.stringify(c))})">${esc(c)}</button>`).join("")}</div>
+  <div class="row"><textarea id="TX" rows="1" placeholder="EPS-TOPIK bo'yicha savol yozing…" aria-label="Savol"></textarea><button onclick="send()" aria-label="Yuborish">➤</button></div></div></div>`;
+  draw();
+  if (ctx) send(pre, ctx); else if (pre) document.getElementById("TX").value = pre + ": ";
+}
+const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|\n)\s*[*-] /g, "$1• ").replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<i>$2</i>");
+function draw(wait) {
+  const el = document.getElementById("CH"); if (!el) return;
+  el.innerHTML = (HIST.length ? "" : `<div class="m t"><b class="nm">Ustoz Min</b>Annyeonghaseyo! 안녕하세요! Men faqat EPS-TOPIK bo'yicha o'qitaman: alifbo, so'zlar, grammatika, o'qish va tinglash savollari, imtihon taktikasi. Darajangiz: ${esc(PLAN?.tracks?.[TRACK]?.name || "0 dan")}. Savolingizni yozing.</div>`)
+    + HIST.map((h) => `<div class="m ${h.me ? "u" : "t"}">${h.me ? esc(h.t) : `<b class="nm">Ustoz Min</b>${md(h.t)}`}</div>`).join("")
+    + (wait ? `<div class="m t"><span class="dots">Yozmoqda</span></div>` : "");
+  scrollTo(0, document.body.scrollHeight);
+}
+async function send(text, ctx) {
+  const tx = document.getElementById("TX"); const q = (text ?? tx?.value ?? "").trim();
+  if (!q || BUSY) return;
+  if (tx) tx.value = "";
+  BUSY = true; HIST.push({ me: 1, t: q }); draw(true);
+  const r = await api("ask", { q, ctx, track: TRACK, history: HIST.slice(-9, -1) });
+  BUSY = false;
+  HIST.push({ me: 0, t: r.a || errTxt(r.error) }); HIST = HIST.slice(-30); LS.set("eps_chat", HIST); draw();
+}
+
+try { tg?.BackButton?.hide(); } catch {}
+home();
+</script>
+</body>
+</html>

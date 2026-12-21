@@ -303,6 +303,7 @@ function home() {
     <h2>GreenBooks</h2><div class="grid">
     <div class="tile wide" onclick="go('tutor')"><b>👨‍🏫 Ustoz AI</b><span>${t("tutorIntro")}</span></div>
     <div class="tile wide" onclick="go('exam')"><b>📝 ${TT("Imtihonlar", "Экзамены", "Exams")}</b><span>${TT("Haqiqiy imtihon muhiti: vaqt, savollar xaritasi, natija va tahlil", "Как настоящий экзамен: таймер, карта вопросов, результат", "A real exam setting: timer, question map, result and review")}</span></div>
+    <div class="tile wide" onclick="openEps()"><b>🇰🇷 EPS-TOPIK</b><span>${TT("Koreyaga ishga borish imtihoni: Ustoz Min 0 dan o'qitadi, 3 bosqich (0 dan, o'rtacha, mukammal) va UBT sinov imtihoni — 40 savol, 50 daqiqa", "Подготовка к EPS-TOPIK: учитель с нуля, 3 уровня и пробный UBT — 40 вопросов, 50 минут", "EPS-TOPIK prep: a teacher from zero, 3 levels and a UBT mock exam — 40 questions, 50 minutes")}</span></div>
     <div class="tile wide" onclick="games()"><b>🎮 ${TT("O'yinlar", "Игры", "Games")}</b><span>${TT("Boshqotirmalar (krossvord, sudoku, so'z o'yinlari) va 30 dan ortiq o'yin: shaxmat, bilyard, tank, penalti, jang, poyga… Tekin, haftaning g'olibiga 7 kunlik Pro", "Кроссворды-миссии, онлайн-дуэль, рейтинг недели. Бесплатно — лучшему 7 дней Pro", "Crossword missions, online duels, weekly leaderboard. Free — the top player gets 7 days of Pro")}</span></div>
     <div class="tile" onclick="link('student')"><b>${t("student")}</b><span>${t("studentSub")}</span></div>
     ${p.sections.map((s) => `<div class="tile" onclick="section('${s.key}')"><b>${esc(s.title)}</b><span>${esc(s.intro)}</span></div>`).join("")}
@@ -1771,6 +1772,7 @@ function go(tab) {
 }
 document.querySelectorAll("nav button").forEach((b) => b.onclick = () => { haptic(); go(b.dataset.t); });
 const START = new URLSearchParams(location.search).get("v");
+function openEps() { location.href = "eps.html" + gHash(); }
 function goStart() { go("home"); if (START === "games") games(); }
 (async () => {
   if (!tg?.initData) { V.innerHTML = `<div class="ok"><b>📗</b><h2>GreenBooks</h2><p class="hint">${I.uz.noTg}</p></div>`; return; }
