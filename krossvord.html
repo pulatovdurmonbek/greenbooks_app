@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Krossvordlar · GreenBooks</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="./vendor/noswipe.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=Old+Standard+TT:wght@400;700&family=PT+Sans+Narrow:wght@400;700&family=PT+Serif:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -19,7 +20,7 @@
 .retro{--bg:#ece4cf;--panel:#f4eedd;--ink:#1b1b1b;--mute:#5e584b;--line:#b3aa92;--teal:#1b1b1b;--teal2:#1b1b1b;--cell:#faf6ea;--block:#1b1b1b;--word:#e9dfbf;--sel:#f2cf5b;--good:#1b1b1b;
   --gf:"PT Serif",Georgia,serif;--cf:"Old Standard TT",Georgia,serif;--clf:"Old Standard TT",Georgia,serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--cf)}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--cf);overscroll-behavior:none}
 body.retro{background-image:radial-gradient(rgba(40,30,10,.06) 1px,transparent 1px);background-size:3px 3px}
 [data-theme=dark] .retro,.retro[data-theme=dark]{color-scheme:light}
 button{font:inherit;color:inherit;cursor:pointer}
