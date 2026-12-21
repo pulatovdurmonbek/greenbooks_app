@@ -6,101 +6,193 @@
 <title>EPS-TOPIK · GreenBooks</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="./vendor/noswipe.js"></script>
+<script src="./vendor/eps_data.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#eef1f5;--panel:#fff;--ink:#13233a;--mute:#5f6e82;--line:#d4dbe5;--red:#c8302e;--blue:#1f4fa3;--blue2:#e3ebf8;--ok:#1f8a4c;--okbg:#e2f3e8;--bad:#c0392b;--badbg:#fbe6e3;
   --f:"Onest",system-ui,sans-serif;--k:"Noto Sans KR","Apple SD Gothic Neo",sans-serif;--safe:env(safe-area-inset-bottom,0px)}
 [data-theme=dark]{--bg:#0b1220;--panel:#131d2e;--ink:#e7edf6;--mute:#93a1b5;--line:#25324a;--blue:#6f9cf0;--blue2:#1b2a46;--okbg:#14301f;--badbg:#3a1a18;--red:#ef5b57}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--f);overscroll-behavior:none}
-button,input,textarea{font:inherit;color:inherit}
+button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer}
-button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button:disabled{cursor:default}
 .ko{font-family:var(--k)}
 .wrap{max-width:640px;margin:0 auto;padding:12px 14px calc(28px + var(--safe))}
 .top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.back{border:0;background:var(--panel);border-radius:10px;padding:8px 12px;font-weight:700;border:1px solid var(--line)}
+.back{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 12px;font-weight:700}
 .top h2{margin:0;font-size:18px;line-height:1.2;flex:1}
-/* bosh sahifa */
-.mast{position:relative;padding:18px 16px 16px;border-radius:16px;background:var(--ink);color:#fff;overflow:hidden;margin-bottom:14px}
-.mast .big{font:900 44px/1 var(--k);letter-spacing:-.02em;margin:0}
+.mast{position:relative;padding:18px 16px 16px;border-radius:16px;background:var(--ink);color:#fff;overflow:hidden;margin-bottom:12px}
+[data-theme=dark] .mast{background:#18243a}
+.mast .big{font:900 40px/1 var(--k);letter-spacing:-.02em;margin:0}
 .mast .big i{font-style:normal;color:#ff7b77}
 .mast p{margin:6px 0 0;color:#c4cede;font-size:13.5px;max-width:30em}
-.mast .yy{position:absolute;right:-26px;top:-26px;width:120px;height:120px;border-radius:50%;background:conic-gradient(from 180deg,var(--red) 0 50%,#2d63c8 50% 100%);opacity:.9}
+.mast .yy{position:absolute;right:-26px;top:-26px;width:110px;height:110px;border-radius:50%;background:conic-gradient(from 180deg,var(--red) 0 50%,#2d63c8 50% 100%);opacity:.9}
 .stats{display:flex;gap:18px;margin-top:14px}
 .stats div b{display:block;font:800 22px var(--f)}.stats div span{font-size:12px;color:#aab6c8}
 h3{font-size:13px;color:var(--mute);margin:18px 2px 8px;font-weight:700}
-.trk{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
-.trk .n{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font:900 18px var(--k);color:#fff}
-.trk b{display:block;font-size:16px}.trk small{color:var(--mute);font-size:12.5px;display:block;line-height:1.35}
-.bar{height:5px;background:var(--line);border-radius:9px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
-.pc{font-weight:800;font-size:13px;color:var(--mute)}
-.act{display:flex;flex-direction:column;gap:8px}
-.btn{border:0;border-radius:12px;padding:13px 14px;font-weight:800;background:var(--blue);color:#fff;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px}
-.btn small{font-weight:500;opacity:.85;font-size:12.5px}
-.btn.alt{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
-.btn.red{background:var(--red)}
-.btn.c{justify-content:center;text-align:center}
-.note{font-size:12.5px;color:var(--mute);margin:10px 2px}
-/* darslar */
-.ls{display:flex;flex-direction:column;gap:6px}
-.li{display:grid;grid-template-columns:30px 1fr 22px;gap:10px;align-items:center;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:10px}
-.li .k{font-weight:800;color:var(--mute);font-size:13px}
-.li.dn .k{color:var(--ok)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
 .card h4{margin:0 0 8px;font-size:15px}
 .card p{margin:0 0 8px}
 .goal{border-left:4px solid var(--red)}
+.btn{border:0;border-radius:12px;padding:13px 14px;font-weight:800;background:var(--blue);color:#fff;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%}
+.btn small{font-weight:500;opacity:.85;font-size:12.5px}
+.btn.alt{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.btn.red{background:var(--red)}
+.btn.c{justify-content:center;text-align:center}
+.act{display:flex;flex-direction:column;gap:8px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:2px;min-height:96px}
+.tile b{font-size:15px}.tile span{font-size:12.5px;color:var(--mute);line-height:1.35}
+.tile i{font-style:normal;font-size:22px}
+.note{font-size:12.5px;color:var(--mute);margin:10px 2px}
+.trk{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
+.trk .n{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font:900 17px var(--k);color:#fff}
+.trk b{display:block;font-size:16px}.trk small{color:var(--mute);font-size:12.5px;display:block;line-height:1.35}
+.bar{height:6px;background:var(--line);border-radius:9px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.pc{font-weight:800;font-size:13px;color:var(--mute)}
+.ls{display:flex;flex-direction:column;gap:6px}
+.li{display:grid;grid-template-columns:30px 1fr 22px;gap:10px;align-items:center;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:10px;width:100%}
+.li .k{font-weight:800;color:var(--mute);font-size:13px}
+.li.dn .k{color:var(--ok)}
+.cd{display:flex;align-items:center;gap:14px}
+.cd .num{font:900 46px/1 var(--f);color:var(--red)}
+.task{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.task:last-child{border:0}
+.task .ck{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;font-weight:900;color:#fff}
+.task.dn .ck{background:var(--ok);border-color:var(--ok)}
+.task.dn .tt{color:var(--mute);text-decoration:line-through}
+.task button.go{border:0;background:var(--blue2);color:var(--blue);border-radius:9px;padding:6px 10px;font-weight:800;font-size:13px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chips button{border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:7px 12px;font-size:13.5px}
+.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.opt3{display:flex;flex-direction:column;gap:8px}
+.opt3 button{display:flex;gap:12px;align-items:center;text-align:left;border:1.5px solid var(--line);background:var(--panel);border-radius:12px;padding:12px}
+.opt3 button.on{border-color:var(--blue);background:var(--blue2)}
+.opt3 b{display:block}.opt3 small{color:var(--mute)}
+.opt3 .ko{white-space:nowrap;min-width:44px;text-align:center}
+input[type=date],input[type=text],input[type=tel],select{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px;background:var(--panel)}
 table.w{width:100%;border-collapse:collapse;font-size:14px}
 table.w td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top}
 table.w td:first-child{font:700 17px var(--k);white-space:nowrap}
-table.w .r{color:var(--mute);font-size:12.5px}
-.say{border:0;background:var(--blue2);border-radius:8px;padding:3px 7px;font-size:13px}
-.ex{padding:8px 0;border-bottom:1px solid var(--line)}.ex:last-child{border:0}
-.ex .ko{font-size:17px;font-weight:700}
-.ex .r{color:var(--mute);font-size:12.5px}
-/* savol */
+.r{color:var(--mute);font-size:12.5px}
+.say{border:0;background:var(--blue2);border-radius:8px;padding:3px 8px;font-size:13px}
 .q{font:700 17px/1.5 var(--k);margin:0 0 10px}
+.ins{font:500 14px/1.45 var(--k);color:var(--mute);margin:0 0 8px}
 .psg{font:16px/1.7 var(--k);background:var(--blue2);border-radius:10px;padding:10px 12px;margin-bottom:10px;white-space:pre-wrap}
 .opt{display:flex;gap:10px;width:100%;text-align:left;align-items:flex-start;background:var(--panel);border:1.5px solid var(--line);border-radius:11px;padding:11px 12px;margin-bottom:7px;font:16px/1.45 var(--k)}
 .opt .c{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--mute);display:grid;place-items:center;font:700 13px var(--f)}
 .opt.sel{border-color:var(--blue);background:var(--blue2)}.opt.sel .c{background:var(--blue);border-color:var(--blue);color:#fff}
 .opt.ok{border-color:var(--ok);background:var(--okbg)}.opt.no{border-color:var(--bad);background:var(--badbg)}
+.pics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.pics .opt{flex-direction:column;align-items:center;justify-content:center;min-height:110px;margin:0;position:relative}
+.pics .opt .c{position:absolute;left:8px;top:8px}
+.pics .opt .e{font-size:54px;line-height:1}
+.bigpic{display:grid;place-items:center;font-size:96px;line-height:1;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:10px}
 .why{font-size:13.5px;color:var(--mute);margin:4px 0 12px}
-/* UBT */
-.ubt{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;margin:-12px -14px 12px;padding:10px 14px;display:flex;align-items:center;gap:10px}
-.ubt .sec{font:900 15px var(--k)}
-.ubt .tm{margin-left:auto;font:800 18px var(--f);font-variant-numeric:tabular-nums;background:rgba(255,255,255,.12);padding:3px 10px;border-radius:8px}
-.ubt .tm.low{background:var(--red)}
-.grid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-bottom:12px}
-.grid button{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:5px 0;font-size:12px;font-weight:700}
-.grid button.a{background:var(--blue);color:#fff;border-color:var(--blue)}
-.grid button.cur{outline:2px solid var(--red);outline-offset:1px}
-.nav{display:flex;gap:8px;margin-top:6px}.nav .btn{flex:1}
+.sign{display:flex;flex-direction:column;align-items:center;margin:0 auto 12px}
+.sign .s{width:150px;height:150px;display:grid;place-items:center;font-size:62px;position:relative;overflow:hidden}
+.sign .ban{border-radius:50%;border:14px solid #d62b26;background:#fff}
+.sign .ban::after{content:"";position:absolute;width:160px;height:14px;background:#d62b26;transform:rotate(-45deg)}
+.sign .must{border-radius:50%;background:#1d5fbf;border:6px solid #fff;box-shadow:0 0 0 3px #1d5fbf}
+.sign .warn{clip-path:polygon(50% 4%,98% 94%,2% 94%);background:#111;font-size:0}
+.sign .warn i{position:absolute;inset:0;clip-path:polygon(50% 14%,90% 89%,10% 89%);background:#f2c230;display:grid;place-items:center;padding-top:34px;font-size:46px;font-style:normal}
+.sign .info{border-radius:14px;background:#1e8a4a;height:120px}
+.sign .t{margin-top:8px;font:900 20px var(--k);background:#fff;color:#111;border:2px solid #111;padding:2px 10px;border-radius:4px}
 .play{display:flex;align-items:center;gap:12px;background:var(--blue2);border-radius:12px;padding:12px;margin-bottom:10px}
 .play button{width:52px;height:52px;border-radius:50%;border:0;background:var(--blue);color:#fff;font-size:20px;flex:none}
 .play button:disabled{opacity:.45}
 .play small{color:var(--mute);display:block}
-/* natija */
-.score{text-align:center;padding:20px 14px}
-.score .s{font:900 60px/1 var(--f)}.score .s small{font-size:20px;color:var(--mute)}
-.badge{display:inline-block;margin-top:8px;padding:5px 12px;border-radius:99px;font-weight:800;font-size:13px}
-/* chat */
-.chat{display:flex;flex-direction:column;gap:8px;padding-bottom:90px}
+.live{display:flex;flex-direction:column;gap:10px;padding-bottom:190px}
+.bub{max-width:92%;padding:10px 13px;border-radius:14px;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:4px;align-self:flex-start;white-space:pre-wrap}
+.bub.me{align-self:flex-end;background:var(--blue);color:#fff;border-color:var(--blue);border-bottom-left-radius:14px;border-bottom-right-radius:4px}
+.bub .nm{display:block;font-size:12px;color:var(--red);font-weight:800;margin-bottom:2px}
+.word{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center}
+.word .e{font-size:38px;text-align:center}
+.word .h{font:900 24px var(--k)}
+.dock{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:8px 12px calc(8px + var(--safe));z-index:5}
+.dock .row{max-width:640px;margin:0 auto;display:flex;gap:8px;flex-wrap:wrap}
+.dock .row .btn{flex:1;min-width:40%;padding:11px 12px}
+.chat{display:flex;flex-direction:column;gap:8px;padding-bottom:120px}
 .m{max-width:88%;padding:9px 12px;border-radius:14px;white-space:pre-wrap;font-size:15px;line-height:1.5}
 .m.u{align-self:flex-end;background:var(--blue);color:#fff;border-bottom-right-radius:4px}
 .m.t{align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:4px}
 .m.t b.nm{display:block;font-size:12px;color:var(--red);margin-bottom:2px}
-.inp{position:fixed;left:0;right:0;bottom:0;background:var(--bg);padding:8px 12px calc(8px + var(--safe));border-top:1px solid var(--line)}
-.inp .row{max-width:640px;margin:0 auto;display:flex;gap:8px}
 .inp textarea{flex:1;resize:none;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--panel);height:44px;max-height:110px}
-.inp button{border:0;background:var(--red);color:#fff;border-radius:12px;padding:0 16px;font-weight:800}
-.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:8px}
-.chips button{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:6px 11px;font-size:13px}
+.inp .send{border:0;background:var(--red);color:#fff;border-radius:12px;padding:0 16px;font-weight:800}
+.chipx{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:8px;width:100%}
+.chipx button{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:6px 11px;font-size:13px}
 .load{color:var(--mute);text-align:center;padding:30px 0}
 .dots::after{content:"";animation:d 1.2s steps(4) infinite}@keyframes d{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
 @media (prefers-reduced-motion:reduce){.dots::after{animation:none;content:"…"}}
+/* ===== UBT imtihon muhiti (planshet ekrani) ===== */
+body.ubtmode{background:#dfe5ec}
+.U{--u1:#0f3b6f;--u2:#2b6cb8;--ub:#e8eef6;color:#13233a;max-width:820px;margin:0 auto;min-height:100vh;background:#fff;display:flex;flex-direction:column}
+.U .uh{background:var(--u1);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
+.U .uh .lg{font:900 16px var(--f);letter-spacing:.02em}
+.U .uh .lg em{font-style:normal;color:#9cc3ff}
+.U .uh .sp{flex:1}
+.U .uh .x{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:8px;padding:5px 9px;font-size:12px}
+.U .info{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid #c8d3e0;background:var(--ub);font-size:11px}
+.U .info div{padding:6px 8px;border-right:1px solid #c8d3e0;min-width:0}.U .info div:last-child{border:0}
+.U .info b{display:block;font-size:12.5px;color:#13233a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.U .info span{color:#5b6b80}
+.U .tbar{display:flex;align-items:flex-end;gap:6px;padding:8px 12px 0;border-bottom:2px solid var(--u1)}
+.U .tab{border:1px solid #b6c4d6;border-bottom:0;background:#f4f7fb;border-radius:6px 6px 0 0;padding:6px 10px;font-weight:700;font-size:13px;color:#5b6b80}
+.U .tab.on{background:var(--u1);border-color:var(--u1);color:#fff}
+.U .tm{margin-left:auto;text-align:right;font-size:11px;color:#5b6b80;padding-bottom:4px}
+.U .tm b{display:block;font:800 20px var(--f);color:#c8302e;font-variant-numeric:tabular-nums}
+.U .body{flex:1;padding:14px 14px 10px}
+.U .qn{display:flex;gap:10px;align-items:flex-start}
+.U .qn .no{flex:none;background:var(--u1);color:#fff;font:800 15px var(--f);border-radius:6px;padding:3px 9px}
+.U .qn .qt{font:700 17px/1.5 var(--k)}
+.U .uins{font:500 14px/1.5 var(--k);color:#33465f;background:#f3f6fa;border-left:4px solid var(--u2);padding:6px 10px;margin:0 0 10px}
+.U .ch{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.U .ch button{display:flex;gap:12px;align-items:center;text-align:left;border:1.5px solid #c8d3e0;background:#fff;border-radius:8px;padding:12px;font:16px/1.45 var(--k);color:#13233a}
+.U .ch button .cn{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid #7d8ea5;display:grid;place-items:center;font:800 14px var(--f);color:#33465f}
+.U .ch button.sel{border-color:var(--u2);background:#e5eefb}.U .ch button.sel .cn{background:var(--u2);border-color:var(--u2);color:#fff}
+.U .ch.pics{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.U .ch.pics button{flex-direction:column;justify-content:center;min-height:120px;position:relative}
+.U .ch.pics button .cn{position:absolute;left:8px;top:8px}
+.U .ch.pics .e{font-size:58px;line-height:1}
+.U .bigpic{background:#fff;border-color:#d7e0eb;margin-top:10px}
+.U .psg{background:#f3f6fa;border:1px solid #d7e0eb;border-radius:6px;font:16px/1.75 var(--k);padding:10px 12px;margin:10px 0;white-space:pre-wrap;color:#13233a}
+.U .pl{display:flex;align-items:center;gap:10px;background:#f3f6fa;border:1px solid #d7e0eb;border-radius:8px;padding:10px;margin:10px 0}
+.U .pl .ic{width:40px;height:40px;border-radius:50%;background:var(--u2);color:#fff;display:grid;place-items:center;font-size:18px;flex:none}
+.U .pl .pb{flex:1;height:8px;background:#d7e0eb;border-radius:9px;overflow:hidden}.U .pl .pb i{display:block;height:100%;width:0;background:var(--u2);transition:width 1s linear}
+.U .pl small{font-size:12px;color:#5b6b80;max-width:45%}
+.U .bnav{display:grid;grid-template-columns:1.2fr 1fr 1fr 1.2fr;gap:6px;padding:8px 10px calc(8px + var(--safe));border-top:1px solid #c8d3e0;background:var(--ub);position:sticky;bottom:0}
+.U .bnav button{border:1px solid #9fb0c6;background:#fff;border-radius:8px;padding:11px 4px;font-weight:800;font-size:13px;color:#13233a}
+.U .bnav button.sub{background:#c8302e;border-color:#c8302e;color:#fff}
+.U .bnav button:disabled{opacity:.4}
+.U .scr{padding:22px 18px;display:flex;flex-direction:column;gap:12px}
+.U .scr h3{margin:0;color:var(--u1);font-size:20px}
+.U .scr label{font-size:13px;color:#33465f;font-weight:700}
+.U .scr input,.U .scr select{background:#fff;color:#13233a;border:1px solid #9fb0c6}
+.U .ubtn{border:0;border-radius:8px;background:var(--u1);color:#fff;font-weight:800;padding:13px;font-size:15px}
+.U .ubtn.g{background:#fff;color:#13233a;border:1px solid #9fb0c6}
+.U .row2{display:flex;gap:8px;align-items:center}.U .row2 .ubtn{flex:1}
+.U .earp{display:flex;align-items:center;gap:8px;font-weight:800;padding:10px;border-radius:8px;background:#f3f6fa}
+.U .earp i{font-style:normal;font-size:20px}
+.U .pf{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;font-size:14px}
+.U .pf span{color:#5b6b80}
+.U .ph{width:90px;height:110px;background:#dde5ef;border-radius:6px;display:grid;place-items:center;font-size:46px;flex:none}
+.ov{position:fixed;inset:0;background:rgba(8,18,32,.55);display:grid;place-items:center;z-index:50;padding:16px}
+.ov .bx{background:#fff;color:#13233a;border-radius:12px;max-width:440px;width:100%;padding:18px;display:flex;flex-direction:column;gap:10px;max-height:90vh;overflow:auto}
+.ov .bx h4{margin:0;font-size:17px;color:#0f3b6f}
+.ov .row2{display:flex;gap:8px}.ov .row2 button{flex:1}
+.ov .bx button{border:0;border-radius:8px;padding:12px;font-weight:800}
+.ov .yes{background:#0f3b6f;color:#fff}.ov .no{background:#e8eef6;color:#13233a}
+.ov .yes:disabled{opacity:.4}
+.ov .grid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
+.ov .grid button{border:1px solid #9fb0c6;background:#fff;border-radius:5px;padding:8px 0;font-weight:800;font-size:12.5px;color:#13233a}
+.ov .grid button.a{background:#2b6cb8;border-color:#2b6cb8;color:#fff}
+.ov .grid button.cur{outline:3px solid #c8302e;outline-offset:1px}
+.score{text-align:center;padding:20px 14px}
+.score .s{font:900 60px/1 var(--f)}.score .s small{font-size:20px;color:var(--mute)}
+.badge{display:inline-block;margin-top:8px;padding:5px 12px;border-radius:99px;font-weight:800;font-size:13px}
 </style>
 </head>
 <body>
@@ -109,9 +201,11 @@ table.w .r{color:var(--mute);font-size:12.5px}
 const tg = window.Telegram?.WebApp;
 try { tg?.ready(); tg?.expand(); } catch {}
 if (tg?.colorScheme === "dark") document.documentElement.dataset.theme = "dark";
+const D = window.EPSD;
 const API = "https://zupzvekirthvknydjjga.supabase.co/functions/v1/eps/api/";
 const V = document.getElementById("V");
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const J = (x) => esc(JSON.stringify(x));
 const LS = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 async function api(a, b = {}) {
   try {
@@ -122,220 +216,644 @@ async function api(a, b = {}) {
 const ERR = { limit: "Bugungi limit tugadi. Ertaga davom etamiz.", ai_busy: "Ustoz hozir band, birozdan keyin qayta urinib ko'ring.", net: "Internet aloqasini tekshiring.", auth: "Bo'limni Telegram ichidagi GreenBooks orqali oching." };
 const errTxt = (e) => ERR[e] || ERR[String(e).split(" ")[0]] || "Xatolik: " + e;
 const hap = (t) => { try { tg?.HapticFeedback?.impactOccurred(t || "light"); } catch {} };
-const toGB = () => { location.href = "./" + (location.hash || ""); };
+const toGB = () => { stopAll(); location.href = "./" + (location.hash || ""); };
 const COL = { zero: "#2e9e6a", mid: "#1f4fa3", pro: "#c8302e" };
 const HAN = { zero: "기초", mid: "중급", pro: "실전" };
+const rnd = (n) => Math.floor(Math.random() * n);
+const shuf = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const today = () => ymd(new Date());
+const dayDiff = (a, b) => Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 86400000);
+const addDays = (a, n) => { const d = new Date(a + "T00:00:00"); d.setDate(d.getDate() + n); return ymd(d); };
 let PLAN = null, TRACK = LS.get("eps_track", "zero");
-
-// 🔊 koreyscha talaffuz (telefon ovozi)
-function speak(t) {
-  try { const u = new SpeechSynthesisUtterance(t); u.lang = "ko-KR"; u.rate = .85; const v = speechSynthesis.getVoices().find((x) => /ko/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch {}
-}
 const done = () => LS.get("eps_done", {});
+const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|\n)\s*[*-] /g, "$1• ").replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<i>$2</i>");
 
-// ------------------------------------------------------------- bosh sahifa
-async function home() {
+// ============================================================ 🔊 ovoz: server yozuvlari → telefon ovozi
+let CL = null, AU = null, STOP = 0;
+async function clips() { if (CL) return CL; const r = await api("clips"); CL = r && !r.error ? r : { base: "", w: {}, g: {} }; return CL; }
+try { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); } catch {}
+const koVoice = () => { try { return speechSynthesis.getVoices().find((v) => /^ko/i.test(v.lang)) || null; } catch { return null; } };
+function stopAll() { STOP++; try { AU?.pause(); } catch {} try { speechSynthesis.cancel(); } catch {} }
+function playUrl(u) { return new Promise((res) => { try { AU = new Audio(u); AU.onended = () => res(true); AU.onerror = () => res(false); AU.play().catch(() => res(false)); } catch { res(false); } }); }
+function speakLocal(text, rate = .85) {
+  return new Promise((res) => {
+    const v = koVoice(); if (!v) return res(false);
+    try {
+      const parts = String(text).split(/\n+/).map((l) => l.replace(/^(남자|여자|남|여)\s*:\s*/, "")).filter(Boolean);
+      speechSynthesis.cancel(); let n = 0;
+      parts.forEach((p) => { const u = new SpeechSynthesisUtterance(p); u.lang = "ko-KR"; u.voice = v; u.rate = rate; u.onend = u.onerror = () => { if (++n === parts.length) res(true); }; speechSynthesis.speak(u); });
+    } catch { res(false); }
+  });
+}
+async function sayW(text) { const c = await clips(); const p = c.w?.[text]; if (p && await playUrl(c.base + p)) return true; return await speakLocal(text); }
+async function sayG(key, script) {
+  const c = await clips(); const p = c.g?.[key];
+  if (p && await playUrl(c.base + p)) return true;
+  if (key) { const r = await api("audio", { key }); if (r.url) { if (c.g && c.base) c.g[key] = r.url.replace(c.base, ""); return await playUrl(r.url); } if (r.data) return await playUrl(r.data); }
+  return await speakLocal(script || "", .95);
+}
+const canHear = () => Boolean(koVoice());
+
+// ============================================================ 📅 imtihon rejasi
+let MY = LS.get("eps_plan", null);
+async function syncPlan() {
+  const r = await api("myplan");
+  if (r.plan && (!MY || (r.plan.created || 0) > (MY.created || 0) || ((r.plan.created || 0) === (MY.created || 0) && Object.keys(r.plan.done || {}).length > Object.keys(MY.done || {}).length))) { MY = r.plan; LS.set("eps_plan", MY); }
+}
+function savePlan() { LS.set("eps_plan", MY); api("myplan", { set: MY }); }
+const MODE = (days) => days <= 14
+  ? { k: "tez", name: "Tezkor (intensiv)", ic: "⚡", about: "Vaqt kam: faqat imtihonda eng ko'p tushadigan narsalar — savol turlari strategiyasi, eng zarur lug'at, har kuni tinglash va har 3 kunda to'liq UBT sinov." }
+  : days <= 60 ? { k: "std", name: "Standart", ic: "📘", about: "Darslar bosqichma-bosqich, har kuni mashq va tinglash, har haftada to'liq UBT sinov, oxirgi kunlarda takror." }
+  : { k: "keng", name: "Keng (chuqur)", ic: "🌳", about: "Vaqt yetarli: alifbodan mukammalgacha hamma dars, haftada bir takrorlash kuni, har kuni tinglash va har haftada UBT sinov." };
+/** Reja kodlari: L:trek:n — jonli dars, D:tur — mashq, M — to'liq UBT sinov, R — takrorlash. */
+function buildPlan(exam, level, mins) {
+  const start = today(), days = Math.max(1, dayDiff(start, exam)), mode = MODE(days).k, d0 = done();
+  const all = (t) => [...Array(20).keys()].map((n) => t + ":" + n);
+  let pool;
+  if (mode === "tez") pool = level === "zero" ? ["zero:0", "zero:1", "zero:2", "zero:4", "zero:11", "zero:12", "pro:0", "pro:1", "pro:3", "pro:5", "pro:6", "pro:7", "pro:8", "pro:17"] : ["pro:0", "pro:1", "pro:2", "pro:3", "pro:5", "pro:6", "pro:7", "pro:8", "pro:9", "pro:10", "pro:16", "pro:17", "pro:18", "pro:19"];
+  else pool = level === "zero" ? [...all("zero"), ...all("mid"), ...all("pro")] : level === "mid" ? [...all("mid"), ...all("pro")] : [...all("pro"), ...all("mid").slice(10)];
+  pool = pool.filter((k) => !d0[k]);
+  const drills = ["pic", "lpic", "sign", "num", "sound", "blank", "qa", "text", "talk"];
+  const cap = mins >= 60 ? 3 : mins >= 40 ? 2 : 1;
+  const isMock = (i, left) => mode === "tez" ? (i % 3 === 2 || left === 2) : ((i + 1) % 7 === 0 || left === 2);
+  const isRev = (i) => mode === "keng" && (i + 1) % 7 === 4;
+  let studyDays = 0; for (let i = 0; i < days - 1; i++) if (!isMock(i, days - i) && !isRev(i)) studyDays++;
+  const lpd = Math.min(cap + (mode === "tez" ? 1 : 0), Math.max(1, Math.ceil(pool.length / Math.max(1, studyDays))));
+  const plan = []; let li = 0, di = 0;
+  for (let i = 0; i < days; i++) {
+    const t = [], left = days - i;
+    if (left === 1) { plan.push(["R", "D:sound", "D:num"]); continue; }
+    if (isMock(i, left)) { t.push("M"); if (cap > 1) t.push("R"); plan.push(t); continue; }
+    if (isRev(i)) { plan.push(["R", "D:" + drills[di++ % drills.length]]); continue; }
+    for (let k = 0; k < lpd && li < pool.length; k++) t.push("L:" + pool[li++]);
+    t.push("D:" + drills[di++ % drills.length]);
+    if (cap >= 2 || mode === "tez") t.push("D:" + ["lpic", "qa", "talk", "sound", "num"][i % 5]);
+    if (cap >= 3) t.push("D:" + drills[di++ % drills.length]);
+    plan.push(t);
+  }
+  return { exam, level, mins, start, days: plan, done: {}, created: Date.now(), left: pool.length - li };
+}
+function taskName(c) {
+  if (c === "M") return ["📝", "To'liq UBT sinov imtihoni (40 savol, 50 daq.)"];
+  if (c === "R") return ["🔁", "Takrorlash: lug'at, belgilar, tinglash"];
+  if (c.startsWith("L:")) { const [, tr, n] = c.split(":"); return ["🎙", "Jonli dars: " + (PLAN?.tracks?.[tr]?.lessons?.[+n] || tr + " " + (+n + 1))]; }
+  if (c.startsWith("D:")) { const t = D.TYPES.find((x) => x.drill === c.slice(2)); return [t?.sec === "l" ? "👂" : "📖", "Mashq: " + (t?.uz || c.slice(2))]; }
+  return ["•", c];
+}
+function runTask(c, key) {
+  const fin = () => { if (MY) { MY.done[key] = 1; savePlan(); } };
+  if (c === "M") return ubtStart(fin);
+  if (c === "R") return review(fin);
+  if (c.startsWith("L:")) { const [, tr, n] = c.split(":"); return live(tr, +n, fin); }
+  if (c.startsWith("D:")) return drill(c.slice(2), fin);
+}
+function planCard() {
+  if (!MY) return `<div class="card goal"><h4>📅 Imtihon kuningiz qachon?</h4><p>Sanani belgilang — Ustoz Min shu kungacha kunma-kun dars rejasini tuzadi: vaqt kam bo'lsa tezkor, ko'p bo'lsa keng.</p><button class="btn red c" onclick="wizard()">Imtihon sanasini belgilash</button></div>`;
+  const left = dayDiff(today(), MY.exam), idx = dayDiff(MY.start, today());
+  if (left < 0) return `<div class="card"><h4>Imtihon kuni o'tdi (${esc(MY.exam)})</h4><p>Keyingi imtihonga yangi reja tuzamiz.</p><button class="btn c" onclick="wizard()">Yangi reja</button></div>`;
+  const m = MODE(dayDiff(MY.start, MY.exam));
+  const tasks = MY.days[idx] || [];
+  const total = MY.days.reduce((s, d) => s + d.length, 0), got = Object.keys(MY.done).length;
+  const missed = MY.days.slice(0, Math.max(0, idx)).reduce((s, d, i) => s + d.filter((_, j) => !MY.done[i + ":" + j]).length, 0);
+  return `<div class="card"><div class="cd"><span class="num">${left}</span><div><b>${left === 0 ? "Imtihon BUGUN! Omad!" : "kun qoldi imtihonga"}</b><div class="r">${esc(MY.exam)} · ${m.ic} ${esc(m.name)} rejim</div></div></div>
+  <div class="bar" style="margin:10px 0 4px"><i style="width:${Math.round(got / Math.max(1, total) * 100)}%"></i></div><div class="r">Bajarildi: ${got}/${total} vazifa${missed ? ` · <b style="color:var(--bad)">${missed} ta kechikkan</b>` : ""}</div>
+  <h4 style="margin:12px 0 2px">Bugungi vazifalar</h4>
+  ${tasks.length ? tasks.map((c, j) => { const k = idx + ":" + j, [ic, nm] = taskName(c), dn = MY.done[k]; return `<div class="task${dn ? " dn" : ""}"><span class="ck">${dn ? "✓" : ""}</span><span class="tt">${ic} ${esc(nm)}</span>${dn ? "<span></span>" : `<button class="go" onclick="runTask(${J(c)},${J(k)})">Boshlash</button>`}</div>`; }).join("") : `<p class="r">${left === 0 ? "Bugun dam oling, yaxshi uxlang. Imtihonga quloqchin va pasportni unutmang." : "Bugunga vazifa yo'q."}</p>`}
+  <div class="chips">${missed ? `<button onclick="replan()">Rejani bugundan qayta tuzish</button>` : ""}<button onclick="planView()">Butun reja</button><button onclick="wizard()">O'zgartirish</button></div></div>`;
+}
+function replan() { MY = buildPlan(MY.exam, MY.level, MY.mins); savePlan(); home(); }
+function planView() {
   scrollTo(0, 0);
-  if (!PLAN) { V.innerHTML = `<div class="load dots">Yuklanmoqda</div>`; PLAN = await api("plan"); }
-  if (PLAN.error) { V.innerHTML = `<div class="top"><button class="back" onclick="toGB()">←</button><h2>EPS-TOPIK</h2></div><div class="card">${esc(errTxt(PLAN.error))}</div><button class="btn c" onclick="PLAN=null;home()">Qayta urinish</button>`; PLAN = null; return; }
+  const m = MODE(dayDiff(MY.start, MY.exam)), td = today();
+  V.innerHTML = `<div class="top"><button class="back" onclick="home()">←</button><h2>${m.ic} Reja: ${esc(m.name)}</h2></div>
+  <div class="card"><p>${esc(m.about)}</p><p class="r">Boshlanish: ${esc(MY.start)} · Imtihon: ${esc(MY.exam)} · Kuniga ~${MY.mins} daqiqa</p>${MY.left > 0 ? `<p style="color:var(--bad)">${MY.left} ta dars vaqtga sig'madi — kuniga vaqtni oshirsangiz kiradi.</p>` : ""}</div>
+  ${MY.days.map((t, i) => { const d = addDays(MY.start, i), isT = d === td; return `<div class="card" ${isT ? 'style="border-color:var(--red)" id="TD"' : ""}><b>${i + 1}-kun · ${d}${isT ? " (bugun)" : ""}</b>${t.map((c, j) => { const [ic, nm] = taskName(c); return `<div class="task${MY.done[i + ":" + j] ? " dn" : ""}" style="padding:6px 0"><span class="ck">${MY.done[i + ":" + j] ? "✓" : ""}</span><span class="tt">${ic} ${esc(nm)}</span><span></span></div>`; }).join("")}</div>`; }).join("")}`;
+  document.getElementById("TD")?.scrollIntoView({ block: "center" });
+}
+let WZ = {};
+function wizard(step = 1) {
+  scrollTo(0, 0); stopAll();
+  if (step === 1) {
+    WZ = { exam: WZ.exam || MY?.exam || addDays(today(), 30), level: WZ.level || MY?.level || TRACK, mins: WZ.mins || MY?.mins || 40 };
+    const q = [[7, "1 hafta"], [14, "2 hafta"], [30, "1 oy"], [60, "2 oy"], [90, "3 oy"]];
+    V.innerHTML = `<div class="top"><button class="back" onclick="home()">←</button><h2>📅 Shaxsiy reja</h2></div>
+    <div class="card"><h4>1. Imtihon qaysi kuni?</h4><input type="date" id="ED" min="${addDays(today(), 1)}" value="${esc(WZ.exam)}" aria-label="Imtihon sanasi">
+    <div class="chips">${q.map(([n, t]) => `<button onclick="document.getElementById('ED').value='${addDays(today(), n)}'">${t}dan keyin</button>`).join("")}</div>
+    <p class="r">Aniq sanani bilmasangiz, taxminiysini tanlang — keyin o'zgartirish mumkin.</p></div>
+    <button class="btn red c" onclick="wzNext()">Davom etish</button>`;
+  } else if (step === 2) {
+    const L = [["zero", "Hangulni bilmayman", "Alifbodan boshlaymiz"], ["mid", "Asoslarni bilaman", "Hangulni o'qiyman, oddiy gaplarni tushunaman"], ["pro", "Imtihonga yaqinman", "Lug'at va grammatika bor, strategiya va tezlik kerak"]];
+    V.innerHTML = `<div class="top"><button class="back" onclick="wizard(1)">←</button><h2>2. Darajangiz</h2></div>
+    <div class="opt3">${L.map(([k, t, s]) => `<button class="${WZ.level === k ? "on" : ""}" onclick="WZ.level='${k}';wizard(2)"><span class="ko" style="font-weight:900;color:${COL[k]};font-size:18px">${HAN[k]}</span><span><b>${t}</b><small>${s}</small></span></button>`).join("")}</div>
+    <button class="btn alt" style="margin-top:10px" onclick="placement()"><span>🎯 Bilmayman — darajani aniqlash testi<br><small>12 ta savol, 3 daqiqa</small></span><span>›</span></button>
+    <h3>3. Kuniga qancha vaqt ajrata olasiz?</h3>
+    <div class="chips">${[[20, "20 daqiqa"], [40, "40 daqiqa"], [60, "1 soat va ko'proq"]].map(([m, t]) => `<button class="${WZ.mins === m ? "on" : ""}" onclick="WZ.mins=${m};wizard(2)">${t}</button>`).join("")}</div>
+    <button class="btn red c" style="margin-top:8px" onclick="wizard(3)">Rejani tuzish</button>`;
+  } else {
+    MY = buildPlan(WZ.exam, WZ.level, WZ.mins); TRACK = WZ.level; LS.set("eps_track", TRACK); savePlan();
+    const m = MODE(dayDiff(MY.start, MY.exam)), fl = MY.days.flat();
+    V.innerHTML = `<div class="top"><button class="back" onclick="home()">←</button><h2>Reja tayyor</h2></div>
+    <div class="card goal"><h4>${m.ic} ${esc(m.name)} rejim · ${MY.days.length} kun</h4><p>${esc(m.about)}</p>
+    <p>Jami ${fl.length} ta vazifa: ${fl.filter((c) => c.startsWith("L:")).length} ta jonli dars, ${fl.filter((c) => c.startsWith("D:")).length} ta mashq, ${fl.filter((c) => c === "M").length} ta to'liq UBT sinov, ${fl.filter((c) => c === "R").length} ta takror.</p>
+    ${MY.left > 0 ? `<p style="color:var(--bad)">${MY.left} ta dars vaqtga sig'madi. Kuniga ko'proq vaqt ajratsangiz, reja kengayadi.</p>` : ""}
+    ${m.k === "tez" && MY.level === "zero" ? `<p style="color:var(--bad)">Diqqat: 0 dan boshlab 2 haftada tayyorlanish juda qiyin. Reja eng ko'p tushadigan savol turlariga qaratildi; imkon bo'lsa keyingi imtihon sanasini ham ko'rib chiqing.</p>` : ""}</div>
+    <button class="btn red c" onclick="home()">Bugungi vazifalarga o'tish</button>`;
+  }
+}
+function wzNext() { const v = document.getElementById("ED").value; if (!v || dayDiff(today(), v) < 1) { alert("Ertangi yoki keyingi sanani tanlang"); return; } WZ.exam = v; wizard(2); }
+function placement() {
+  const items = shuf([...gen.pic(5), ...gen.sign(3), ...gen.num(2, true), ...gen.pic(2)]);
+  runQuiz({ title: "🎯 Darajani aniqlash", items, practice: false, back: "wizard(2)", onEnd: (ok, n) => { WZ.level = ok <= 5 ? "zero" : ok <= 9 ? "mid" : "pro"; alert(`${ok}/${n} to'g'ri. Tavsiya etilgan daraja: ${({ zero: "0 dan", mid: "O'rtacha", pro: "Mukammal" })[WZ.level]}`); wizard(2); } });
+}
+
+// ============================================================ 🧩 savol yaratuvchilar: rasm, belgi, tovush, son
+const INS = {
+  pic: "다음 그림을 보고 알맞은 단어를 고르십시오.", sign: "다음 표지의 의미로 알맞은 것을 고르십시오.", blank: "(    )에 들어갈 가장 알맞은 것을 고르십시오.", text: "다음 글을 읽고 질문에 답하십시오.",
+  lpic: "잘 듣고 알맞은 그림을 고르십시오.", sound: "잘 듣고 들은 단어를 고르십시오.", num: "잘 듣고 들은 것을 고르십시오.", qa: "질문을 듣고 알맞은 대답을 고르십시오.", talk: "대화를 듣고 질문에 알맞은 대답을 고르십시오.",
+};
+const CATS = (() => { const m = {}; D.WORDS.forEach((w) => (m[w.cat] = m[w.cat] || []).push(w)); return m; })();
+const four = (w) => shuf([w, ...shuf(CATS[w.cat].filter((x) => x.ko !== w.ko && x.pic !== w.pic)).slice(0, 3)]);
+const fmtWon = (n) => n.toLocaleString("en-US") + "원";
+const gen = {
+  pic(n) { return shuf(D.WORDS).slice(0, n).map((w) => { const o = four(w); return { sec: "r", t: "pic", ins: INS.pic, pic: w.pic, q: "", options: o.map((x) => x.ko), answer: o.indexOf(w), explain: `${w.pic} — ${w.ko} (${D.rom(w.ko)}) = ${w.uz}` }; }); },
+  sign(n) { return shuf(D.SIGNS).slice(0, n).map((s) => { const o = shuf([s, ...shuf(D.SIGNS.filter((x) => x.ko !== s.ko)).slice(0, 3)]); return { sec: "r", t: "sign", ins: INS.sign, sign: s, q: "", options: o.map((x) => x.mean), answer: o.indexOf(s), explain: `${s.ko} — ${s.uz}. ${s.kind === "ban" ? "Qizil doira = taqiq: -(으)면 안 됩니다." : s.kind === "must" ? "Ko'k doira = majburiy: -아/어야 합니다." : s.kind === "warn" ? "Sariq uchburchak = ehtiyot bo'ling: 주의/위험." : "Yashil belgi = ma'lumot (joy, yo'l)."}` }; }); },
+  lpic(n) { return shuf(D.WORDS.filter((w) => w.cat !== "harakat")).slice(0, n).map((w) => { const o = four(w); return { sec: "l", t: "lpic", ins: INS.lpic, say: w.ko, q: "", pics: o.map((x) => x.pic), options: o.map((x) => x.ko), answer: o.indexOf(w), explain: `Eshitildi: ${w.ko} (${D.rom(w.ko)}) = ${w.uz} ${w.pic}` }; }); },
+  sound(n) { return shuf(D.PAIRS).slice(0, n).map((p) => { const t = rnd(3), other = shuf(D.PAIRS.filter((x) => x !== p))[0][rnd(3)]; const o = shuf([p[0], p[1], p[2], other]); const mean = p[3].split(" / "); return { sec: "l", t: "sound", ins: INS.sound, say: p[t], q: "", options: o, answer: o.indexOf(p[t]), explain: `Eshitildi: ${p[t]} (${D.rom(p[t])}) — ${mean[t] || ""}. Juftlik: ${p[0]} / ${p[1]} / ${p[2]} = ${p[3]}` }; }); },
+  num(n, easy) {
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const k = easy ? "price" : ["price", "time", "date"][i % 3];
+      if (k === "price") {
+        const v = D.PRICES[rnd(D.PRICES.length)], ds = new Set([v]);
+        [v * 10, v / 10, v + 500, v + 1000, v * 2, v - 500].filter((x) => x >= 500 && Number.isInteger(x) && x <= 500000).forEach((x) => ds.size < 4 && ds.add(x));
+        while (ds.size < 4) ds.add(D.PRICES[rnd(D.PRICES.length)]);
+        const o = shuf([...ds]);
+        out.push({ sec: "l", t: "num", ins: INS.num, say: D.won(v), q: "", options: o.map(fmtWon), answer: o.indexOf(v), explain: `Eshitildi: ${D.won(v)} = ${fmtWon(v)}. 천 = 1 000, 만 = 10 000.` });
+      } else if (k === "time") {
+        const [h, m] = D.TIMES[rnd(D.TIMES.length)], f = (a, b) => `${a}:${String(b).padStart(2, "0")}`;
+        const ds = new Set([f(h, m)]); [[h % 12 + 1, m], [h, m === 30 ? 0 : 30], [h === 1 ? 12 : h - 1, m], [(h + 1) % 12 + 1, m === 0 ? 30 : m]].forEach(([a, b]) => ds.size < 4 && ds.add(f(a, b)));
+        while (ds.size < 4) ds.add(f(rnd(12) + 1, 30));
+        const o = shuf([...ds]);
+        out.push({ sec: "l", t: "num", ins: INS.num, say: D.time(h, m), q: "", options: o, answer: o.indexOf(f(h, m)), explain: `Eshitildi: ${D.time(h, m)} = ${f(h, m)}. Soat koreyscha son (한, 두, 세…), daqiqa xitoycha son (십, 삼십…), 반 = yarim.` });
+      } else {
+        const [mo, d] = D.DATES[rnd(D.DATES.length)], f = (a, b) => `${a}월 ${b}일`;
+        const ds = new Set([f(mo, d)]); [[mo, d < 28 ? d + 1 : d - 1], [mo % 12 + 1, d], [mo === 1 ? 12 : mo - 1, d]].forEach(([a, b]) => ds.size < 4 && ds.add(f(a, b)));
+        while (ds.size < 4) ds.add(f(rnd(12) + 1, rnd(28) + 1));
+        const o = shuf([...ds]);
+        out.push({ sec: "l", t: "num", ins: INS.num, say: D.date(mo, d), q: "", options: o, answer: o.indexOf(f(mo, d)), explain: `Eshitildi: ${D.date(mo, d)} = ${f(mo, d)}. 6-oy = 유월, 10-oy = 시월 (maxsus shakl).` });
+      }
+    }
+    return out;
+  },
+};
+const fromServer = (x, t) => ({ sec: x.section === "listening" ? "l" : "r", t, ins: INS[t], q: x.q, passage: x.passage || null, options: x.options, answer: x.answer, explain: x.explain || "", key: x.key, script: x.script || null });
+function signHTML(s) {
+  const inner = s.kind === "warn" ? `<div class="s warn"><i>${s.pic}</i></div>` : `<div class="s ${s.kind}">${s.pic}</div>`;
+  return `<div class="sign" role="img" aria-label="${esc(s.ko)}">${inner}<div class="t">${esc(s.ko)}</div></div>`;
+}
+
+// ============================================================ 🏠 bosh sahifa
+async function home() {
+  stopAll(); clearInterval(UT); document.body.classList.remove("ubtmode"); V.className = "wrap"; scrollTo(0, 0);
+  if (!PLAN) { V.innerHTML = `<div class="load dots">Yuklanmoqda</div>`; const [p] = await Promise.all([api("plan"), syncPlan()]); PLAN = p; clips(); }
+  if (PLAN.error) { const e = PLAN.error; PLAN = null; V.innerHTML = `<div class="top"><button class="back" onclick="toGB()">←</button><h2>EPS-TOPIK</h2></div><div class="card">${esc(errTxt(e))}</div><button class="btn c" onclick="home()">Qayta urinish</button>`; return; }
   const d = done();
   const tr = Object.entries(PLAN.tracks).map(([k, t]) => {
     const n = t.lessons.filter((_, i) => d[k + ":" + i]).length, p = Math.round(n / t.lessons.length * 100);
     return `<button class="trk" onclick="track('${k}')"><span class="n ko" style="background:${COL[k]}">${HAN[k]}</span><span><b>${esc(t.name)} o'qitish</b><small>${esc(t.about)}</small><span class="bar"><i style="width:${p}%"></i></span></span><span class="pc">${n}/${t.lessons.length}</span></button>`;
   }).join("");
+  const nx = nextLesson();
   V.innerHTML = `<div class="top"><button class="back" onclick="toGB()" aria-label="GreenBooks'ga qaytish">←</button><h2>EPS-TOPIK tayyorlov</h2></div>
   <div class="mast"><span class="yy"></span><p class="big ko">한국어 <i>EPS</i></p>
-    <p>Ustoz Min faqat EPS-TOPIK uchun o'qitadi: alifbodan imtihongacha. UBT sinovi haqiqiy imtihon kabi: 20 o'qish + 20 tinglash, 50 daqiqa, 200 ball.</p>
-    <div class="stats"><div><b>${PLAN.best ?? "—"}</b><span>eng yaxshi ball /200</span></div><div><b>${PLAN.tests || 0}</b><span>UBT sinovlari</span></div><div><b>${Object.keys(d).length}</b><span>o'tilgan dars</span></div></div></div>
-  <div class="act">
-    <button class="btn red" onclick="startTest(false)"><span>📝 UBT sinov imtihoni<br><small>40 savol · 50 daqiqa · natija 200 balldan</small></span><span>›</span></button>
-    <button class="btn" onclick="startTest(true)"><span>⚡ Tezkor mashq<br><small>10 savol, vaqt cheklovisiz, javob darhol ko'rinadi</small></span><span>›</span></button>
-    <button class="btn alt" onclick="chat()"><span>👨‍🏫 Ustoz Min bilan suhbat<br><small>Faqat EPS-TOPIK savollari: so'z, grammatika, taktika</small></span><span>›</span></button>
+    <p>Ustoz Min faqat EPS-TOPIK uchun o'qitadi. UBT sinovi asl imtihon ekrani kabi: 20 o'qish + 20 tinglash, 50 daqiqa, 200 ball.</p>
+    <div class="stats"><div><b>${PLAN.best ?? "—"}</b><span>eng yaxshi /200</span></div><div><b>${PLAN.tests || 0}</b><span>UBT sinovi</span></div><div><b>${Object.keys(d).length}</b><span>o'tilgan dars</span></div></div></div>
+  ${planCard()}
+  <div class="act" style="margin-bottom:8px"><button class="btn red" onclick="ubtStart()"><span>🖥 UBT sinov imtihoni<br><small>Asl ekran: kirish, quloqchin, 50 daqiqa, yozuv 2 marta</small></span><span>›</span></button></div>
+  <div class="g2">
+    <button class="tile" onclick="live('${nx[0]}',${nx[1]})"><i>🎙</i><b>Jonli dars</b><span>Ustoz qadamma-qadam o'qitadi, savol beradi, tekshiradi</span></button>
+    <button class="tile" onclick="listenSchool()"><i>👂</i><b>Tinglash maktabi</b><span>듣기 uchun maxsus darslar va mashqlar</span></button>
+    <button class="tile" onclick="types()"><i>🎯</i><b>Savol turlari</b><span>Imtihondagi 9 tur va har biriga aniq strategiya</span></button>
+    <button class="tile" onclick="chat()"><i>👨‍🏫</i><b>Ustoz Min</b><span>Istalgan EPS savolingizni yozing</span></button>
   </div>
   <h3>O'qitish bosqichlari</h3>${tr}
   ${PLAN.last?.length ? `<h3>Oxirgi UBT natijalari</h3><div class="card">${PLAN.last.map((x) => `<div style="display:flex;justify-content:space-between;padding:4px 0"><span>${new Date(x.at).toLocaleDateString("uz")}</span><span>O'qish ${x.r}/20 · Tinglash ${x.l}/20</span><b>${x.score}</b></div>`).join("")}</div>` : ""}
-  <p class="note">Savollar EPS-TOPIK uslubida tuzilgan mashq savollari, rasmiy imtihon savollari emas. O'tish uchun kamida 80 ball kerak, lekin tanlov ball bo'yicha raqobatli. Imtihon sanalarini eps.go.kr va Tashqi mehnat migratsiyasi agentligidan tekshiring.</p>`;
+  <p class="note">Savollar rasmiy EPS-TOPIK savol turlari va standart darslik mavzulari asosida tuzilgan mashq savollari; haqiqiy imtihon savollari oldindan hech kimga ma'lum emas. O'tish uchun kamida 80 ball kerak, tanlov ball bo'yicha raqobatli.</p>`;
+}
+function nextLesson() {
+  const d = done();
+  for (const k of [TRACK, "zero", "mid", "pro"]) { const n = [...Array(20).keys()].find((i) => !d[k + ":" + i]); if (n !== undefined) return [k, n]; }
+  return ["pro", 19];
 }
 
-// ------------------------------------------------------------- bosqich va dars
+// ============================================================ 📚 bosqichlar va matnli dars
 function track(k) {
-  TRACK = k; LS.set("eps_track", k); scrollTo(0, 0);
+  stopAll(); TRACK = k; LS.set("eps_track", k); scrollTo(0, 0);
   const t = PLAN.tracks[k], d = done();
   V.innerHTML = `<div class="top"><button class="back" onclick="home()">←</button><h2>${esc(t.name)} o'qitish <span class="ko" style="color:${COL[k]}">${HAN[k]}</span></h2></div>
-  <p class="note" style="margin-top:0">${esc(t.about)}. Har dars oxirida 5 savollik mashq bor: 60% va undan ko'p to'g'ri javob — dars o'tildi.</p>
-  <div class="ls">${t.lessons.map((l, i) => `<button class="li${d[k + ":" + i] ? " dn" : ""}" onclick="lesson('${k}',${i})"><span class="k">${d[k + ":" + i] ? "✓" : i + 1}</span><span>${esc(l)}</span><span>›</span></button>`).join("")}</div>`;
+  <p class="note" style="margin-top:0">${esc(t.about)}. Har dars jonli o'tadi: Ustoz tushuntiradi, so'zlarni eshittiradi, savol berib tekshiradi.</p>
+  <div class="ls">${t.lessons.map((l, i) => `<button class="li${d[k + ":" + i] ? " dn" : ""}" onclick="live('${k}',${i})"><span class="k">${d[k + ":" + i] ? "✓" : i + 1}</span><span>${esc(l)}</span><span>›</span></button>`).join("")}</div>`;
 }
-
-let LES = null;
+async function getLesson(k, n) {
+  const ck = LS.get("eps_les_" + k + n, null); if (ck) return { lesson: ck };
+  const r = await api("lesson", { track: k, n }); if (r.lesson) LS.set("eps_les_" + k + n, r.lesson); return r;
+}
 async function lesson(k, n) {
-  scrollTo(0, 0);
+  scrollTo(0, 0); stopAll();
   const t = PLAN.tracks[k];
-  V.innerHTML = `<div class="top"><button class="back" onclick="track('${k}')">←</button><h2>${n + 1}. ${esc(t.lessons[n])}</h2></div><div class="load"><span class="dots">Ustoz Min darsni tayyorlayapti</span><br><small>Birinchi ochilishda 10–30 soniya</small></div>`;
-  const r = await api("lesson", { track: k, n });
-  if (r.error) { V.innerHTML = `<div class="top"><button class="back" onclick="track('${k}')">←</button><h2>${esc(t.lessons[n])}</h2></div><div class="card">${esc(errTxt(r.error))}</div><button class="btn c" onclick="lesson('${k}',${n})">Qayta urinish</button>`; return; }
-  const L = r.lesson; LES = { k, n, L, ans: [] };
-  const w = (L.words || []).map((x) => `<tr><td>${esc(x.ko)}</td><td>${esc(x.uz)}<div class="r">${esc(x.rom)}</div></td><td><button class="say" onclick="speak(${esc(JSON.stringify(x.ko))})" aria-label="Eshitish">🔊</button></td></tr>`).join("");
-  const ex = (L.examples || []).map((x) => `<div class="ex"><div class="ko">${esc(x.ko)} <button class="say" onclick="speak(${esc(JSON.stringify(x.ko))})" aria-label="Eshitish">🔊</button></div><div class="r">${esc(x.rom)}</div><div>${esc(x.uz)}</div></div>`).join("");
-  V.innerHTML = `<div class="top"><button class="back" onclick="track('${k}')">←</button><h2>${n + 1}. ${esc(L.title || t.lessons[n])}</h2></div>
+  V.innerHTML = `<div class="load dots">Yuklanmoqda</div>`;
+  const r = await getLesson(k, n);
+  if (r.error) { V.innerHTML = `<div class="top"><button class="back" onclick="track('${k}')">←</button><h2>${esc(t.lessons[n])}</h2></div><div class="card">${esc(errTxt(r.error))}</div>`; return; }
+  const L = r.lesson;
+  const w = (L.words || []).map((x) => `<tr><td>${esc(x.ko)}</td><td>${esc(x.uz)}<div class="r">${esc(x.rom)}</div></td><td><button class="say" onclick="sayW(${J(x.ko)})" aria-label="Eshitish">🔊</button></td></tr>`).join("");
+  const ex = (L.examples || []).map((x) => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="ko" style="font-size:17px;font-weight:700">${esc(x.ko)} <button class="say" onclick="sayW(${J(x.ko)})" aria-label="Eshitish">🔊</button></div><div class="r">${esc(x.rom)}</div><div>${esc(x.uz)}</div></div>`).join("");
+  V.innerHTML = `<div class="top"><button class="back" onclick="live('${k}',${n})">←</button><h2>${n + 1}. ${esc(L.title || t.lessons[n])}</h2></div>
   ${L.goal ? `<div class="card goal"><b>Maqsad:</b> ${esc(L.goal)}</div>` : ""}
   <div class="card"><h4>👨‍🏫 Tushuntirish</h4>${(L.explain || []).map((p) => `<p>${esc(p)}</p>`).join("")}</div>
   ${w ? `<div class="card"><h4>📒 Lug'at</h4><table class="w">${w}</table></div>` : ""}
   ${ex ? `<div class="card"><h4>💬 Misollar</h4>${ex}</div>` : ""}
   ${L.tips?.length ? `<div class="card"><h4>🎯 EPS imtihoni uchun</h4>${L.tips.map((p) => `<p>• ${esc(p)}</p>`).join("")}</div>` : ""}
-  <div class="card"><h4>✍️ Mashq</h4><div id="QZ"></div></div>
-  <div class="act"><button class="btn alt" onclick="chat(${esc(JSON.stringify("Dars: " + (L.title || t.lessons[n])))})"><span>👨‍🏫 Shu dars bo'yicha Ustozdan so'rash</span><span>›</span></button>
-  ${n + 1 < t.lessons.length ? `<button class="btn" onclick="lesson('${k}',${n + 1})"><span>Keyingi dars: ${esc(t.lessons[n + 1])}</span><span>›</span></button>` : ""}</div>`;
-  quiz();
+  <button class="btn red" onclick="live('${k}',${n})"><span>🎙 Jonli darsga qaytish</span><span>›</span></button>`;
 }
-function quiz() {
-  const { L, ans } = LES, el = document.getElementById("QZ");
-  el.innerHTML = (L.quiz || []).map((q, i) => {
-    const a = ans[i];
-    return `<div style="margin-bottom:10px"><p class="q">${i + 1}. ${esc(q.q)}</p>${q.options.map((o, j) => `<button class="opt${a === undefined ? "" : j === q.answer ? " ok" : j === a ? " no" : ""}" ${a === undefined ? `onclick="qa(${i},${j})"` : "disabled"}><span class="c">${j + 1}</span><span>${esc(o)}</span></button>`).join("")}${a !== undefined ? `<p class="why">${a === q.answer ? "✅ To'g'ri." : "❌ Noto'g'ri."} ${esc(q.why || "")}</p>` : ""}</div>`;
-  }).join("");
-  const tot = L.quiz?.length || 0, got = ans.filter((a, i) => a === L.quiz[i].answer).length;
-  if (tot && ans.filter((a) => a !== undefined).length === tot) {
-    const pass = got / tot >= .6;
-    if (pass) { const d = done(); d[LES.k + ":" + LES.n] = 1; LS.set("eps_done", d); }
-    el.insertAdjacentHTML("beforeend", `<div class="card" style="margin:0;background:${pass ? "var(--okbg)" : "var(--badbg)"}"><b>${got}/${tot} to'g'ri.</b> ${pass ? "Dars o'tildi ✓" : "Darsni yana bir ko'rib chiqing va qayta ishlang."} ${pass ? "" : `<button class="say" onclick="LES.ans=[];quiz()">Qayta</button>`}</div>`);
+
+// ============================================================ 🎙 jonli dars
+let LV = null;
+const PICMAP = Object.fromEntries(D.WORDS.map((w) => [w.ko, w.pic]));
+const picFor = (ko) => PICMAP[ko] || PICMAP[String(ko).replace(/(을|를|이|가|은|는)$/, "")] || `<span class="ko" style="display:inline-grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--blue2);color:var(--blue);font-size:22px;font-weight:900">${esc(String(ko).trim().charAt(0))}</span>`;
+async function live(k, n, onDone) {
+  scrollTo(0, 0); stopAll();
+  const t = PLAN.tracks[k], my = STOP;
+  V.innerHTML = `<div class="top"><button class="back" onclick="track('${k}')">←</button><h2>🎙 ${n + 1}. ${esc(t.lessons[n])}</h2></div><div class="load"><span class="dots">Ustoz Min darsga tayyorlanmoqda</span><br><small>Birinchi ochilishda 10–30 soniya</small></div>`;
+  const r = await getLesson(k, n);
+  if (my !== STOP) return;
+  if (r.error) { V.innerHTML = `<div class="top"><button class="back" onclick="track('${k}')">←</button><h2>${esc(t.lessons[n])}</h2></div><div class="card">${esc(errTxt(r.error))}</div><button class="btn c" onclick="live('${k}',${n})">Qayta urinish</button>`; return; }
+  const L = r.lesson;
+  // qadamlar: salom → tushuntirish → so'zlar (3 tadan) + tekshiruv → misollar → maslahat → savollar → yakun
+  const S = [{ k: "say", t: `안녕하세요! Bugungi dars: ${L.title || t.lessons[n]}.${L.goal ? "\nMaqsad: " + L.goal : ""}\nTayyor bo'lsangiz, boshlaymiz.`, b: ["Boshladik 👍"] }];
+  (L.explain || []).forEach((p) => S.push({ k: "say", t: p, b: ["Tushundim ✓", "Tushunmadim ❓"] }));
+  const ws = (L.words || []).filter((x) => x.ko);
+  for (let i = 0; i < ws.length; i += 3) {
+    const grp = ws.slice(i, i + 3); S.push({ k: "words", w: grp });
+    const pk = grp[rnd(grp.length)], others = shuf(ws.filter((x) => x !== pk && x.uz !== pk.uz)).slice(0, 3);
+    if (others.length === 3) { const o = shuf([pk, ...others]); S.push({ k: "check", q: `🔊 "${pk.ko}" — ma'nosi qaysi?`, options: o.map((x) => x.uz), answer: o.indexOf(pk), why: `${pk.ko} (${pk.rom || D.rom(pk.ko)}) = ${pk.uz}`, say: pk.ko }); }
+  }
+  if ((L.examples || []).length) S.push({ k: "ex", ex: L.examples });
+  (L.tips || []).slice(0, 2).forEach((p) => S.push({ k: "say", t: "🎯 Imtihon uchun: " + p, b: ["Yaxshi ✓"] }));
+  (L.quiz || []).forEach((q, i) => S.push({ k: "check", q: `${i + 1}-savol. ${q.q}`, options: q.options, answer: q.answer, why: q.why || "", quiz: true }));
+  S.push({ k: "end" });
+  LV = { k, n, L, S, i: 0, ok: 0, tot: (L.quiz || []).length, onDone, log: [] };
+  V.innerHTML = `<div class="top"><button class="back" onclick="stopAll();track('${k}')">←</button><h2>🎙 ${esc(L.title || t.lessons[n])}</h2><button class="say" onclick="lesson('${k}',${n})">📄 Matn</button></div>
+  <div class="bar" style="margin:-4px 0 10px"><i id="LP" style="width:0"></i></div>
+  <div class="live" id="LV"></div>
+  <div class="dock"><div class="row" id="DK"></div><div class="row inp" style="margin-top:6px;flex-wrap:nowrap"><textarea id="TX" rows="1" placeholder="Ustozga savol bering…" aria-label="Savol"></textarea><button class="send" onclick="liveAsk()" aria-label="Yuborish">➤</button></div></div>`;
+  liveStep();
+}
+function bub(html, me) { const el = document.getElementById("LV"); if (!el) return; el.insertAdjacentHTML("beforeend", `<div class="bub${me ? " me" : ""}">${me ? "" : `<span class="nm">Ustoz Min</span>`}${html}</div>`); setTimeout(() => scrollTo({ top: document.body.scrollHeight, behavior: "smooth" }), 30); }
+function dock(html) { const d = document.getElementById("DK"); if (d) d.innerHTML = html; }
+function liveStep() {
+  const s = LV.S[LV.i], p = document.getElementById("LP"); if (p) p.style.width = Math.round(LV.i / (LV.S.length - 1) * 100) + "%";
+  if (!s) return;
+  if (s.k === "say") { bub(esc(s.t)); dock(s.b.map((x, j) => `<button class="btn ${j ? "alt" : ""} c" onclick="liveBtn(${j})">${esc(x)}</button>`).join("")); }
+  else if (s.k === "words") {
+    bub(`<b>Yangi so'zlar</b> — eshiting va ovoz chiqarib 2 marta takrorlang:${s.w.map((x) => `<div class="word" style="margin-top:8px"><span class="e">${picFor(x.ko)}</span><span><span class="h ko">${esc(x.ko)}</span><br><span class="r">${esc(x.rom || D.rom(x.ko))}</span> — ${esc(x.uz)}</span><button class="say" onclick="sayW(${J(x.ko)})" aria-label="Eshitish">🔊</button></div>`).join("")}`);
+    dock(`<button class="btn alt c" onclick="playWords()">🔊 Yana eshitish</button><button class="btn c" onclick="liveNext()">Takrorladim ✓</button>`);
+    playWords();
+  } else if (s.k === "ex") {
+    bub(`<b>Misollar</b> — o'qing, eshiting va takrorlang:${s.ex.map((x) => `<div style="margin-top:8px"><span class="ko" style="font-weight:700;font-size:16px">${esc(x.ko)}</span> <button class="say" onclick="sayW(${J(x.ko)})" aria-label="Eshitish">🔊</button><br><span class="r">${esc(x.rom || "")}</span><br>${esc(x.uz)}</div>`).join("")}`);
+    dock(`<button class="btn c" onclick="liveNext()">Davom etish</button>`);
+  } else if (s.k === "check") {
+    bub(`<b class="ko">${esc(s.q)}</b>`);
+    if (s.say) sayW(s.say);
+    dock(s.options.map((o, j) => `<button class="btn alt" style="min-width:45%" onclick="liveAns(${j})"><span class="ko">${j + 1}) ${esc(o)}</span></button>`).join(""));
+  } else if (s.k === "end") {
+    const pass = !LV.tot || LV.ok / LV.tot >= .6;
+    if (pass) { const d = done(); d[LV.k + ":" + LV.n] = 1; LS.set("eps_done", d); LV.onDone?.(); }
+    bub(`${pass ? "🎉 Ajoyib! Dars o'tildi." : "Mashqda 60% ga yetmadi — darsni yana bir bor takrorlaymiz."}\nNatija: ${LV.ok}/${LV.tot}.${LV.log.length ? "\nXato qilingan joylar: " + LV.log.join("; ") : ""}`);
+    const t = PLAN.tracks[LV.k];
+    dock(`${pass && LV.n + 1 < t.lessons.length ? `<button class="btn c" onclick="live('${LV.k}',${LV.n + 1})">Keyingi dars ›</button>` : `<button class="btn c" onclick="live('${LV.k}',${LV.n})">Qayta o'tish</button>`}<button class="btn alt c" onclick="home()">Bosh sahifa</button>`);
   }
 }
-function qa(i, j) { LES.ans[i] = j; hap(j === LES.L.quiz[i].answer ? "light" : "heavy"); quiz(); }
+async function playWords() { const s = LV?.S[LV.i]; if (!s?.w) return; stopAll(); const my = STOP; for (const x of s.w) { if (my !== STOP) return; await sayW(x.ko); await sleep(700); } }
+function liveNext() { stopAll(); LV.i++; liveStep(); }
+async function liveBtn(j) {
+  const s = LV.S[LV.i];
+  bub(esc(s.b[j]), true);
+  if (j === 1) {
+    dock(`<span class="r dots">Ustoz soddaroq tushuntiryapti</span>`);
+    const r = await api("ask", { q: "Shu qismni juda sodda, boshqa misol bilan tushuntiring.", ctx: s.t, track: LV.k });
+    bub(r.a ? md(r.a) : esc(errTxt(r.error)));
+    dock(`<button class="btn c" onclick="liveNext()">Endi tushundim ✓</button>`);
+    return;
+  }
+  liveNext();
+}
+function liveAns(j) {
+  const s = LV.S[LV.i], ok = j === s.answer;
+  bub(`<span class="ko">${esc(s.options[j])}</span>`, true);
+  if (s.quiz) { if (ok) LV.ok++; else LV.log.push(s.q.replace(/^\d+-savol\. /, "").slice(0, 40)); }
+  hap(ok ? "light" : "heavy");
+  bub(`${ok ? "✅ To'g'ri!" : "❌ Noto'g'ri. To'g'ri javob: <b class='ko'>" + esc(s.options[s.answer]) + "</b>"}${s.why ? "\n" + esc(s.why) : ""}`);
+  dock(`<button class="btn c" onclick="liveNext()">Davom etish</button>${ok ? "" : `<button class="btn alt c" onclick="liveWhy()">Nega? ❓</button>`}`);
+}
+async function liveWhy() {
+  const s = LV.S[LV.i];
+  dock(`<span class="r dots">Ustoz tushuntiryapti</span>`);
+  const r = await api("ask", { q: "Nega bu javob to'g'ri? Qisqa tushuntiring va eslab qolish usulini ayting.", ctx: `Savol: ${s.q}\nVariantlar: ${s.options.join(" | ")}\nTo'g'ri: ${s.options[s.answer]}`, track: LV.k });
+  bub(r.a ? md(r.a) : esc(errTxt(r.error)));
+  dock(`<button class="btn c" onclick="liveNext()">Davom etish</button>`);
+}
+async function liveAsk() {
+  const tx = document.getElementById("TX"), q = tx.value.trim(); if (!q) return; tx.value = "";
+  bub(esc(q), true);
+  const s = LV.S[LV.i] || {};
+  const r = await api("ask", { q, ctx: `Jonli dars: ${LV.L.title}. Hozirgi qism: ${s.t || s.q || ""}`, track: LV.k });
+  bub(r.a ? md(r.a) : esc(errTxt(r.error)));
+}
 
-// ------------------------------------------------------------- UBT sinov
-let T = null, TIMER = 0;
-async function startTest(mini) {
-  scrollTo(0, 0);
+// ============================================================ 🎯 savol turlari va strategiya
+function types() {
+  scrollTo(0, 0); stopAll(); document.body.classList.remove("ubtmode"); V.className = "wrap";
+  const row = (t) => `<div class="card"><div class="r">${t.sec === "r" ? "읽기 · O'qish" : "듣기 · Tinglash"} · ${esc(t.share)}</div><h4 class="ko" style="margin:2px 0">${esc(t.ko)}</h4><b>${esc(t.uz)}</b>
+    <ol style="margin:8px 0;padding-left:20px">${t.how.map((h) => `<li>${esc(h)}</li>`).join("")}</ol><p style="color:var(--bad);font-size:13.5px">⚠️ Tuzoq: ${esc(t.trap)}</p>
+    <button class="btn c" onclick="drill('${t.drill}')">10 ta mashq savoli</button></div>`;
+  V.innerHTML = `<div class="top"><button class="back" onclick="home()">←</button><h2>🎯 Savol turlari va strategiya</h2></div>
+  <div class="card goal"><p><b>Imtihonda nima tushadi?</b> Savollarning o'zi oldindan ma'lum emas, lekin savol <b>turlari</b> doim bir xil — HRD Korea'ning ochiq savollar banki ham shu bo'limlarga ajratilgan. Har turning ishlash usulini bilsangiz, notanish savolni ham yechasiz.</p>
+  <p class="r">Umumiy taktika: bilmagan savolda to'xtamang — taxminiy javobni belgilab o'ting (noto'g'ri javob uchun ball ayrilmaydi). O'qishda bir savolga ~1 daqiqadan ko'p sarflamang, qolgan vaqtni tinglashga saqlang.</p></div>
+  <h3>읽기 — O'qish (20 savol)</h3>${D.TYPES.filter((t) => t.sec === "r").map(row).join("")}
+  <h3>듣기 — Tinglash (20 savol)</h3>${D.TYPES.filter((t) => t.sec === "l").map(row).join("")}`;
+}
+
+// ============================================================ 👂 tinglash maktabi
+function listenSchool() {
+  scrollTo(0, 0); stopAll();
+  const M = [
+    ["sound", "1. Tovushlar va talaffuz", "ㄱ/ㅋ/ㄲ, ㄷ/ㅌ/ㄸ, ㅂ/ㅍ/ㅃ, ㅈ/ㅊ/ㅉ — oddiy, kuchli (havo bilan) va qattiq (tarang) undoshlar. Bo'g'inni bosib, farqini eshiting:", true],
+    ["num", "2. Son, vaqt, narx, sana", "Soat — koreyscha son: 한·두·세 시; daqiqa — xitoycha son: 십·삼십 분; narx: 천 = 1 000, 만 = 10 000; 6-oy 유월, 10-oy 시월."],
+    ["lpic", "3. Eshitib rasm tanlash", "Yozuvdan oldin 4 rasmni ko'rib, nomlarini ichingizda ayting. Birinchi eshitishda tanlang, ikkinchisida tekshiring."],
+    ["qa", "4. Savolga mos javob", "Savol so'zini ushlang: 어디 (qayer), 언제 (qachon), 누구 (kim), 뭐 (nima), 얼마 (qancha), 왜 (nega). Javob aynan shu savolga bo'lishi kerak."],
+    ["talk", "5. Dialog va hikoya", "Avval savol va variantlarni o'qing. Kim (남자/여자), qayerda, nima qiladi — uchtasini ushlang. Oxirgi gap ko'pincha javob."],
+  ];
+  V.innerHTML = `<div class="top"><button class="back" onclick="home()">←</button><h2>👂 Tinglash maktabi <span class="ko r">듣기</span></h2></div>
+  <div class="card goal"><h4>UBT'da tinglash qanday o'tadi?</h4><p>Har bir yozuv <b>ikki marta ketma-ket</b> eshittiriladi, qayta qo'yib bo'lmaydi va eshittirish paytida boshqa savolga o'tib bo'lmaydi. Eng muhim ko'nikma — yozuv boshlanishidan <b>oldin</b> savol va variantlarni o'qib olish.</p>
+  <p class="r">Kunlik odat: 10 daqiqa tinglash mashqi + 5 daqiqa eshitganingizni ovoz chiqarib takrorlash (shadowing).</p></div>
+  ${M.map(([d, h, s, tbl]) => `<div class="card"><h4>${esc(h)}</h4><p>${esc(s)}</p>${tbl ? soundTable() : ""}<button class="btn c" onclick="drill('${d}')">Mashq qilish</button></div>`).join("")}`;
+}
+function soundTable() {
+  const rows = [["가", "카", "까"], ["다", "타", "따"], ["바", "파", "빠"], ["자", "차", "짜"], ["사", "", "싸"]];
+  return `<table class="w" style="margin-bottom:10px"><tr><td class="r" style="font:12px var(--f)">oddiy</td><td class="r" style="font:12px var(--f)">kuchli (havo)</td><td class="r" style="font:12px var(--f)">qattiq (tarang)</td></tr>${rows.map((r) => `<tr>${r.map((c) => c ? `<td><button class="say ko" style="font-size:17px" onclick="sayW('${c}')">${c} <span class="r">${D.rom(c)}</span></button></td>` : "<td></td>").join("")}</tr>`).join("")}</table>`;
+}
+
+// ============================================================ ✍️ mashq (javob darhol ko'rinadi)
+async function drill(type, onDone) {
+  scrollTo(0, 0); stopAll(); document.body.classList.remove("ubtmode"); V.className = "wrap";
+  const T = D.TYPES.find((t) => t.drill === type);
   V.innerHTML = `<div class="load dots">Savollar tayyorlanmoqda</div>`;
-  const r = await api("test", { mini });
-  if (r.error || !r.reading?.length) { V.innerHTML = `<div class="top"><button class="back" onclick="home()">←</button><h2>UBT sinov</h2></div><div class="card">${esc(errTxt(r.error || "bo'sh"))}</div>`; return; }
-  const items = [...r.reading, ...r.listening];
-  T = { mini, items, nr: r.reading.length, ans: {}, i: 0, plays: {}, sec: "r", end: 0, audio: {} };
-  if (mini) return show();
-  V.innerHTML = `<div class="top"><button class="back" onclick="home()">←</button><h2>UBT sinov imtihoni</h2></div>
-  <div class="card"><h4>Imtihon tartibi</h4>
-  <p>1. <b class="ko">읽기</b> (o'qish): ${T.nr} savol, 25 daqiqa.</p><p>2. <b class="ko">듣기</b> (tinglash): ${items.length - T.nr} savol, 25 daqiqa. Yozuv har savol guruhida <b>bir marta</b> eshittiriladi — haqiqiy UBT kabi.</p>
-  <p>Har savol 5 ball, jami 200 ball. Javob berilgan savol raqami ko'k bo'ladi. Vaqt tugasa, bo'lim avtomatik yopiladi.</p>
-  <p class="note" style="margin:0">Quloqchin taqib oling va jim joyda ishlang.</p></div>
-  <button class="btn red c" onclick="go('r')">Boshlash — 읽기</button>`;
-  prefetch();
-}
-async function prefetch() {
-  // tinglash yozuvlari o'qish bo'limi vaqtida tayyorlanadi
-  const keys = [...new Set(T.items.filter((x) => x.section === "listening" && !x.audio).map((x) => x.key))];
-  for (const k of keys) {
-    if (!T || T.audio[k]) continue;
-    const r = await api("audio", { key: k });
-    if (T) T.audio[k] = r.url || r.data || (r.script ? { tts: r.script } : null);
+  let items;
+  if (gen[type]) items = gen[type](10);
+  else {
+    const r = await api("drill", { type, n: 10 });
+    items = (r.items || []).map((x) => fromServer(x, type));
+    if (!items.length) { V.innerHTML = `<div class="top"><button class="back" onclick="types()">←</button><h2>${esc(T?.uz || type)}</h2></div><div class="card">${r.error ? esc(errTxt(r.error)) : "Bu tur uchun savollar banki hali to'ldirilmoqda (Ustoz har kuni yangi savollar qo'shadi). Hozircha boshqa turni mashq qiling."}</div><button class="btn c" onclick="types()">Savol turlari</button>`; return; }
   }
+  runQuiz({ title: T ? T.uz : type, items, practice: true, back: "types()", onEnd: () => onDone?.() });
 }
-function go(sec) {
-  T.sec = sec; T.i = sec === "r" ? 0 : T.nr;
-  T.end = Date.now() + 25 * 60 * 1000;
-  clearInterval(TIMER); TIMER = setInterval(tick, 1000); show();
+let QZ = null;
+function runQuiz(o) { QZ = { ...o, i: 0, ans: [], ok: 0 }; quizShow(); }
+function qOpts(it, a, rev, fn) {
+  const cls = (j) => rev ? (j === it.answer ? " ok" : j === a ? " no" : "") : a === j ? " sel" : "";
+  return it.pics
+    ? `<div class="pics">${it.pics.map((p, j) => `<button class="opt${cls(j)}" ${rev ? "disabled" : `onclick="${fn}(${j})"`} aria-label="${j + 1}-rasm"><span class="c">${j + 1}</span><span class="e">${p}</span>${rev ? `<span class="ko r">${esc(it.options[j])}</span>` : ""}</button>`).join("")}</div>`
+    : it.options.map((op, j) => `<button class="opt${cls(j)}" ${rev ? "disabled" : `onclick="${fn}(${j})"`}><span class="c">${j + 1}</span><span>${esc(op)}</span></button>`).join("");
 }
-function tick() {
-  if (!T || T.mini) return;
-  const left = Math.max(0, T.end - Date.now()), el = document.getElementById("TM");
-  if (el) { el.textContent = String(Math.floor(left / 60000)).padStart(2, "0") + ":" + String(Math.floor(left / 1000) % 60).padStart(2, "0"); el.classList.toggle("low", left < 180000); }
-  if (!left) { T.sec === "r" ? sectionEnd() : finish(); }
+function quizShow() {
+  scrollTo(0, 0); stopAll();
+  const it = QZ.items[QZ.i], a = QZ.ans[QZ.i], rev = QZ.practice && a !== undefined;
+  V.innerHTML = `<div class="top"><button class="back" onclick="stopAll();${QZ.back || "home()"}">←</button><h2>${esc(QZ.title)}</h2><span class="pc">${QZ.i + 1}/${QZ.items.length}</span></div>
+  <div class="bar" style="margin:-4px 0 12px"><i style="width:${Math.round(QZ.i / QZ.items.length * 100)}%"></i></div>
+  <p class="ins">${esc(it.ins || "")}</p>
+  ${it.pic ? `<div class="bigpic">${it.pic}</div>` : ""}${it.sign ? signHTML(it.sign) : ""}
+  ${it.sec === "l" ? `<div class="play"><button id="PB" onclick="qPlay()" aria-label="Eshitish">▶</button><div><b>Eshiting</b><small id="PS">Mashqda istalgancha eshitish mumkin</small></div></div>` : ""}
+  ${it.passage ? `<div class="psg">${esc(it.passage)}</div>` : ""}${it.q ? `<p class="q">${esc(it.q)}</p>` : ""}
+  ${qOpts(it, a, rev, "qPick")}
+  ${rev ? `<p class="why">${a === it.answer ? "✅ To'g'ri." : "❌ Noto'g'ri."} ${esc(it.explain)}${it.script ? `<br><span class="ko" style="white-space:pre-wrap">${esc(it.script)}</span>` : ""}</p>
+    <button class="btn c" onclick="qNext()">${QZ.i + 1 < QZ.items.length ? "Keyingi savol ›" : "Natija"}</button>
+    ${a !== it.answer ? `<button class="btn alt c" style="margin-top:8px" onclick="qAsk()">👨‍🏫 Ustoz tushuntirsin</button>` : ""}` : ""}`;
+  if (it.sec === "l" && a === undefined) setTimeout(qPlay, 400);
 }
-function sectionEnd() {
-  clearInterval(TIMER); stopAudio();
-  V.innerHTML = `<div class="card" style="margin-top:20px"><h4>읽기 bo'limi yakunlandi</h4><p>Javob berildi: ${Object.keys(T.ans).filter((i) => i < T.nr).length}/${T.nr}. Endi tinglash bo'limi: 25 daqiqa.</p></div><button class="btn red c" onclick="go('l')">Boshlash — 듣기</button>`;
+async function qPlay() {
+  const it = QZ.items[QZ.i], b = document.getElementById("PB"); if (b) { b.disabled = true; b.textContent = "♪"; }
+  const ok = it.say ? await sayW(it.say) : await sayG(it.key, it.script);
+  if (!ok) { const box = document.getElementById("PS"); if (box) box.innerHTML = `Ovoz hali tayyor emas — matn: <b class="ko">${esc(it.say || it.script || "")}</b>`; }
+  const p = document.getElementById("PB"); if (p) { p.disabled = false; p.textContent = "▶"; }
 }
-let AU = null;
-function stopAudio() { try { AU?.pause(); speechSynthesis.cancel(); } catch {} }
-function first(i) { const it = T.items[i], p = T.items[i - 1]; return !p || p.key !== it.key || p.section !== it.section; }
-function show() {
-  scrollTo(0, 0);
-  const it = T.items[T.i], lis = it.section === "listening";
-  const lo = T.mini ? 0 : (T.sec === "r" ? 0 : T.nr), hi = T.mini ? T.items.length : (T.sec === "r" ? T.nr : T.items.length);
-  const grid = T.items.slice(lo, hi).map((_, j) => `<button class="${T.ans[lo + j] !== undefined ? "a" : ""}${lo + j === T.i ? " cur" : ""}" onclick="jump(${lo + j})">${lo + j + 1}</button>`).join("");
-  const a = T.ans[T.i], rev = T.mini && a !== undefined;
-  let gi = T.i; while (gi > 0 && !first(gi)) gi--;
-  const key = it.key, played = T.plays[key] || 0, canPlay = T.mini || played < 1;
-  V.innerHTML = `<div class="ubt"><span class="sec">${lis ? "듣기 · Tinglash" : "읽기 · O'qish"}</span>${T.mini ? `<span style="margin-left:auto"></span><button class="back" style="padding:4px 10px" onclick="home()">Chiqish</button>` : `<span class="tm" id="TM">25:00</span>`}</div>
-  <div class="grid">${grid}</div>
-  ${it.title && !lis ? `<p class="note" style="margin:0 0 6px">${esc(it.title)}</p>` : ""}
-  ${lis ? `<div class="play"><button id="PB" onclick="playA('${esc(key)}')" ${canPlay ? "" : "disabled"} aria-label="Eshitish">▶</button><div><b>${played ? "Yozuv eshitildi" : "Yozuvni eshiting"}</b><small>${T.mini ? "Mashqda istalgancha eshitish mumkin" : "Bir marta eshittiriladi"}${gi !== T.i ? ` · ${gi + 1}-savol bilan bir yozuv` : ""}</small></div></div>` : ""}
-  ${it.passage ? `<div class="psg">${esc(it.passage)}</div>` : ""}
-  <p class="q">${T.i + 1}. ${esc(it.q)}</p>
-  ${it.options.map((o, j) => `<button class="opt${rev ? (j === it.answer ? " ok" : j === a ? " no" : "") : a === j ? " sel" : ""}" ${rev ? "disabled" : `onclick="pick(${j})"`}><span class="c">${j + 1}</span><span>${esc(o)}</span></button>`).join("")}
-  ${rev ? `<p class="why">${a === it.answer ? "✅ To'g'ri." : "❌ Noto'g'ri."} ${esc(it.explain)}${lis && it.script ? `<br><span class="ko" style="white-space:pre-wrap">${esc(it.script)}</span>` : ""}</p>` : ""}
-  <div class="nav">${T.i > lo ? `<button class="btn alt c" onclick="jump(${T.i - 1})">‹ Oldingi</button>` : ""}
-  ${T.i < hi - 1 ? `<button class="btn c" onclick="jump(${T.i + 1})">Keyingi ›</button>` : `<button class="btn red c" onclick="${T.mini || T.sec === "l" ? "finish()" : "sectionEnd()"}">${T.mini || T.sec === "l" ? "Yakunlash" : "읽기 ni yakunlash"}</button>`}</div>`;
-  tick();
+function qPick(j) { QZ.ans[QZ.i] = j; const ok = j === QZ.items[QZ.i].answer; if (ok) QZ.ok++; hap(ok ? "light" : "heavy"); if (QZ.practice) quizShow(); else qNext(); }
+function qNext() {
+  if (QZ.i + 1 < QZ.items.length) { QZ.i++; return quizShow(); }
+  stopAll();
+  if (!QZ.practice) return QZ.onEnd(QZ.ok, QZ.items.length);
+  QZ.onEnd?.(QZ.ok, QZ.items.length);
+  const p = QZ.ok / QZ.items.length, t0 = QZ.items[0].t, mixed = QZ.items.some((x) => x.t !== t0);
+  V.innerHTML = `<div class="top"><button class="back" onclick="${QZ.back || "home()"}">←</button><h2>${esc(QZ.title)}</h2></div>
+  <div class="card score"><div class="s">${QZ.ok}<small>/${QZ.items.length}</small></div><span class="badge" style="background:${p >= .8 ? "var(--okbg)" : "var(--badbg)"};color:${p >= .8 ? "var(--ok)" : "var(--bad)"}">${p >= .8 ? "Zo'r! Bu tur sizga tayyor" : p >= .5 ? "Yaxshi, yana mashq qiling" : "Strategiyani qayta o'qing"}</span></div>
+  <div class="act">${mixed ? `<button class="btn red c" onclick="review()">Yana takrorlash</button>` : `<button class="btn red c" onclick="drill('${t0}')">Yana 10 ta</button>`}<button class="btn alt c" onclick="home()">Bosh sahifa</button></div>`;
 }
-function jump(i) { stopAudio(); T.i = i; show(); }
-function pick(j) { T.ans[T.i] = j; hap(); show(); }
-async function playA(key) {
-  const b = document.getElementById("PB"); if (b) { b.disabled = true; b.textContent = "…"; }
-  let src = T.audio[key] ?? T.items.find((x) => x.key === key)?.audio;
-  if (!src) { const r = await api("audio", { key }); src = r.url || r.data || (r.script ? { tts: r.script } : null); T.audio[key] = src; }
-  T.plays[key] = (T.plays[key] || 0) + 1;
-  const reset = () => { const p = document.getElementById("PB"); if (!p) return; if (T?.mini) { p.disabled = false; p.textContent = "▶"; } else p.textContent = "✓"; };
-  if (typeof src === "string") {
-    stopAudio(); AU = new Audio(src); AU.onended = reset;
-    if (b) b.textContent = "♪";
-    AU.play().catch(() => { const it = T.items.find((x) => x.key === key); if (it?.script) ttsLocal(it.script, reset); });
-  } else {
-    const it = T.items.find((x) => x.key === key);
-    ttsLocal(src?.tts || it?.script || "", reset);
-  }
+function qAsk() {
+  const x = QZ.items[QZ.i];
+  chat("Nega bu savolda to'g'ri javob shu?", ctxOf(x, QZ.ans[QZ.i]), quizShow);
 }
-function ttsLocal(script, cb) {
-  // zaxira: telefon ovozi (server yozuvi bo'lmasa)
-  try {
-    const parts = String(script).split(/\n+/).map((l) => l.replace(/^(남자|여자|남|여)\s*:\s*/, "")).filter(Boolean);
-    speechSynthesis.cancel();
-    parts.forEach((p, i) => { const u = new SpeechSynthesisUtterance(p); u.lang = "ko-KR"; u.rate = .9; u.pitch = /^남/.test(String(script).split(/\n+/)[i] || "") ? .8 : 1.1; if (i === parts.length - 1) u.onend = cb; speechSynthesis.speak(u); });
-  } catch { cb(); }
-}
-async function finish() {
-  clearInterval(TIMER); stopAudio();
-  const it = T.items, okR = it.slice(0, T.nr).filter((x, i) => T.ans[i] === x.answer).length, okL = it.slice(T.nr).filter((x, i) => T.ans[T.nr + i] === x.answer).length;
-  T.res = { okR, okL, r: await api("result", { r: okR, l: okL, mini: T.mini }) };
-  PLAN = null; resView();
-}
-function resView() {
-  const it = T.items, { okR, okL, r } = T.res;
-  const max = it.length * 5, sc = (okR + okL) * 5, pass = T.mini ? sc / max >= .5 : sc >= 80;
-  const wrong = it.map((x, i) => ({ x, i })).filter(({ x, i }) => T.ans[i] !== x.answer);
-  scrollTo(0, 0);
-  V.innerHTML = `<div class="top"><button class="back" onclick="home()">←</button><h2>${T.mini ? "Mashq natijasi" : "UBT natijasi"}</h2></div>
-  <div class="card score"><div class="s">${sc}<small>/${max}</small></div>
-  <div>O'qish: <b>${okR}/${T.nr}</b> · Tinglash: <b>${okL}/${it.length - T.nr}</b></div>
-  <span class="badge" style="background:${pass ? "var(--okbg)" : "var(--badbg)"};color:${pass ? "var(--ok)" : "var(--bad)"}">${T.mini ? (pass ? "Yaxshi" : "Ko'proq mashq kerak") : (pass ? "80 balldan o'tdingiz" : "80 balldan past")}</span>
-  ${!T.mini && r.best ? `<p class="note">Eng yaxshi natijangiz: ${r.best}/200. Tanlov ball bo'yicha bo'lgani uchun iloji boricha yuqori ball oling.</p>` : ""}</div>
-  ${wrong.length ? `<h3>Xatolar tahlili (${wrong.length})</h3>${wrong.map(({ x, i }) => `<div class="card"><p class="note" style="margin:0 0 4px">${i + 1}-savol · ${x.section === "listening" ? "듣기" : "읽기"}</p>${x.passage ? `<div class="psg">${esc(x.passage)}</div>` : ""}${x.script ? `<div class="psg">${esc(x.script)}</div>` : ""}<p class="q">${esc(x.q)}</p>
-    <p>Sizning javobingiz: <b>${T.ans[i] === undefined ? "javob berilmagan" : esc(x.options[T.ans[i]])}</b><br>To'g'ri javob: <b style="color:var(--ok)">${esc(x.options[x.answer])}</b></p>
-    <button class="say" onclick="askWrong(${i})">👨‍🏫 Ustoz tushuntirsin</button></div>`).join("")}` : ""}
-  <div class="act"><button class="btn red" onclick="startTest(${T.mini})"><span>Yana bir sinov</span><span>›</span></button></div>`;
-}
-function askWrong(i) {
-  const x = T.items[i];
-  const ctx = `${x.passage ? "Matn: " + x.passage + "\n" : ""}${x.script ? "Yozuv: " + x.script + "\n" : ""}Savol: ${x.q}\nVariantlar: ${x.options.map((o, j) => j + 1 + ") " + o).join("; ")}\nO'quvchi javobi: ${T.ans[i] === undefined ? "yo'q" : x.options[T.ans[i]]}\nTo'g'ri javob: ${x.options[x.answer]}`;
-  chat("Nega bu savolda to'g'ri javob shu? Tushuntirib bering.", ctx, resView);
+const ctxOf = (x, a) => `${x.ins}\n${x.passage ? "Matn: " + x.passage + "\n" : ""}${x.say || x.script ? "Eshitildi: " + (x.say || x.script) + "\n" : ""}${x.sign ? "Belgi: " + x.sign.ko + "\n" : ""}${x.pic ? "Rasm: " + x.pic + "\n" : ""}Variantlar: ${x.options.join(" | ")}\nO'quvchi javobi: ${a === undefined ? "yo'q" : x.options[a]}\nTo'g'ri: ${x.options[x.answer]}`;
+function review(onDone) {
+  const items = shuf([...gen.pic(4), ...gen.lpic(3), ...gen.sign(2), ...gen.sound(2), ...gen.num(2)]);
+  runQuiz({ title: "🔁 Takrorlash", items, practice: true, back: "home()", onEnd: () => onDone?.() });
 }
 
-// ------------------------------------------------------------- Ustoz Min
+// ============================================================ 🖥 UBT imtihon muhiti (asl ekran oqimi)
+let U = null, UT = 0;
+const UBT_TIME = 50 * 60 * 1000, SUBMIT_AFTER = 30 * 60 * 1000;
+const NAME = () => tg?.initDataUnsafe?.user?.first_name || "Examinee";
+function ushell(inner, hdr = true) {
+  document.body.classList.add("ubtmode"); V.className = "";
+  return `<div class="U">${hdr ? `<div class="uh"><span class="lg">EPS-TOPIK <em>UBT</em></span><span class="sp"></span><button class="x" onclick="ubtExit()">✕ Chiqish</button></div>` : ""}${inner}</div>`;
+}
+function ubtExit() { if (U?.started && !U.submitted && !confirm("Imtihondan chiqasizmi? Javoblar saqlanmaydi.")) return; clearInterval(UT); stopAll(); U = null; home(); }
+function ubtStart(onDone) {
+  stopAll(); scrollTo(0, 0);
+  U = { onDone, no: String(10000000 + rnd(89999999)), dob: LS.get("eps_dob", ""), ind: LS.get("eps_ind", "제조업 (Ishlab chiqarish)"), ans: {}, played: {}, i: 0, bright: 100 };
+  ubtLoginView();
+}
+function ubtLoginView() {
+  V.innerHTML = ushell(`<div class="scr"><h3>Log-in</h3>
+    <div class="earp"><i>🎧</i><span>Connecting the earphones <b style="color:#1f8a4c">O</b></span></div>
+    <p style="margin:0;font-size:13px;color:#5b6b80">Quloqchinni ulang. Asl imtihonda quloqchin ulanmasa "Disconnected the earphones X" chiqadi.</p>
+    <label for="UN">Your Test number</label><input type="tel" id="UN" value="${esc(U.no)}" maxlength="8" inputmode="numeric">
+    <span style="font-size:12px;color:#5b6b80">Imtihon raqamining oxirgi 8 raqami (mashqda avtomatik berildi)</span>
+    <label for="UD">Date of birth (YYYYMMDD)</label><input type="tel" id="UD" value="${esc(U.dob)}" maxlength="8" inputmode="numeric" placeholder="19990101">
+    <button class="ubtn" onclick="ubtLogin()">Log-in</button></div>`);
+}
+function ubtLogin() {
+  U.no = (document.getElementById("UN").value || U.no).replace(/\D/g, "").slice(0, 8) || U.no;
+  U.dob = (document.getElementById("UD").value || "").replace(/\D/g, "").slice(0, 8); LS.set("eps_dob", U.dob);
+  ubtPrefs();
+}
+function ubtPrefs() {
+  V.innerHTML = ushell(`<div class="scr"><h3>Preferences</h3>
+    <label>Adjust the brightness</label><input type="range" min="60" max="120" value="${U.bright}" oninput="U.bright=+this.value;document.querySelector('.U').style.filter='brightness('+U.bright+'%)'" aria-label="Yorqinlik">
+    <label>Adjust the Volume</label><div class="row2"><button class="ubtn g" style="flex:0 0 64px" onclick="U.vchk=1;sayW('안녕하세요')" aria-label="Ovozni sinash">▶</button><span style="font-size:13px;color:#5b6b80">▶ ni bosing va telefon ovozini sozlang</span></div>
+    <p style="margin:0;font-size:13px;color:#5b6b80">Asl imtihonda ovozni sozlamasdan keyingi bosqichga o'tib bo'lmaydi.</p>
+    <div class="row2"><button class="ubtn g" onclick="ubtLoginView()">Previous</button><button class="ubtn" onclick="if(!U.vchk){alert('Avval ▶ ni bosib ovozni sinang');return}ubtTut()">Next</button></div></div>`);
+  document.querySelector(".U").style.filter = "brightness(" + U.bright + "%)";
+}
+function ubtTut(p = 0) {
+  const P = [
+    ["Imtihon tartibi", "Avval 읽기 (Reading) 20 savol, keyin 듣기 (Listening) 20 savol. Umumiy vaqt 50 daqiqa — \"Exam time remaining\" yuqorida ko'rinadi."],
+    ["Javob belgilash", "Variantlar ①②③④. Javob berilgan savol raqami \"Total questions\" oynasida ko'k rangga kiradi. \"Previous\" / \"Next\" bilan o'tasiz."],
+    ["Tinglash", "Yozuv ikki marta ketma-ket eshittiriladi va qayta qo'yilmaydi. Eshittirish paytida boshqa savolga o'tib bo'lmaydi."],
+    ["Topshirish", "\"Submit answer\" imtihon boshlangandan 30 daqiqa o'tgach faollashadi. Vaqt tugasa, javoblar avtomatik topshiriladi."],
+  ];
+  const [h, t] = P[p];
+  V.innerHTML = ushell(`<div class="scr"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>Tutorial ${p + 1}/${P.length}</h3><button class="ubtn g" style="padding:6px 12px" onclick="ubtInfo()">SKIP (건너뛰기)</button></div>
+    <h4 style="margin:6px 0 0">${esc(h)}</h4><p style="margin:0">${esc(t)}</p>
+    <div class="row2">${p ? `<button class="ubtn g" onclick="ubtTut(${p - 1})">Previous</button>` : `<button class="ubtn g" onclick="ubtPrefs()">Previous</button>`}<button class="ubtn" onclick="${p + 1 < P.length ? `ubtTut(${p + 1})` : "ubtInfo()"}">Next</button></div></div>`);
+}
+function ubtInfo() {
+  const IND = ["제조업 (Ishlab chiqarish)", "건설업 (Qurilish)", "농축산업 (Qishloq xo'jaligi)", "어업 (Baliqchilik)", "서비스업 (Xizmat ko'rsatish)"];
+  V.innerHTML = ushell(`<div class="scr"><h3>Examinee's Information</h3>
+    <div style="display:flex;gap:14px"><div class="ph">👤</div><div class="pf"><span>Test number</span><b>${esc(U.no)}</b><span>Name</span><b>${esc(NAME())}</b><span>Date of birth</span><b>${esc(U.dob || "—")}</b></div></div>
+    <label for="UI">Industry group</label><select id="UI">${IND.map((x) => `<option ${x === U.ind ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
+    <p style="margin:0;font-size:13px;color:#5b6b80">Ma'lumotlaringizni tekshiring, imtihon ma'lumotlarini yuklang va nazoratchi ko'rsatmasini kuting.</p>
+    <button class="ubtn" id="DL" onclick="ubtDownload()">Download exam data</button>
+    <div class="pl" id="DLP" style="display:none"><span class="ic">⬇</span><span class="pb"><i id="DLB"></i></span><small id="DLT">0%</small></div>
+    <button class="ubtn" id="ST" style="background:#c8302e;display:none" onclick="ubtBegin()">Start the exam</button></div>`);
+}
+async function ubtDownload() {
+  U.ind = document.getElementById("UI").value; LS.set("eps_ind", U.ind);
+  document.getElementById("DL").disabled = true; document.getElementById("DLP").style.display = "flex";
+  const bar = (p) => { const b = document.getElementById("DLB"); if (b) { b.style.width = p + "%"; document.getElementById("DLT").textContent = p + "%"; } };
+  bar(15);
+  const [r] = await Promise.all([api("drill", { type: "mock" }), clips()]);
+  if (!U) return;
+  if (r.error || !r.text) { document.getElementById("DLT").textContent = errTxt(r.error || "net"); document.getElementById("DL").disabled = false; return; }
+  bar(70);
+  const sr = (arr, t) => (arr || []).map((x) => fromServer(x, t));
+  // asl tartib: O'qish 1–20: rasm·belgi·bo'sh joy·matn; Tinglash 21–40: rasm·tovush·son·savol-javob·dialog
+  const R = [...gen.pic(4), ...gen.sign(2), ...sr(r.blank, "blank").slice(0, 4), ...sr(r.text, "text")].slice(0, 20);
+  while (R.length < 20) R.push(...gen.pic(1));
+  const L = [...gen.lpic(4), ...gen.sound(2), ...gen.num(2), ...sr(r.qa, "qa").slice(0, 4), ...sr(r.talk, "talk")].slice(0, 20);
+  while (L.length < 20) L.push(...gen.lpic(1));
+  U.items = [...R, ...L]; U.nr = R.length;
+  for (let p = 80; p <= 100; p += 10) { bar(p); await sleep(150); }
+  document.getElementById("ST").style.display = "block";
+}
+function ubtBegin() { U.started = Date.now(); U.end = U.started + UBT_TIME; U.i = 0; clearInterval(UT); UT = setInterval(ubtTick, 1000); ubtShow(); }
+function ubtTick() {
+  if (!U?.started || U.submitted) return;
+  const left = Math.max(0, U.end - Date.now());
+  const el = document.getElementById("UTM"); if (el) el.textContent = String(Math.floor(left / 60000)).padStart(2, "0") + ":" + String(Math.floor(left / 1000) % 60).padStart(2, "0");
+  const el2 = Date.now() - U.started, can = el2 >= SUBMIT_AFTER;
+  const sb = document.getElementById("USB"); if (sb) sb.disabled = !can || U.busy;
+  const sm = document.getElementById("USM"); if (sm) sm.textContent = can ? "" : `Submit answer: (${Math.ceil((SUBMIT_AFTER - el2) / 60000)} minutes remaining)`;
+  if (!left) ubtFinish();
+}
+const gkey = (i) => { const it = U.items[i]; return it.say ? "s" + i : (it.key || "i" + i); };
+function ubtShow() {
+  const it = U.items[U.i], lis = it.sec === "l", a = U.ans[U.i];
+  let gEnd = U.i; while (gEnd + 1 < U.items.length && U.items[gEnd + 1].t === it.t) gEnd++;
+  let gSt = U.i; while (gSt > 0 && U.items[gSt - 1].t === it.t) gSt--;
+  const ch = it.pics
+    ? `<div class="ch pics">${it.pics.map((p, j) => `<button class="${a === j ? "sel" : ""}" onclick="ubtPick(${j})" aria-label="${j + 1}"><span class="cn">${j + 1}</span><span class="e">${p}</span></button>`).join("")}</div>`
+    : `<div class="ch">${it.options.map((o, j) => `<button class="${a === j ? "sel" : ""}" onclick="ubtPick(${j})"><span class="cn">${j + 1}</span><span>${esc(o)}</span></button>`).join("")}</div>`;
+  const key = gkey(U.i), played = U.played[key];
+  V.innerHTML = ushell(`
+    <div class="info"><div><span>Exam Name</span><b>EPS-TOPIK</b></div><div><span>Test Venue</span><b>GreenBooks UBT</b></div><div><span>Test Number</span><b>${esc(U.no)}</b></div><div><span>Examinee's name</span><b>${esc(NAME())}</b></div></div>
+    <div class="tbar"><span class="tab ${lis ? "" : "on"}">Reading 20 questions</span><span class="tab ${lis ? "on" : ""}">Listening 20 questions</span><div class="tm">Exam time remaining<b id="UTM">50:00</b></div></div>
+    <div class="body">
+      <p class="uins">※ [${gSt + 1}~${gEnd + 1}] ${esc(it.ins)}</p>
+      <div class="qn"><span class="no">${U.i + 1}</span><div class="qt">${esc(it.q || "")}</div></div>
+      ${it.pic ? `<div class="bigpic">${it.pic}</div>` : ""}${it.sign ? `<div style="margin-top:10px">${signHTML(it.sign)}</div>` : ""}
+      ${lis ? `<div class="pl"><span class="ic">🔊</span><span class="pb"><i id="UPB" style="width:${played ? 100 : 0}%"></i></span><small id="UPT">${played ? "Playback complete" : "Before playback"}</small></div>` : ""}
+      ${it.passage ? `<div class="psg">${esc(it.passage)}</div>` : ""}
+      ${ch}
+      <p id="USM" style="font-size:12px;color:#5b6b80;margin:12px 0 0"></p>
+    </div>
+    <div class="bnav"><button onclick="ubtGrid()">Total questions</button><button onclick="ubtGo(${U.i - 1})">Previous</button><button onclick="ubtGo(${U.i + 1})">Next</button><button class="sub" id="USB" onclick="ubtSubmit()" disabled>Submit answer</button></div>`);
+  scrollTo(0, 0); ubtLock();
+  if (lis && !played && !U.busy) ubtListen(key, it);
+}
+function ubtLock() { const b = document.querySelectorAll(".U .bnav button:not(.sub)"); if (b.length) { b[0].disabled = U.busy; b[1].disabled = U.busy || U.i === 0; b[2].disabled = U.busy || U.i + 1 >= U.items.length; } ubtTick(); }
+async function ubtListen(key, it) {
+  U.busy = true; U.played[key] = 1; ubtLock(); stopAll(); const my = STOP;
+  const pt = (t) => { const e = document.getElementById("UPT"); if (e) e.textContent = t; }, pb = (w) => { const e = document.getElementById("UPB"); if (e) e.style.width = w + "%"; };
+  pt("Audio will play twice and cannot be replayed"); await sleep(1800);
+  let warned = false;
+  for (let k = 1; k <= 2; k++) {
+    if (!U || U.submitted || my !== STOP) return;
+    pt(`Playing ${k}/2`); pb(k === 1 ? 45 : 90);
+    const ok = it.say ? await sayW(it.say) : await sayG(it.key, it.script);
+    if (!ok && !warned) { warned = true; document.querySelector(".U .body")?.insertAdjacentHTML("afterbegin", `<p class="uins" style="border-color:#c8302e">Ovoz yozuvi hali tayyor emas — matnni o'qing: <b class="ko">${esc(it.say || it.script || "")}</b></p>`); await sleep(3000); }
+    if (k === 1) await sleep(1500);
+  }
+  if (!U || my !== STOP) return;
+  U.busy = false; pb(100); pt("Playback complete"); ubtLock();
+}
+function ubtPick(j) { U.ans[U.i] = j; hap(); document.querySelectorAll(".U .ch button").forEach((b, k) => b.classList.toggle("sel", k === j)); }
+function ubtGo(i) { if (U.busy || i < 0 || i >= U.items.length) return; U.i = i; ubtShow(); }
+function ubtGrid() {
+  if (U.busy) return;
+  const rem = U.items.length - Object.keys(U.ans).length;
+  const g = (lo, hi) => `<div class="grid">${U.items.slice(lo, hi).map((_, j) => `<button class="${U.ans[lo + j] !== undefined ? "a" : ""}${lo + j === U.i ? " cur" : ""}" onclick="document.getElementById('OV').remove();ubtGo(${lo + j})">${lo + j + 1}</button>`).join("")}</div>`;
+  document.body.insertAdjacentHTML("beforeend", `<div class="ov" id="OV"><div class="bx"><h4>Total questions</h4><p style="margin:0">Remaining questions: <b>${rem}</b></p><b style="font-size:13px">Reading</b>${g(0, U.nr)}<b style="font-size:13px">Listening</b>${g(U.nr, U.items.length)}<button class="no" onclick="document.getElementById('OV').remove()">Close</button></div></div>`);
+}
+function ubtSubmit() {
+  if (!U || U.submitted || U.busy || Date.now() - U.started < SUBMIT_AFTER) return;
+  document.body.insertAdjacentHTML("beforeend", `<div class="ov" id="OV"><div class="bx"><h4>Would you like to submit answers?</h4><p style="margin:0;font-size:14px">Javoblarni topshirasizmi? Keyin o'zgartirib bo'lmaydi. Javobsiz savollar: <b>${U.items.length - Object.keys(U.ans).length}</b></p>
+  <label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" onchange="document.getElementById('YS').disabled=!this.checked"> I agree.</label>
+  <div class="row2"><button class="yes" id="YS" disabled onclick="ubtFinish()">YES</button><button class="no" onclick="document.getElementById('OV').remove()">NO</button></div></div></div>`);
+}
+async function ubtFinish() {
+  if (!U || U.submitted) return;
+  U.submitted = true; clearInterval(UT); stopAll(); document.getElementById("OV")?.remove();
+  const it = U.items, okR = it.slice(0, U.nr).filter((x, i) => U.ans[i] === x.answer).length, okL = it.slice(U.nr).filter((x, i) => U.ans[U.nr + i] === x.answer).length;
+  V.innerHTML = ushell(`<div class="scr" style="text-align:center"><h3 class="dots">Submitting</h3></div>`, false);
+  U.res = { okR, okL, r: await api("result", { r: okR, l: okL }) };
+  PLAN = null; U.onDone?.();
+  V.innerHTML = ushell(`<div class="scr" style="text-align:center"><h3>Your answer has been successfully submitted.</h3><p style="margin:0">Javoblaringiz qabul qilindi.</p>
+    <div class="row2"><button class="ubtn" onclick="ubtResult()">View Score</button><button class="ubtn g" onclick="U=null;home()">Hide score</button></div></div>`, false);
+}
+function ubtResult() {
+  document.body.classList.remove("ubtmode"); V.className = "wrap"; scrollTo(0, 0);
+  const it = U.items, { okR, okL, r } = U.res, sc = (okR + okL) * 5, pass = sc >= 80;
+  const byT = {}; it.forEach((x, i) => { const b = byT[x.t] = byT[x.t] || [0, 0]; b[1]++; if (U.ans[i] === x.answer) b[0]++; });
+  const wrong = it.map((x, i) => ({ x, i })).filter(({ x, i }) => U.ans[i] !== x.answer);
+  const optTxt = (x, j) => x.pics ? x.pics[j] + " " + x.options[j] : x.options[j];
+  V.innerHTML = `<div class="top"><button class="back" onclick="U=null;home()">←</button><h2>UBT natijasi</h2></div>
+  <div class="card score"><div class="s">${sc}<small>/200</small></div>
+  <div>읽기 O'qish: <b>${okR}/${U.nr}</b> · 듣기 Tinglash: <b>${okL}/${it.length - U.nr}</b></div>
+  <span class="badge" style="background:${pass ? "var(--okbg)" : "var(--badbg)"};color:${pass ? "var(--ok)" : "var(--bad)"}">${pass ? "80 balldan o'tdingiz" : "80 balldan past"}</span>
+  ${r?.best ? `<p class="note">Eng yaxshi natijangiz: ${r.best}/200. Tanlov ball bo'yicha — iloji boricha yuqori ball oling.</p>` : ""}</div>
+  <h3>Savol turlari bo'yicha — zaif joylaringiz</h3><div class="card">${Object.entries(byT).map(([t, [o, n]]) => { const T = D.TYPES.find((x) => x.drill === t); return `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;gap:8px"><span style="flex:1">${esc(T?.uz || t)}</span><b style="color:${o / n >= .7 ? "var(--ok)" : "var(--bad)"}">${o}/${n}</b>${o / n < .7 ? `<button class="say" onclick="drill('${t}')">Mashq</button>` : ""}</div>`; }).join("")}</div>
+  ${wrong.length ? `<h3>Xatolar tahlili (${wrong.length})</h3>${wrong.map(({ x, i }) => `<div class="card"><p class="r" style="margin:0 0 4px">${i + 1}-savol · ${x.sec === "l" ? "듣기" : "읽기"}</p>${x.pic ? `<div style="font-size:48px">${x.pic}</div>` : ""}${x.sign ? signHTML(x.sign) : ""}${x.passage ? `<div class="psg">${esc(x.passage)}</div>` : ""}${x.say || x.script ? `<div class="psg">🔊 ${esc(x.say || x.script)}</div>` : ""}${x.q ? `<p class="q">${esc(x.q)}</p>` : ""}
+    <p>Sizning javobingiz: <b class="ko">${U.ans[i] === undefined ? "javob berilmagan" : esc(optTxt(x, U.ans[i]))}</b><br>To'g'ri javob: <b class="ko" style="color:var(--ok)">${esc(optTxt(x, x.answer))}</b></p><p class="why">${esc(x.explain)}</p>
+    <button class="say" onclick="chat('Nega bu savolda to\\'g\\'ri javob shu?', ctxOf(U.items[${i}], U.ans[${i}]), ubtResult)">👨‍🏫 Ustoz tushuntirsin</button></div>`).join("")}` : ""}
+  <div class="act"><button class="btn red" onclick="ubtStart()"><span>Yana bir UBT sinov</span><span>›</span></button></div>`;
+}
+
+// ============================================================ 👨‍🏫 Ustoz Min suhbat
 let HIST = LS.get("eps_chat", []), BUSY = false, BACK = null;
 function chat(pre, ctx, back) {
-  BACK = back || (LES && pre?.startsWith("Dars:") ? ((k, n) => () => lesson(k, n))(LES.k, LES.n) : null);
-  scrollTo(0, 0);
-  const chips = ["Hangul'ni qanday tez o'rganaman?", "EPS'da eng ko'p uchraydigan 10 so'z", "-아서/어서 va -니까 farqi", "Tinglashda qanday taktika qo'llay?", "Xavfsizlik belgilari so'zlari"];
+  stopAll(); BACK = back || null; scrollTo(0, 0); document.body.classList.remove("ubtmode"); V.className = "wrap";
+  const chips = ["Imtihonga 2 hafta qoldi, nimaga e'tibor beray?", "EPS'da eng ko'p uchraydigan 10 so'z", "-아서/어서 va -니까 farqi", "Tinglashda qanday taktika qo'llay?", "Xavfsizlik belgilari so'zlari"];
   V.innerHTML = `<div class="top"><button class="back" onclick="BACK?BACK():home()">←</button><h2>👨‍🏫 Ustoz Min <small class="ko" style="color:var(--mute);font-weight:500">EPS 선생님</small></h2><button class="say" onclick="HIST=[];LS.set('eps_chat',[]);chat()">Tozalash</button></div>
   <div class="chat" id="CH"></div>
-  <div class="inp"><div class="row" style="display:block"><div class="chips">${chips.map((c) => `<button onclick="send(${esc(JSON.stringify(c))})">${esc(c)}</button>`).join("")}</div>
-  <div class="row"><textarea id="TX" rows="1" placeholder="EPS-TOPIK bo'yicha savol yozing…" aria-label="Savol"></textarea><button onclick="send()" aria-label="Yuborish">➤</button></div></div></div>`;
+  <div class="dock"><div class="row" style="display:block"><div class="chipx">${chips.map((c) => `<button onclick="send(${J(c)})">${esc(c)}</button>`).join("")}</div>
+  <div class="inp" style="display:flex;gap:8px"><textarea id="TX" rows="1" placeholder="EPS-TOPIK bo'yicha savol yozing…" aria-label="Savol"></textarea><button class="send" onclick="send()" aria-label="Yuborish">➤</button></div></div></div>`;
   draw();
   if (ctx) send(pre, ctx); else if (pre) document.getElementById("TX").value = pre + ": ";
 }
-const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|\n)\s*[*-] /g, "$1• ").replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<i>$2</i>");
 function draw(wait) {
   const el = document.getElementById("CH"); if (!el) return;
-  el.innerHTML = (HIST.length ? "" : `<div class="m t"><b class="nm">Ustoz Min</b>Annyeonghaseyo! 안녕하세요! Men faqat EPS-TOPIK bo'yicha o'qitaman: alifbo, so'zlar, grammatika, o'qish va tinglash savollari, imtihon taktikasi. Darajangiz: ${esc(PLAN?.tracks?.[TRACK]?.name || "0 dan")}. Savolingizni yozing.</div>`)
+  const pl = MY && dayDiff(today(), MY.exam) >= 0 ? ` Imtihoningizga ${dayDiff(today(), MY.exam)} kun qoldi.` : "";
+  el.innerHTML = (HIST.length ? "" : `<div class="m t"><b class="nm">Ustoz Min</b>안녕하세요! Men faqat EPS-TOPIK bo'yicha o'qitaman: alifbo, so'zlar, grammatika, o'qish va tinglash savollari, imtihon taktikasi.${pl} Savolingizni yozing.</div>`)
     + HIST.map((h) => `<div class="m ${h.me ? "u" : "t"}">${h.me ? esc(h.t) : `<b class="nm">Ustoz Min</b>${md(h.t)}`}</div>`).join("")
     + (wait ? `<div class="m t"><span class="dots">Yozmoqda</span></div>` : "");
   scrollTo(0, document.body.scrollHeight);
@@ -345,7 +863,8 @@ async function send(text, ctx) {
   if (!q || BUSY) return;
   if (tx) tx.value = "";
   BUSY = true; HIST.push({ me: 1, t: q }); draw(true);
-  const r = await api("ask", { q, ctx, track: TRACK, history: HIST.slice(-9, -1) });
+  const extra = MY && dayDiff(today(), MY.exam) >= 0 ? `\nO'quvchining imtihoni: ${MY.exam} (${dayDiff(today(), MY.exam)} kun qoldi), darajasi: ${MY.level}.` : "";
+  const r = await api("ask", { q, ctx: (ctx || "") + extra, track: TRACK, history: HIST.slice(-9, -1) });
   BUSY = false;
   HIST.push({ me: 0, t: r.a || errTxt(r.error) }); HIST = HIST.slice(-30); LS.set("eps_chat", HIST); draw();
 }
