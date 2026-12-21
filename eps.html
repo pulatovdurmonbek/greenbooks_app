@@ -7,6 +7,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="./vendor/noswipe.js"></script>
 <script src="./vendor/eps_data.js"></script>
+<script src="./vendor/eps_signs.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -90,7 +91,7 @@ table.w td:first-child{font:700 17px var(--k);white-space:nowrap}
 .pics .opt{flex-direction:column;align-items:center;justify-content:center;min-height:110px;margin:0;position:relative}
 .pics .opt .c{position:absolute;left:8px;top:8px}
 .pics .opt .e{font-size:54px;line-height:1}
-.bigpic{display:grid;place-items:center;font-size:96px;line-height:1;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:10px}
+img.wp{display:block;width:100%;height:100%;object-fit:contain;border-radius:6px;background:#fff}.bigpic img.wp{width:220px;height:220px}.pics .e img.wp,.U .ch.pics .e img.wp{width:118px;height:118px}.bigpic{display:grid;place-items:center;font-size:96px;line-height:1;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:10px}
 .why{font-size:13.5px;color:var(--mute);margin:4px 0 12px}
 .sign{display:flex;flex-direction:column;align-items:center;margin:0 auto 12px}
 .sign .s{width:150px;height:150px;display:grid;place-items:center;font-size:62px;position:relative;overflow:hidden}
@@ -100,7 +101,7 @@ table.w td:first-child{font:700 17px var(--k);white-space:nowrap}
 .sign .warn{clip-path:polygon(50% 4%,98% 94%,2% 94%);background:#111;font-size:0}
 .sign .warn i{position:absolute;inset:0;clip-path:polygon(50% 14%,90% 89%,10% 89%);background:#f2c230;display:grid;place-items:center;padding-top:34px;font-size:46px;font-style:normal}
 .sign .info{border-radius:14px;background:#1e8a4a;height:120px}
-.sign .t{margin-top:8px;font:900 20px var(--k);background:#fff;color:#111;border:2px solid #111;padding:2px 10px;border-radius:4px}
+.sign svg{display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.15))}.sign .t.k-ban{background:#d7261e;color:#fff;border-color:#d7261e}.sign .t.k-must{background:#1b5fb4;color:#fff;border-color:#1b5fb4}.sign .t.k-warn{background:#f6c400;color:#111}.sign .t.k-info{background:#118a4b;color:#fff;border-color:#118a4b}.sign .t{margin-top:8px;font:900 20px var(--k);background:#fff;color:#111;border:2px solid #111;padding:2px 10px;border-radius:4px}
 .play{display:flex;align-items:center;gap:12px;background:var(--blue2);border-radius:12px;padding:12px;margin-bottom:10px}
 .play button{width:52px;height:52px;border-radius:50%;border:0;background:var(--blue);color:#fff;font-size:20px;flex:none}
 .play button:disabled{opacity:.45}
@@ -403,15 +404,21 @@ function placement() {
 // ============================================================ 🧩 savol yaratuvchilar: rasm, belgi, tovush, son
 const INS = {
   pic: "다음 그림을 보고 알맞은 단어를 고르십시오.", sign: "다음 표지의 의미로 알맞은 것을 고르십시오.", blank: "(    )에 들어갈 가장 알맞은 것을 고르십시오.", text: "다음 글을 읽고 질문에 답하십시오.",
-  lpic: "잘 듣고 알맞은 그림을 고르십시오.", sound: "잘 듣고 들은 단어를 고르십시오.", num: "잘 듣고 들은 것을 고르십시오.", qa: "질문을 듣고 알맞은 대답을 고르십시오.", talk: "대화를 듣고 질문에 알맞은 대답을 고르십시오.",
+  lpic: "다음을 듣고 알맞은 그림을 고르십시오.", sound: "다음을 듣고 들은 단어를 고르십시오.", num: "다음을 듣고 맞는 것을 고르십시오.", qa: "질문을 듣고 알맞은 대답을 고르십시오.", talk: "이야기를 듣고 질문에 알맞은 대답을 고르십시오.",
 };
+// 🖼 UBT uslubidagi rasmlar (darslik illyustratsiyasi): toifa:so'z → fayl; topilmasa emoji qoladi
+const PICB = "https://zupzvekirthvknydjjga.supabase.co/storage/v1/object/public/eps-pic/w/";
+const IMG = Object.fromEntries("asbob:망치=hammer,asbob:드라이버=screwdriver,asbob:렌치=wrench,asbob:톱=saw,asbob:가위=scissors,asbob:사다리=ladder,asbob:삽=shovel,asbob:못=nail,asbob:자=ruler,asbob:도끼=axe,asbob:칼=knife,asbob:자석=magnet,asbob:나사=screw,asbob:밧줄=rope,asbob:손전등=flashlight,asbob:배터리=battery,asbob:열쇠=key,asbob:자물쇠=padlock,asbob:저울=scale,asbob:양동이=bucket,xavfsizlik:안전모=helmet,xavfsizlik:장갑=gloves,xavfsizlik:마스크=mask,xavfsizlik:안전조끼=vest,xavfsizlik:보안경=goggles,xavfsizlik:소화기=extinguisher,xavfsizlik:구급상자=firstaid,xavfsizlik:작업화=boots,transport:지게차=forklift,transport:트럭=truck,transport:트랙터=tractor,transport:구급차=ambulance,harakat:자다=sleep,harakat:먹다=eat,harakat:마시다=drink,harakat:달리다=run,harakat:걷다=walk,harakat:수영하다=swim,harakat:노래하다=sing,harakat:요리하다=cook,harakat:청소하다=clean,harakat:씻다=wash,harakat:읽다=read,harakat:쓰다=write,harakat:전화하다=phone,harakat:운전하다=drive,harakat:쇼핑하다=shop,harakat:아프다=sick,kasb:의사=doctor,kasb:경찰=police,kasb:요리사=chef,kasb:농부=farmer,kasb:학생=student,kasb:선생님=teacher,kasb:소방관=firefighter,kasb:기술자=technician,kasb:회사원=officeworker,kasb:운전기사=driver,joy:병원=hospital,joy:은행=bank,joy:우체국=postoffice,joy:공장=factory,joy:편의점=store,joy:주유소=gasstation,transport:버스=bus,transport:택시=taxi,transport:지하철=subway,transport:기차=train,transport:비행기=airplane,transport:배=ship,transport:자전거=bicycle,transport:오토바이=motorcycle,transport:자동차=car,transport:소방차=firetruck,obhavo:비=rain,obhavo:눈=snow,obhavo:해=sun,obhavo:구름=cloud,obhavo:바람=wind,obhavo:번개=lightning".split(",").map((x) => x.split("=")));
+const hasImg = (w) => Boolean(IMG[w.cat + ":" + w.ko]);
+const PH = (w) => hasImg(w) ? `<img class="wp" src="${PICB}${IMG[w.cat + ":" + w.ko]}.jpg" alt="" onerror="this.outerHTML='${w.pic}'">` : w.pic;
 const CATS = (() => { const m = {}; D.WORDS.forEach((w) => (m[w.cat] = m[w.cat] || []).push(w)); return m; })();
-const four = (w) => shuf([w, ...shuf(CATS[w.cat].filter((x) => x.ko !== w.ko && x.pic !== w.pic)).slice(0, 3)]);
+const four = (w) => { const c = CATS[w.cat].filter((x) => x.ko !== w.ko && x.pic !== w.pic), im = c.filter(hasImg); return shuf([w, ...shuf(hasImg(w) && im.length >= 3 ? im : c).slice(0, 3)]); };
+const picPool = () => { const im = D.WORDS.filter(hasImg); return im.length >= 24 ? im : D.WORDS; };
 const fmtWon = (n) => n.toLocaleString("en-US") + "원";
 const gen = {
-  pic(n) { return shuf(D.WORDS).slice(0, n).map((w) => { const o = four(w); return { sec: "r", t: "pic", ins: INS.pic, pic: w.pic, q: "", options: o.map((x) => x.ko), answer: o.indexOf(w), explain: `${w.pic} — ${w.ko} (${D.rom(w.ko)}) = ${w.uz}` }; }); },
+  pic(n) { return shuf(picPool()).slice(0, n).map((w) => { const o = four(w); return { sec: "r", t: "pic", ins: INS.pic, pic: PH(w), picTxt: w.uz, q: "", options: o.map((x) => x.ko), answer: o.indexOf(w), explain: `${w.ko} (${D.rom(w.ko)}) = ${w.uz}` }; }); },
   sign(n) { return shuf(D.SIGNS).slice(0, n).map((s) => { const o = shuf([s, ...shuf(D.SIGNS.filter((x) => x.ko !== s.ko)).slice(0, 3)]); return { sec: "r", t: "sign", ins: INS.sign, sign: s, q: "", options: o.map((x) => x.mean), answer: o.indexOf(s), explain: `${s.ko} — ${s.uz}. ${s.kind === "ban" ? "Qizil doira = taqiq: -(으)면 안 됩니다." : s.kind === "must" ? "Ko'k doira = majburiy: -아/어야 합니다." : s.kind === "warn" ? "Sariq uchburchak = ehtiyot bo'ling: 주의/위험." : "Yashil belgi = ma'lumot (joy, yo'l)."}` }; }); },
-  lpic(n) { return shuf(D.WORDS.filter((w) => w.cat !== "harakat")).slice(0, n).map((w) => { const o = four(w); return { sec: "l", t: "lpic", ins: INS.lpic, say: w.ko, q: "", pics: o.map((x) => x.pic), options: o.map((x) => x.ko), answer: o.indexOf(w), explain: `Eshitildi: ${w.ko} (${D.rom(w.ko)}) = ${w.uz} ${w.pic}` }; }); },
+  lpic(n) { return shuf(picPool().filter((w) => hasImg(w) || w.cat !== "harakat")).slice(0, n).map((w) => { const o = four(w); return { sec: "l", t: "lpic", ins: INS.lpic, say: w.ko, q: "", pics: o.map(PH), options: o.map((x) => x.ko), answer: o.indexOf(w), explain: `Eshitildi: ${w.ko} (${D.rom(w.ko)}) = ${w.uz}` }; }); },
   sound(n) { return shuf(D.PAIRS).slice(0, n).map((p) => { const t = rnd(3), other = shuf(D.PAIRS.filter((x) => x !== p))[0][rnd(3)]; const o = shuf([p[0], p[1], p[2], other]); const mean = p[3].split(" / "); return { sec: "l", t: "sound", ins: INS.sound, say: p[t], q: "", options: o, answer: o.indexOf(p[t]), explain: `Eshitildi: ${p[t]} (${D.rom(p[t])}) — ${mean[t] || ""}. Juftlik: ${p[0]} / ${p[1]} / ${p[2]} = ${p[3]}` }; }); },
   num(n, easy) {
     const out = [];
@@ -442,8 +449,8 @@ const gen = {
 };
 const fromServer = (x, t) => ({ sec: x.section === "listening" ? "l" : "r", t, ins: INS[t], q: x.q, passage: x.passage || null, options: x.options, answer: x.answer, explain: x.explain || "", key: x.key, script: x.script || null });
 function signHTML(s) {
-  const inner = s.kind === "warn" ? `<div class="s warn"><i>${s.pic}</i></div>` : `<div class="s ${s.kind}">${s.pic}</div>`;
-  return `<div class="sign" role="img" aria-label="${esc(s.ko)}">${inner}<div class="t">${esc(s.ko)}</div></div>`;
+  const pic = window.EPSSIGN ? EPSSIGN(s, 150) : `<div class="s ${s.kind}">${s.pic}</div>`;
+  return `<div class="sign" role="img" aria-label="${esc(s.ko)}">${pic}<div class="t k-${s.kind}">${esc(s.ko)}</div></div>`;
 }
 
 // ============================================================ 🏠 bosh sahifa
@@ -1034,7 +1041,7 @@ function qAsk() {
   const x = QZ.items[QZ.i];
   chat("Nega bu savolda to'g'ri javob shu?", ctxOf(x, QZ.ans[QZ.i]), quizShow);
 }
-const ctxOf = (x, a) => `${x.ins}\n${x.passage ? "Matn: " + x.passage + "\n" : ""}${x.say || x.script ? "Eshitildi: " + (x.say || x.script) + "\n" : ""}${x.sign ? "Belgi: " + x.sign.ko + "\n" : ""}${x.pic ? "Rasm: " + x.pic + "\n" : ""}Variantlar: ${x.options.join(" | ")}\nO'quvchi javobi: ${a === undefined ? "yo'q" : x.options[a]}\nTo'g'ri: ${x.options[x.answer]}`;
+const ctxOf = (x, a) => `${x.ins}\n${x.passage ? "Matn: " + x.passage + "\n" : ""}${x.say || x.script ? "Eshitildi: " + (x.say || x.script) + "\n" : ""}${x.sign ? "Belgi: " + x.sign.ko + "\n" : ""}${x.pic ? "Rasm: " + (x.picTxt || x.pic) + "\n" : ""}Variantlar: ${x.options.join(" | ")}\nO'quvchi javobi: ${a === undefined ? "yo'q" : x.options[a]}\nTo'g'ri: ${x.options[x.answer]}`;
 function review(onDone) {
   const items = shuf([...gen.pic(4), ...gen.lpic(3), ...gen.sign(2), ...gen.sound(2), ...gen.num(2)]);
   runQuiz({ title: "🔁 Takrorlash", items, practice: true, back: "home()", onEnd: () => onDone?.() });
@@ -1158,9 +1165,14 @@ async function ubtListen(key, it) {
   const pt = (t) => { const e = document.getElementById("UPT"); if (e) e.textContent = t; }, pb = (w) => { const e = document.getElementById("UPB"); if (e) e.style.width = w + "%"; };
   pt("Audio will play twice and cannot be replayed"); await sleep(1800);
   let warned = false;
+  // haqiqiy imtihondagidek: ayol diktor avval guruh ko'rsatmasini, keyin savol raqamini o'qiydi
+  const prev = U.items[U.i - 1], num = (U.i + 1) + "번";
+  if (!prev || prev.sec !== "l" || prev.t !== it.t) { pt("Instructions"); await sayW(it.ins); await sleep(900); }
   for (let k = 1; k <= 2; k++) {
     if (!U || U.submitted || my !== STOP) return;
     pt(`Playing ${k}/2`); pb(k === 1 ? 45 : 90);
+    await sayW(num); await sleep(700);
+    if (!U || my !== STOP) return;
     const ok = it.say ? await sayW(it.say) : await sayG(it.key, it.script);
     if (!ok && !warned) { warned = true; document.querySelector(".U .body")?.insertAdjacentHTML("afterbegin", `<p class="uins" style="border-color:#c8302e">Ovoz yozuvi hali tayyor emas — matnni o'qing: <b class="ko">${esc(it.say || it.script || "")}</b></p>`); await sleep(3000); }
     if (k === 1) await sleep(1500);
