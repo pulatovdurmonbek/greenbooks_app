@@ -127,6 +127,20 @@ table.w td:first-child{font:700 17px var(--k);white-space:nowrap}
 .load{color:var(--mute);text-align:center;padding:30px 0}
 .dots::after{content:"";animation:d 1.2s steps(4) infinite}@keyframes d{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
 @media (prefers-reduced-motion:reduce){.dots::after{animation:none;content:"…"}}
+/* ovozli jonli dars */
+.vl{display:flex;flex-direction:column;align-items:center;gap:10px;padding-bottom:110px}
+.orb{width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a86,var(--red) 55%,#7d1715);display:grid;place-items:center;font-size:56px;box-shadow:0 0 0 0 rgba(200,48,46,.4);transition:transform .2s}
+.orb.talk{animation:pulse 1s ease-in-out infinite}
+.orb.listen{background:radial-gradient(circle at 35% 30%,#8fb4ff,var(--blue) 55%,#0f2b63)}
+@keyframes pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(200,48,46,.35)}50%{transform:scale(1.06);box-shadow:0 0 0 18px rgba(200,48,46,0)}}
+@media (prefers-reduced-motion:reduce){.orb.talk{animation:none}}
+.vst{font-weight:800;font-size:17px}.vtm{color:var(--mute);font-variant-numeric:tabular-nums}
+.vboard{width:100%;background:#1d3b2a;color:#f4f1e6;border-radius:12px;padding:12px 14px;font:16px/1.6 var(--k);border:6px solid #8a6a43;min-height:70px}
+.vboard .bt{font-weight:900;margin-bottom:4px;color:#ffe27a}.vboard p{margin:0}
+.vtx{width:100%;max-height:190px;overflow:auto;font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.vtx p{margin:3px 0}.vtx p.u{color:var(--blue)}
+.vbar{display:flex;gap:8px;width:100%}.vbar button{flex:1}
+.btn.off{background:var(--mute)}
 /* ===== UBT imtihon muhiti (planshet ekrani) ===== */
 body.ubtmode{background:#dfe5ec}
 .U{--u1:#0f3b6f;--u2:#2b6cb8;--ub:#e8eef6;color:#13233a;max-width:820px;margin:0 auto;min-height:100vh;background:#fff;display:flex;flex-direction:column}
@@ -306,7 +320,7 @@ function runTask(c, key) {
   const fin = () => { if (MY) { MY.done[key] = 1; savePlan(); } };
   if (c === "M") return ubtStart(fin);
   if (c === "R") return review(fin);
-  if (c.startsWith("L:")) { const [, tr, n] = c.split(":"); return live(tr, +n, fin); }
+  if (c.startsWith("L:")) { const [, tr, n] = c.split(":"); return vLive(tr, +n, fin); }
   if (c.startsWith("D:")) return drill(c.slice(2), fin);
 }
 function planCard() {
@@ -432,10 +446,12 @@ async function home() {
   ${planCard()}
   <div class="act" style="margin-bottom:8px"><button class="btn red" onclick="ubtStart()"><span>🖥 UBT sinov imtihoni<br><small>Asl ekran: kirish, quloqchin, 50 daqiqa, yozuv 2 marta</small></span><span>›</span></button></div>
   <div class="g2">
-    <button class="tile" onclick="live('${nx[0]}',${nx[1]})"><i>🎙</i><b>Jonli dars</b><span>Ustoz qadamma-qadam o'qitadi, savol beradi, tekshiradi</span></button>
+    <button class="tile" onclick="vLive('${nx[0]}',${nx[1]})"><i>🎙</i><b>Jonli dars</b><span>Ustoz Min siz bilan ovozli gaplashib dars o'tadi</span></button>
     <button class="tile" onclick="listenSchool()"><i>👂</i><b>Tinglash maktabi</b><span>듣기 uchun maxsus darslar va mashqlar</span></button>
     <button class="tile" onclick="types()"><i>🎯</i><b>Savol turlari</b><span>Imtihondagi 9 tur va har biriga aniq strategiya</span></button>
-    <button class="tile" onclick="chat()"><i>👨‍🏫</i><b>Ustoz Min</b><span>Istalgan EPS savolingizni yozing</span></button>
+    <button class="tile" onclick="vLive('${TRACK}',-1)"><i>📞</i><b>Ustoz bilan gaplashish</b><span>Erkin ovozli mashg'ulot: so'z, tinglash, og'zaki savollar</span></button>
+    <button class="tile" onclick="chat()"><i>👨‍🏫</i><b>Ustozga yozish</b><span>Istalgan EPS savolingizni yozing</span></button>
+    <button class="tile" onclick="drill('mixed')"><i>⚡</i><b>Tezkor mashq</b><span>Aralash 10 savol, javob darhol</span></button>
   </div>
   <h3>O'qitish bosqichlari</h3>${tr}
   ${PLAN.last?.length ? `<h3>Oxirgi UBT natijalari</h3><div class="card">${PLAN.last.map((x) => `<div style="display:flex;justify-content:space-between;padding:4px 0"><span>${new Date(x.at).toLocaleDateString("uz")}</span><span>O'qish ${x.r}/20 · Tinglash ${x.l}/20</span><b>${x.score}</b></div>`).join("")}</div>` : ""}
@@ -452,8 +468,8 @@ function track(k) {
   stopAll(); TRACK = k; LS.set("eps_track", k); scrollTo(0, 0);
   const t = PLAN.tracks[k], d = done();
   V.innerHTML = `<div class="top"><button class="back" onclick="home()">←</button><h2>${esc(t.name)} o'qitish <span class="ko" style="color:${COL[k]}">${HAN[k]}</span></h2></div>
-  <p class="note" style="margin-top:0">${esc(t.about)}. Har dars jonli o'tadi: Ustoz tushuntiradi, so'zlarni eshittiradi, savol berib tekshiradi.</p>
-  <div class="ls">${t.lessons.map((l, i) => `<button class="li${d[k + ":" + i] ? " dn" : ""}" onclick="live('${k}',${i})"><span class="k">${d[k + ":" + i] ? "✓" : i + 1}</span><span>${esc(l)}</span><span>›</span></button>`).join("")}</div>`;
+  <p class="note" style="margin-top:0">${esc(t.about)}. Har dars ovozli jonli o'tadi: Ustoz Min siz bilan gaplashadi, so'zlarni takrorlatadi, talaffuzni tuzatadi va savol beradi.</p>
+  <div class="ls">${t.lessons.map((l, i) => `<button class="li${d[k + ":" + i] ? " dn" : ""}" onclick="vLive('${k}',${i})"><span class="k">${d[k + ":" + i] ? "✓" : i + 1}</span><span>${esc(l)}</span><span>›</span></button>`).join("")}</div>`;
 }
 async function getLesson(k, n) {
   const ck = LS.get("eps_les_" + k + n, null); if (ck) return { lesson: ck };
@@ -474,7 +490,7 @@ async function lesson(k, n) {
   ${w ? `<div class="card"><h4>📒 Lug'at</h4><table class="w">${w}</table></div>` : ""}
   ${ex ? `<div class="card"><h4>💬 Misollar</h4>${ex}</div>` : ""}
   ${L.tips?.length ? `<div class="card"><h4>🎯 EPS imtihoni uchun</h4>${L.tips.map((p) => `<p>• ${esc(p)}</p>`).join("")}</div>` : ""}
-  <button class="btn red" onclick="live('${k}',${n})"><span>🎙 Jonli darsga qaytish</span><span>›</span></button>`;
+  <button class="btn red" onclick="vLive('${k}',${n})"><span>🎙 Ovozli jonli dars</span><span>›</span></button>`;
 }
 
 // ============================================================ 🎙 jonli dars
@@ -503,7 +519,7 @@ async function live(k, n, onDone) {
   (L.quiz || []).forEach((q, i) => S.push({ k: "check", q: `${i + 1}-savol. ${q.q}`, options: q.options, answer: q.answer, why: q.why || "", quiz: true }));
   S.push({ k: "end" });
   LV = { k, n, L, S, i: 0, ok: 0, tot: (L.quiz || []).length, onDone, log: [] };
-  V.innerHTML = `<div class="top"><button class="back" onclick="stopAll();track('${k}')">←</button><h2>🎙 ${esc(L.title || t.lessons[n])}</h2><button class="say" onclick="lesson('${k}',${n})">📄 Matn</button></div>
+  V.innerHTML = `<div class="top"><button class="back" onclick="stopAll();track('${k}')">←</button><h2>💬 ${esc(L.title || t.lessons[n])}</h2><button class="say" onclick="vLive('${k}',${n})">🎙 Ovozli</button><button class="say" onclick="lesson('${k}',${n})">📄 Matn</button></div>
   <div class="bar" style="margin:-4px 0 10px"><i id="LP" style="width:0"></i></div>
   <div class="live" id="LV"></div>
   <div class="dock"><div class="row" id="DK"></div><div class="row inp" style="margin-top:6px;flex-wrap:nowrap"><textarea id="TX" rows="1" placeholder="Ustozga savol bering…" aria-label="Savol"></textarea><button class="send" onclick="liveAsk()" aria-label="Yuborish">➤</button></div></div>`;
@@ -571,6 +587,149 @@ async function liveAsk() {
   bub(r.a ? md(r.a) : esc(errTxt(r.error)));
 }
 
+
+// ============================================================ 🎙 OVOZLI jonli dars: Ustoz Min gapiradi, o'quvchini eshitadi (Gemini Live)
+const VL = { ws: null, inCtx: null, outCtx: null, stream: null, node: null, playT: 0, srcs: [], muted: false, log: [], cur: null, t0: 0, timer: null, ended: true, ready: false, max: 900, alt: 0, board: null };
+const WORKLET = "class M extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('mic',M)";
+function down16(buf, rate) { if (rate === 16000) return buf; const r = rate / 16000, n = Math.floor(buf.length / r), o = new Float32Array(n); for (let i = 0; i < n; i++) { const a = Math.floor(i * r), b = Math.max(a + 1, Math.floor((i + 1) * r)); let s = 0; for (let j = a; j < b; j++) s += buf[j]; o[i] = s / (b - a); } return o; }
+function pcmB64(f) { const i16 = new Int16Array(f.length); for (let i = 0; i < f.length; i++) { const v = Math.max(-1, Math.min(1, f[i])); i16[i] = v < 0 ? v * 32768 : v * 32767; } const u = new Uint8Array(i16.buffer); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+function vState(st) { const o = document.getElementById("VO"), h = document.getElementById("VS"); if (o) o.className = "orb " + st; if (h) h.textContent = st === "talk" ? "Ustoz gapiryapti…" : st === "listen" ? (VL.muted ? "Mikrofon o'chiq" : "Sizni tinglayapti — gapiring") : "Ulanmoqda…"; }
+function vPlay(b64) {
+  const bin = atob(b64), n = bin.length >> 1; if (!n) return; VL.got = true;
+  if (VL.outCtx.state === "suspended") VL.outCtx.resume().catch(() => {});
+  const buf = VL.outCtx.createBuffer(1, n, 24000), ch = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; ch[i] = v / 32768; }
+  const src = VL.outCtx.createBufferSource(); src.buffer = buf; src.connect(VL.outCtx.destination);
+  const at = Math.max(VL.outCtx.currentTime + 0.03, VL.playT); src.start(at); VL.playT = at + buf.duration;
+  VL.srcs.push(src); src.onended = () => { VL.srcs = VL.srcs.filter((x) => x !== src); if (!VL.srcs.length) vState("listen"); };
+  vState("talk");
+}
+function vStopPlay() { VL.srcs.forEach((s) => { try { s.stop(); } catch {} }); VL.srcs = []; VL.playT = 0; }
+function vSend(o) { if (VL.ws && VL.ws.readyState === 1) VL.ws.send(JSON.stringify(o)); }
+function vKick(text) { vSend({ clientContent: { turns: [{ role: "user", parts: [{ text }] }], turnComplete: true } }); }
+function vLine(role, text) {
+  if (!text) return;
+  if (!VL.cur || VL.cur.r !== role) { VL.cur = { r: role, x: "" }; VL.log.push(VL.cur); }
+  VL.cur.x += text;
+  const box = document.getElementById("VT"); if (!box) return;
+  box.innerHTML = VL.log.slice(-12).map((m) => `<p class="${m.r}">${m.r === "u" ? "🧑 " : "👨‍🏫 "}${esc(m.x)}</p>`).join(""); box.scrollTop = box.scrollHeight;
+}
+function vBoard(a) {
+  const lines = (Array.isArray(a.lines) ? a.lines : [String(a.lines || "")]).map(String).filter((x) => x.trim()).slice(0, 20);
+  if (a.clear || !VL.board) VL.board = { title: "", lines: [] };
+  if (a.title) VL.board.title = String(a.title);
+  VL.board.lines = [...VL.board.lines, ...lines].slice(-14);
+  const el = document.getElementById("VB"); if (el) el.innerHTML = `${VL.board.title ? `<div class="bt">${esc(VL.board.title)}</div>` : ""}${VL.board.lines.map((x) => `<p>${esc(x)}</p>`).join("")}`;
+  hap();
+}
+async function vMic() {
+  VL.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+  VL.inCtx = new (window.AudioContext || window.webkitAudioContext)(); await VL.inCtx.resume();
+  const src = VL.inCtx.createMediaStreamSource(VL.stream); let acc = [], accN = 0;
+  const onPcm = (f) => { if (VL.muted || !VL.ready) return; const d = down16(f, VL.inCtx.sampleRate); acc.push(d); accN += d.length; if (accN >= 1600) { const all = new Float32Array(accN); let o = 0; for (const a of acc) { all.set(a, o); o += a.length; } acc = []; accN = 0; vSend({ realtimeInput: { audio: { data: pcmB64(all), mimeType: "audio/pcm;rate=16000" } } }); } };
+  let ok = false;
+  if (VL.inCtx.audioWorklet) { try { await VL.inCtx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" }))); VL.node = new AudioWorkletNode(VL.inCtx, "mic"); VL.node.port.onmessage = (e) => onPcm(e.data); src.connect(VL.node); ok = true; } catch {} }
+  if (!ok) { VL.node = VL.inCtx.createScriptProcessor(4096, 1, 1); VL.node.onaudioprocess = (e) => onPcm(e.inputBuffer.getChannelData(0).slice(0)); src.connect(VL.node); VL.node.connect(VL.inCtx.destination); }
+}
+function vClean() {
+  clearInterval(VL.timer); clearTimeout(VL.wd); VL.ready = false;
+  try { VL.ws && VL.ws.close(); } catch {} try { VL.stream && VL.stream.getTracks().forEach((x) => x.stop()); } catch {} try { VL.inCtx && VL.inCtx.close(); } catch {}
+  vStopPlay(); try { VL.outCtx && VL.outCtx.close(); } catch {}
+  VL.ws = VL.inCtx = VL.outCtx = VL.stream = VL.node = null;
+  try { tg?.disableClosingConfirmation(); } catch {}
+}
+function vConnect(info) {
+  return new Promise((resolve) => {
+    let ok = false; const ws = new WebSocket(info.ws); VL.ws = ws;
+    ws.onopen = () => ws.send(JSON.stringify({ setup: info.setup || { model: info.model } }));
+    ws.onmessage = async (ev) => {
+      let m; try { m = JSON.parse(typeof ev.data === "string" ? ev.data : await ev.data.text()); } catch { return; }
+      if (m.setupComplete) { ok = true; VL.ready = true; VL.got = false; VL.k2 = false; resolve(true); vKick(VL.resume || VL.kick); clearTimeout(VL.wd); VL.wd = setTimeout(vWd, 8000); return; }
+      if (m.toolCall) {
+        const resp = [];
+        for (const f of m.toolCall.functionCalls || []) {
+          if (f.name === "write_board") { vBoard(f.args || {}); resp.push({ id: f.id, name: f.name, response: { result: "written on the board" } }); }
+          else if (f.name === "end_call") { resp.push({ id: f.id, name: f.name, response: { result: "ok" } }); VL.byTeacher = true; const t0 = Date.now(), fin = setInterval(() => { if (VL.ended) return clearInterval(fin); if ((!VL.srcs.length && Date.now() - t0 > 2500) || Date.now() - t0 > 15000) { clearInterval(fin); vEnd(); } }, 500); }
+          else resp.push({ id: f.id, name: f.name, response: { result: "ok" } });
+        }
+        vSend({ toolResponse: { functionResponses: resp } }); return;
+      }
+      const sc = m.serverContent; if (!sc) { if (m.goAway) vReconnect(); return; }
+      if (sc.interrupted) { vStopPlay(); vState("listen"); }
+      for (const p of sc.modelTurn?.parts ?? []) if (p.inlineData?.data) vPlay(p.inlineData.data);
+      if (sc.inputTranscription?.text) vLine("u", sc.inputTranscription.text);
+      if (sc.outputTranscription?.text) vLine("t", sc.outputTranscription.text);
+      if (sc.turnComplete) VL.cur = null;
+    };
+    ws.onclose = (e) => { if (VL.ws !== ws) return; if (!ok) resolve(e.reason || String(e.code)); else if (!VL.ended) vReconnect(); };
+    ws.onerror = () => {};
+  });
+}
+function vWd() { if (VL.ended || VL.got || VL.rcg) return; if (!VL.k2) { VL.k2 = true; vKick(VL.resume || VL.kick); VL.wd = setTimeout(vWd, 8000); return; } VL.alt++; vReconnect(); }
+async function vReconnect() {
+  if (VL.ended || VL.rcg) return; VL.rcg = true; VL.ready = false; clearTimeout(VL.wd); vStopPlay(); vState("");
+  const old = VL.ws; VL.ws = null; try { old && old.close(); } catch {}
+  const recent = VL.log.filter((m) => m.x.trim()).slice(-10).map((m) => `${m.r === "u" ? "STUDENT" : "TEACHER"}: ${m.x.trim().slice(0, 300)}`).join("\n");
+  VL.resume = VL.log.length ? `(Aloqa qayta tiklandi. Darsni to'xtagan joyingizdan davom ettiring, qayta salomlashmang. Oxirgi suhbat:\n${recent})` : VL.kick;
+  for (let i = 0; i < 3 && !VL.ended; i++) {
+    if (++VL.rc > 6) break;
+    const info = await api("live", { track: VL.k, n: VL.n, alt: Math.min(2, VL.alt) });
+    if (!info.ok) { VL.alt++; continue; }
+    if (await vConnect(info) === true) { VL.rcg = false; vState("listen"); return; }
+    VL.alt++;
+  }
+  VL.rcg = false; if (!VL.ended) vEnd();
+}
+async function vEnd() {
+  if (VL.ended) return; VL.ended = true;
+  const secs = VL.t0 ? (Date.now() - VL.t0) / 1000 : 0; vClean();
+  const ok = VL.n >= 0 && (VL.byTeacher || secs >= 8 * 60);
+  if (ok) { const d = done(); d[VL.k + ":" + VL.n] = 1; LS.set("eps_done", d); VL.onDone?.(); }
+  const t = VL.n >= 0 ? PLAN.tracks[VL.k] : null;
+  V.innerHTML = `<div class="top"><button class="back" onclick="home()">←</button><h2>🎙 Jonli dars tugadi</h2></div>
+  <div class="card"><p>Davomiyligi: <b>${Math.floor(secs / 60)} daq. ${Math.round(secs % 60)} soniya</b>.</p>${VL.n >= 0 ? `<p>${ok ? "✅ Dars o'tildi." : "Dars to'liq o'tilmadi (kamida 8 daqiqa yoki Ustoz yakunlashi kerak) — keyinroq davom ettiring."}</p>` : ""}
+  ${VL.board?.lines?.length ? `<h4>📋 Doskadagi yozuvlar — daftaringizga ko'chiring</h4>${VL.board.lines.map((x) => `<p class="ko">${esc(x)}</p>`).join("")}` : ""}</div>
+  <div class="act">${t && ok && VL.n + 1 < t.lessons.length ? `<button class="btn" onclick="vLive('${VL.k}',${VL.n + 1})"><span>🎙 Keyingi dars: ${esc(t.lessons[VL.n + 1])}</span><span>›</span></button>` : ""}
+  ${VL.n >= 0 ? `<button class="btn alt" onclick="live('${VL.k}',${VL.n})"><span>💬 Shu darsni yozma takrorlash (mashq bilan)</span><span>›</span></button>` : ""}<button class="btn alt c" onclick="home()">Bosh sahifa</button></div>`;
+}
+async function vLive(k, n, onDone) {
+  stopAll(); scrollTo(0, 0); hap();
+  const t = n >= 0 ? PLAN.tracks[k] : null;
+  Object.assign(VL, { k, n, onDone, log: [], cur: null, ended: false, ready: false, muted: false, board: null, alt: 0, rc: 0, resume: "", rcg: false, byTeacher: false, t0: 0,
+    kick: n >= 0 ? "(Qo'ng'iroq boshlandi. O'quvchi bilan o'zbekcha salomlashing, bugungi mavzuni ayting va darsni boshlang.)" : "(Qo'ng'iroq boshlandi. O'quvchi bilan o'zbekcha salomlashing va imtihon sanasini so'rang.)" });
+  V.innerHTML = `<div class="top"><button class="back" onclick="vEnd()">←</button><h2>🎙 ${t ? esc(t.lessons[n]) : "Ustoz Min bilan jonli suhbat"}</h2></div>
+  <div class="vl"><div class="orb" id="VO">👨‍🏫</div><div class="vst" id="VS">Tayyorlanmoqda…</div><div class="vtm" id="VM">00:00 / 15:00</div>
+  <div class="vboard" id="VB"><div class="bt">📋 Doska</div><p style="opacity:.7">Ustoz yangi so'zlarni shu yerga yozadi</p></div>
+  <div class="vtx" id="VT"><p class="r">Ustoz gapirganda va siz javob berganingizda matni shu yerda chiqadi.</p></div></div>
+  <div class="dock"><div class="row vbar"><button class="btn alt c" id="VMU" onclick="VL.muted=!VL.muted;this.textContent=VL.muted?'🔇 Mikrofon o\'chiq':'🎙 Mikrofon';this.classList.toggle('off',VL.muted);vState(VL.srcs.length?'talk':'listen')">🎙 Mikrofon</button><button class="btn red c" onclick="vEnd()">📞 Tugatish</button></div></div>`;
+  if (n >= 0) { const r = await getLesson(k, n); if (VL.ended) return; if (r.error && r.error !== "limit") { /* reja bo'lmasa ham dars mavzu bo'yicha o'tadi */ } }
+  try { tg?.enableClosingConfirmation(); tg?.disableVerticalSwipes?.(); } catch {}
+  VL.outCtx = new (window.AudioContext || window.webkitAudioContext)(); try { await VL.outCtx.resume(); } catch {}
+  const fail = (msg) => { vClean(); VL.ended = true; V.innerHTML = `<div class="top"><button class="back" onclick="home()">←</button><h2>🎙 Jonli dars</h2></div><div class="card"><p>${msg}</p></div><div class="act">${n >= 0 ? `<button class="btn" onclick="live('${k}',${n})"><span>💬 Yozma jonli darsni o'tish</span><span>›</span></button>` : ""}<button class="btn alt c" onclick="vLive('${k}',${n})">Qayta urinish</button></div>`; };
+  if (!navigator.mediaDevices?.getUserMedia) return fail("Bu qurilmada mikrofon ishlamayapti. Telegram'ni yangilang yoki yozma jonli darsdan foydalaning.");
+  try { await vMic(); } catch (e) { return fail("Mikrofonga ruxsat berilmadi. Telegram sozlamalarida mikrofonga ruxsat bering va qayta urining."); }
+  vState("");
+  for (let alt = 0; alt < 3 && !VL.ended; alt++) {
+    VL.alt = alt;
+    const info = await api("live", { track: k, n, alt });
+    if (VL.ended) return;
+    if (!info.ok) { if (info.error === "limit") return fail("Bugun 4 ta ovozli dars o'tdingiz — limit tugadi. Ertaga davom etamiz; hozircha yozma jonli dars va mashqlardan foydalaning."); if (info.error === "auth") return fail(errTxt("auth")); continue; }
+    VL.max = info.max_sec || 900;
+    if (await vConnect(info) === true) {
+      VL.t0 = Date.now(); vState("listen"); VL.note = 240;
+      VL.timer = setInterval(() => {
+        const s = Math.floor((Date.now() - VL.t0) / 1000), el = document.getElementById("VM");
+        if (el) el.textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")} / ${Math.floor(VL.max / 60)}:00`;
+        if (VL.ready && s > VL.note && s < VL.max - 120) { VL.note += 240; vSend({ realtimeInput: { text: `(Vaqt: ${Math.floor(s / 60)}-daqiqa / ${Math.floor(VL.max / 60)}. Dars rejasi bo'yicha davom eting, o'quvchini ko'proq gapirtiring.)` } }); }
+        if (!VL.warned && s > VL.max - 90) { VL.warned = true; vSend({ realtimeInput: { text: "(Bir daqiqa qoldi: qisqa xulosa qiling, uyga vazifa bering, xayrlashing va end_call chaqiring.)" } }); }
+        if (s >= VL.max - 3) vEnd();
+      }, 1000);
+      return;
+    }
+  }
+  fail("Ustoz bilan ulanib bo'lmadi (server band bo'lishi mumkin). Birozdan keyin qayta urining yoki yozma jonli darsdan foydalaning.");
+}
+
 // ============================================================ 🎯 savol turlari va strategiya
 function types() {
   scrollTo(0, 0); stopAll(); document.body.classList.remove("ubtmode"); V.className = "wrap";
@@ -610,6 +769,7 @@ async function drill(type, onDone) {
   const T = D.TYPES.find((t) => t.drill === type);
   V.innerHTML = `<div class="load dots">Savollar tayyorlanmoqda</div>`;
   let items;
+  if (type === "mixed") return review(onDone);
   if (gen[type]) items = gen[type](10);
   else {
     const r = await api("drill", { type, n: 10 });
