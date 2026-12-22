@@ -1256,10 +1256,11 @@ function profile() {
     <div class="hint">${t("premium")}: ${ME.premium ? "💎 " + ME.premium : t("none")} · ⭐ Lv ${ME.level} · ${ME.xp} XP</div></div></div>
     <label>${t("role")}</label>${SEG("role", roles, ME.role)}
     <button class="btn ghost" onclick="pressSay('/exam')">📝 ${TT("Imtihonga tayyorlov (TOPIK, IELTS, KIIP)", "Подготовка к экзаменам", "Exam preparation")}</button>
-    ${ME.admin ? `<button class="btn" onclick="openPc()">🖥 ${TT("Kompyuterim — PORTABLE AI boshqaruvi", "Мой компьютер — PORTABLE AI", "My PC — PORTABLE AI")}</button>` : ""}
+    <div id="pcbtn"></div>
     ${ME.admin ? `<button class="btn ghost" onclick="pressSay('/admin')">⚙️ ${TT("Admin panel", "Админ-панель", "Admin panel")}</button>` : ""}
     <button class="btn ghost" onclick="link('premium')">💎 Premium</button>
     <button class="btn ghost" onclick="link('help')">ℹ️ Yordam</button>`;
+  pcButton();
   document.querySelector(".seg").onclick = async (e) => {
     const b = e.target.closest("button"); if (!b) return;
     document.querySelectorAll(".seg button").forEach((x) => x.classList.toggle("on", x === b));
@@ -1775,6 +1776,14 @@ document.querySelectorAll("nav button").forEach((b) => b.onclick = () => { hapti
 const START = new URLSearchParams(location.search).get("v");
 function openEps() { location.href = "eps.html" + gHash(); }
 function openPc() { location.href = "pc.html" + gHash(); }
+// 🖥 faqat egasiga ko'rinadi: server Telegram ID ni tekshiradi
+async function pcButton() {
+  try {
+    const r = await fetch("https://zupzvekirthvknydjjga.supabase.co/functions/v1/pc/api/status", { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ initData: window.Telegram?.WebApp?.initData || "" }) }).then((x) => x.json());
+    const el = document.getElementById("pcbtn");
+    if (el && !r.error) el.innerHTML = `<button class="btn" onclick="openPc()">🖥 Kompyuterim ${r.online ? "🟢" : "⚪️"} — PORTABLE AI boshqaruvi</button>`;
+  } catch {}
+}
 function goStart() { go("home"); if (START === "games") games(); }
 (async () => {
   if (!tg?.initData) { V.innerHTML = `<div class="ok"><b>📗</b><h2>GreenBooks</h2><p class="hint">${I.uz.noTg}</p></div>`; return; }
