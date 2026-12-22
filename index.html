@@ -1256,6 +1256,7 @@ function profile() {
     <div class="hint">${t("premium")}: ${ME.premium ? "💎 " + ME.premium : t("none")} · ⭐ Lv ${ME.level} · ${ME.xp} XP</div></div></div>
     <label>${t("role")}</label>${SEG("role", roles, ME.role)}
     <button class="btn ghost" onclick="pressSay('/exam')">📝 ${TT("Imtihonga tayyorlov (TOPIK, IELTS, KIIP)", "Подготовка к экзаменам", "Exam preparation")}</button>
+    ${ME.admin ? `<button class="btn" onclick="openPc()">🖥 ${TT("Kompyuterim — PORTABLE AI boshqaruvi", "Мой компьютер — PORTABLE AI", "My PC — PORTABLE AI")}</button>` : ""}
     ${ME.admin ? `<button class="btn ghost" onclick="pressSay('/admin')">⚙️ ${TT("Admin panel", "Админ-панель", "Admin panel")}</button>` : ""}
     <button class="btn ghost" onclick="link('premium')">💎 Premium</button>
     <button class="btn ghost" onclick="link('help')">ℹ️ Yordam</button>`;
@@ -1773,6 +1774,7 @@ function go(tab) {
 document.querySelectorAll("nav button").forEach((b) => b.onclick = () => { haptic(); go(b.dataset.t); });
 const START = new URLSearchParams(location.search).get("v");
 function openEps() { location.href = "eps.html" + gHash(); }
+function openPc() { location.href = "pc.html" + gHash(); }
 function goStart() { go("home"); if (START === "games") games(); }
 (async () => {
   if (!tg?.initData) { V.innerHTML = `<div class="ok"><b>📗</b><h2>GreenBooks</h2><p class="hint">${I.uz.noTg}</p></div>`; return; }

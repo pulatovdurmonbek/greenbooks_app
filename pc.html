@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Kompyuterim</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="./vendor/noswipe.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d1117;--panel:#161b22;--line:#2a313c;--ink:#e6edf3;--mute:#8b949e;--ok:#3fb950;--bad:#f85149;--acc:#58a6ff;--f:"Onest",system-ui,sans-serif;--m:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--f);overscroll-behavior:none}
+button,input,textarea{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:12px 14px;background:rgba(13,17,23,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+.top h1{margin:0;font-size:17px;flex:1}
+.back{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:7px 11px;font-weight:700}
+.st{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--bad)}.dot.on{background:var(--ok);box-shadow:0 0 0 3px rgba(63,185,80,.2)}
+.tabs{display:flex;gap:6px;padding:10px 14px 0}
+.tabs button{flex:1;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:9px 4px;font-weight:700;font-size:13px}
+.tabs button.on{background:var(--acc);border-color:var(--acc);color:#04101f}
+.pg{padding:12px 14px 110px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.b{border:1px solid var(--line);background:#1f2630;border-radius:10px;padding:10px 12px;font-weight:700;font-size:14px}
+.b.p{background:var(--acc);border-color:var(--acc);color:#04101f}.b.d{border-color:#5a2526;color:#ffb3ad}
+.b.sm{padding:7px 10px;font-size:13px}
+input.t,textarea.t{width:100%;background:#0b0f14;border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none}
+.mono{font-family:var(--m);font-size:12.5px;white-space:pre-wrap;word-break:break-word}
+.msg{margin:8px 0;padding:10px 12px;border-radius:12px;max-width:92%;white-space:pre-wrap;word-break:break-word}
+.me{background:#1d3a5f;margin-left:auto}.ai{background:var(--panel);border:1px solid var(--line)}
+.bar{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--acc);transition:width .5s}
+.muted{color:var(--mute);font-size:13px}
+.compose{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);display:flex;gap:8px}
+.compose textarea{flex:1;resize:none;max-height:120px}
+.scr{position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#000;touch-action:manipulation}
+.scr img{display:block;width:100%}
+.tap{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 2px var(--acc);pointer-events:none;animation:t .6s forwards}
+@keyframes t{to{transform:scale(1.8);opacity:0}}
+.mode button.on{background:var(--acc);color:#04101f;border-color:var(--acc)}
+.fl{display:flex;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px solid var(--line)}.fl:last-child{border:0}
+.fl span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px}
+@keyframes s{to{transform:rotate(360deg)}}
+a{color:var(--acc)}
+.res img,.res video{max-width:100%;border-radius:8px;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="top"><button class="back" onclick="location.href='./'+(location.hash||'')">‹</button><h1>🖥 Kompyuterim</h1><div class="st"><i class="dot" id="dot"></i><span id="stt">…</span></div></div>
+<div class="tabs" id="tabs"><button data-t="ai" class="on">🤖 AI</button><button data-t="scr">🖥 Ekran</button><button data-t="ctl">⚡ Boshqaruv</button><button data-t="fs">📁 Fayllar</button></div>
+<div class="pg" id="V"></div>
+<div class="compose" id="cmp" style="display:none"><textarea class="t" id="q" rows="1" placeholder="PORTABLE AI ga yozing: savol, «rasm chiz», «5 ta slayd tayyorla»…"></textarea><button class="b p" id="go">➤</button></div>
+<script>
+const tg = window.Telegram?.WebApp;
+try { tg?.ready(); tg?.expand(); } catch {}
+const API = "https://zupzvekirthvknydjjga.supabase.co/functions/v1/pc/api/";
+const V = document.getElementById("V");
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const LS = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const hap = () => { try { tg?.HapticFeedback?.impactOccurred("light"); } catch {} };
+async function api(a, b = {}) {
+  try {
+    const r = await fetch(API + a, { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ initData: tg?.initData || "", ...b }) });
+    return await r.json();
+  } catch { return { error: "net" }; }
+}
+let ONLINE = false, TAB = "ai";
+
+// ---- buyruq yuborish va natijani kutish
+async function run(kind, args = {}, onProg) {
+  const s = await api("send", { kind, args });
+  if (s.error) throw new Error(s.error === "auth" ? "Bu bo'lim faqat egasi uchun." : s.error);
+  const t0 = Date.now();
+  for (;;) {
+    await sleep(Date.now() - t0 < 10000 ? 1200 : 2500);
+    const g = await api("get", { id: s.id });
+    if (g.error === "net") continue;
+    if (g.status === "done") return g.result || {};
+    if (g.status === "error") throw new Error(g.result?.error || "xato");
+    if (g.status === "expired") throw new Error("Kompyuter javob bermadi (o'chiq yoki PORTABLE AI ishlamayapti).");
+    if (g.status === "run" && g.result?.progress != null && onProg) onProg(g.result.progress, g.result.stage);
+    if (g.status === "new" && Date.now() - t0 > 45000 && !ONLINE) { await api("cancel", { id: s.id }); throw new Error("Kompyuter onlayn emas."); }
+  }
+}
+
+async function status() {
+  const s = await api("status");
+  if (s.error === "auth") { V.innerHTML = '<div class="card">🔒 Bu bo\'lim faqat GreenBooks egasi uchun.</div>'; $("#tabs").style.display = "none"; $("#cmp").style.display = "none"; return false; }
+  ONLINE = !!s.online;
+  $("#dot").classList.toggle("on", ONLINE);
+  $("#stt").textContent = ONLINE ? (s.info?.pc || "onlayn") : (s.age < 1e8 ? "oflayn · " + ago(s.age) : "ulanmagan");
+  return true;
+}
+const ago = (sec) => sec < 3600 ? Math.round(sec / 60) + " daq oldin" : sec < 86400 ? Math.round(sec / 3600) + " soat oldin" : Math.round(sec / 86400) + " kun oldin";
+
+function resHTML(r) {
+  let h = r.text ? `<div>${esc(r.text)}</div>` : "";
+  if (r.file_url) {
+    const n = (r.file_name || "").toLowerCase();
+    if (/\.(mp4|webm)$/.test(n)) h += `<video src="${r.file_url}" controls playsinline></video>`;
+    else if (/\.(jpe?g|png|webp)$/.test(n)) h += `<img src="${r.file_url}">`;
+    h += `<div><a href="#" onclick="tg?.openLink?tg.openLink('${r.file_url}'):open('${r.file_url}');return false">⬇ ${esc(r.file_name || "Faylni ochish")}</a></div>`;
+  }
+  return `<div class="res">${h}</div>`;
+}
+
+// ---- 🤖 AI
+let CHAT = LS.get("pc_chat", []);
+function aiTab() {
+  V.innerHTML = `<div id="msgs">${CHAT.length ? "" : '<div class="card muted">Bu yerdan kompyuteringizdagi PORTABLE AI bilan yozishasiz. Savol bering yoki «tog\'da uy rasm chiz», «5 ta slayd tayyorla», «video yarat: …» deb yozing — natija shu yerga keladi.</div>'}</div>`;
+  CHAT.forEach((m) => addMsg(m));
+  scrollTo(0, 1e9);
+}
+function addMsg(m) {
+  const d = document.createElement("div");
+  d.className = "msg " + (m.me ? "me" : "ai");
+  d.innerHTML = m.me ? esc(m.t) : m.html || esc(m.t);
+  $("#msgs")?.appendChild(d);
+  return d;
+}
+async function ask() {
+  const t = $("#q").value.trim();
+  if (!t) return;
+  $("#q").value = ""; hap();
+  const me = { me: true, t };
+  CHAT.push(me); addMsg(me);
+  const d = addMsg({ t: "" });
+  d.innerHTML = `<span class="spin"></span> <span class="muted">${ONLINE ? "Kompyuterga yuborildi…" : "Kompyuter oflayn — yoqilishini kutyapman…"}</span>`;
+  scrollTo(0, 1e9);
+  try {
+    const r = await run("ai", { text: t }, (p, st) => { d.innerHTML = `<span class="muted">${esc(st || "")}</span><div class="bar"><i style="width:${p}%"></i></div>`; });
+    d.innerHTML = resHTML(r);
+    CHAT.push({ html: d.innerHTML });
+  } catch (e) { d.innerHTML = "⚠️ " + esc(e.message); CHAT.push({ t: "⚠️ " + e.message }); }
+  CHAT = CHAT.slice(-40); LS.set("pc_chat", CHAT);
+  scrollTo(0, 1e9);
+}
+
+// ---- 🖥 Ekran
+let MODE = "left", SHOT = null, AUTO = false, busyScr = false;
+function scrTab() {
+  V.innerHTML = `<div class="row mode" style="margin-bottom:8px"><button class="b sm on" data-m="left">👆 Bosish</button><button class="b sm" data-m="double">✌️ 2 marta</button><button class="b sm" data-m="right">🖱 O'ng</button><button class="b sm" id="rf">🔄</button></div>
+  <div class="scr" id="scr">${SHOT ? `<img src="${SHOT}">` : '<div class="muted" style="padding:40px;text-align:center">Ekranni ko\'rish uchun 🔄 ni bosing</div>'}</div>
+  <div class="muted" id="sinfo" style="margin:6px 0 10px">Rasmga tegsangiz — kompyuterda o'sha joy bosiladi.</div>
+  <div class="row" style="margin-bottom:8px"><button class="b sm" data-s="5">⬆ Yuqoriga</button><button class="b sm" data-s="-5">⬇ Pastga</button><label class="muted" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="auto" ${AUTO ? "checked" : ""}> har 5 s yangilash</label></div>
+  <div class="card"><div class="row"><input class="t" id="tx" placeholder="Kompyuterga matn yozish" style="flex:1"><button class="b p" id="txs">Yoz</button></div>
+  <label class="muted"><input type="checkbox" id="txe" checked> oxirida Enter</label></div>
+  <div class="row">${["enter:⏎ Enter", "esc:Esc", "tab:Tab", "backspace:⌫", "win:⊞ Win", "alt+tab:Alt+Tab", "win+d:Ish stoli", "ctrl+c:Ctrl+C", "ctrl+v:Ctrl+V", "ctrl+z:Ctrl+Z", "alt+f4:Alt+F4", "f5:F5"].map((x) => { const [k, l] = x.split(":"); return `<button class="b sm" data-k="${k}">${l}</button>`; }).join("")}</div>`;
+  V.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { MODE = b.dataset.m; V.querySelectorAll("[data-m]").forEach((x) => x.classList.toggle("on", x === b)); }));
+  V.querySelectorAll("[data-m]").forEach((x) => x.classList.toggle("on", x.dataset.m === MODE));
+  $("#rf").onclick = () => act("shot");
+  $("#auto").onchange = (e) => { AUTO = e.target.checked; if (AUTO) autoLoop(); };
+  V.querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => act("scroll", { dy: +b.dataset.s })));
+  V.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => { if (b.dataset.k === "alt+f4" && !confirm("Faol oynani yopaymi?")) return; act("key", { keys: b.dataset.k }); }));
+  $("#txs").onclick = () => { const t = $("#tx").value; if (!t) return; $("#tx").value = ""; act("type", { text: t, enter: $("#txe").checked }); };
+  $("#scr").onclick = (e) => {
+    const img = $("#scr img"); if (!img) return;
+    const r = img.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    const p = document.createElement("i"); p.className = "tap"; p.style.left = x * 100 + "%"; p.style.top = y * 100 + "%"; $("#scr").appendChild(p); setTimeout(() => p.remove(), 700);
+    hap(); act("click", { x, y, button: MODE === "right" ? "right" : "left", double: MODE === "double" });
+  };
+  if (!SHOT) act("shot");
+}
+async function act(kind, args = {}) {
+  if (busyScr) return;
+  busyScr = true;
+  const si = $("#sinfo"); if (si) si.innerHTML = '<span class="spin"></span> bajarilmoqda…';
+  try {
+    const r = await run(kind, args);
+    if (r.shot_url) { SHOT = r.shot_url; const img = $("#scr img"); if (img) img.src = SHOT; else if ($("#scr")) $("#scr").innerHTML = `<img src="${SHOT}">`; }
+    if ($("#sinfo")) $("#sinfo").textContent = r.text || "Rasmga tegsangiz — kompyuterda o'sha joy bosiladi.";
+  } catch (e) { if ($("#sinfo")) $("#sinfo").textContent = "⚠️ " + e.message; }
+  busyScr = false;
+}
+async function autoLoop() { while (AUTO && TAB === "scr") { await act("shot"); await sleep(5000); } }
+
+// ---- ⚡ Boshqaruv
+function ctlTab() {
+  V.innerHTML = `<div class="card"><b>Quvvat</b><div class="row" style="margin-top:8px"><button class="b" data-p="lock">🔒 Qulflash</button><button class="b" data-p="sleep">😴 Uyqu</button><button class="b d" data-p="restart">🔄 Qayta yoqish</button><button class="b d" data-p="shutdown">⏻ O'chirish</button><button class="b sm" data-p="cancel">✋ Bekor qilish</button></div></div>
+  <div class="card"><b>Ovoz</b><div class="row" style="margin-top:8px"><button class="b" data-v="down">🔉 −</button><button class="b" data-v="up">🔊 +</button><button class="b" data-v="mute">🔇</button></div></div>
+  <div class="card"><b>Ochish</b> <span class="muted">sayt, dastur yoki papka</span><div class="row" style="margin-top:8px"><input class="t" id="op" placeholder="youtube.com · notepad · G:\\PORTABLE_AI" style="flex:1"><button class="b p" id="ops">Ochish</button></div></div>
+  <div class="card"><b>PowerShell buyrug'i</b><textarea class="t mono" id="ps" rows="2" placeholder="Get-Process | Sort CPU -desc | Select -First 5"></textarea><div class="row" style="margin-top:8px"><button class="b p" id="pss">Bajarish</button><button class="b" id="inf">ℹ️ Tizim holati</button></div></div>
+  <div class="card mono" id="out" style="display:none"></div>`;
+  const show = (t) => { const o = $("#out"); o.style.display = "block"; o.innerHTML = t; };
+  const go = async (kind, args) => { show('<span class="spin"></span>'); try { const r = await run(kind, args); show(esc(r.text || JSON.stringify(r))); } catch (e) { show("⚠️ " + esc(e.message)); } };
+  V.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => {
+    const a = b.dataset.p;
+    if ((a === "restart" || a === "shutdown") && !confirm(a === "restart" ? "Kompyuter qayta yoqilsinmi?" : "Kompyuter o'chirilsinmi? Keyin uni masofadan yoqib bo'lmaydi.")) return;
+    go("power", { action: a });
+  }));
+  V.querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => go("volume", { action: b.dataset.v })));
+  $("#ops").onclick = () => { const t = $("#op").value.trim(); if (t) go("open", { target: t, shot: false }); };
+  $("#pss").onclick = () => { const t = $("#ps").value.trim(); if (t && confirm("Buyruq kompyuteringizda bajariladi. Davom etaymi?")) go("cmd", { ps: t }); };
+  $("#inf").onclick = () => go("info");
+}
+
+// ---- 📁 Fayllar
+let CWD = LS.get("pc_cwd", "");
+async function fsTab(path = CWD) {
+  V.innerHTML = '<div class="card"><span class="spin"></span> yuklanmoqda…</div>';
+  try {
+    const r = await run("files", { path });
+    CWD = r.path; LS.set("pc_cwd", CWD);
+    const up = CWD.replace(/[\\/][^\\/]+[\\/]?$/, "") || CWD;
+    V.innerHTML = `<div class="card mono">${esc(CWD)}</div><div class="row" style="margin-bottom:8px">${["C:\\", "D:\\", "G:\\"].map((d) => `<button class="b sm" data-go="${esc(d)}">${d}</button>`).join("")}<button class="b sm" data-go="${esc(up)}">⬆ Yuqoriga</button></div>
+    <div class="card">${r.items.map((e) => `<div class="fl" data-n="${esc(e.n)}" data-d="${e.d ? 1 : 0}">${e.d ? "📁" : "📄"} <span>${esc(e.n)}</span><small class="muted">${e.d ? "" : fmt(e.s)}</small></div>`).join("") || '<div class="muted">Bo\'sh</div>'}</div><div id="fo"></div>`;
+    V.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => fsTab(b.dataset.go)));
+    V.querySelectorAll(".fl").forEach((el) => (el.onclick = async () => {
+      const p = CWD.replace(/[\\/]$/, "") + "\\" + el.dataset.n;
+      if (el.dataset.d === "1") return fsTab(p);
+      $("#fo").innerHTML = '<div class="card"><span class="spin"></span> telefonga olinmoqda…</div>';
+      try { const g = await run("getfile", { path: p }); $("#fo").innerHTML = `<div class="card">${resHTML(g)}</div>`; } catch (e) { $("#fo").innerHTML = `<div class="card">⚠️ ${esc(e.message)}</div>`; }
+    }));
+  } catch (e) { V.innerHTML = `<div class="card">⚠️ ${esc(e.message)}</div><button class="b" onclick="fsTab('')">Bosh papka</button>`; }
+}
+const fmt = (n) => n > 2 ** 30 ? (n / 2 ** 30).toFixed(1) + " GB" : n > 2 ** 20 ? (n / 2 ** 20).toFixed(1) + " MB" : Math.ceil(n / 1024) + " KB";
+
+function tab(t) {
+  TAB = t;
+  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
+  $("#cmp").style.display = t === "ai" ? "flex" : "none";
+  ({ ai: aiTab, scr: scrTab, ctl: ctlTab, fs: () => fsTab() })[t]();
+  if (t === "scr" && AUTO) autoLoop();
+}
+document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => tab(b.dataset.t)));
+$("#go").onclick = ask;
+$("#q").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } });
+(async () => { if (await status()) { tab("ai"); setInterval(status, 10000); } })();
+</script>
+</body>
+</html>
