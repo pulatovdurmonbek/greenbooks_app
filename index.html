@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://zupzvekirthvknydjjga.supabase.co" crossorigin>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="./vendor/noswipe.js"></script>
+<script src="./vendor/lugatcw.js"></script>
 <style>
 /* GreenBooks — ko'k-yashil (zumrad → moviy) dizayn tizimi; Telegram yorug'/qorong'i mavzusiga moslashadi */
 :root{
@@ -1073,12 +1074,35 @@ function speakShow(r) {
     <button class="btn" onclick="speakLive()">🎙 ${TT("Jonli dars — ustoz bilan gaplashing", "Живой урок — говорите с учителем", "Live lesson — talk with the teacher")}</button>
     <p class="hint">${TT("Ustoz iboralarni aytadi, siz takrorlaysiz — talaffuzingizni tuzatadi, keyin vaziyatni jonli o'ynaysiz. ~15 daqiqa. 🎧 Quloqchin bilan yaxshiroq.", "Учитель говорит фразы, вы повторяете — он исправляет произношение, затем живая сценка. ~15 минут. 🎧 Лучше в наушниках.", "The teacher says the phrases, you repeat and get corrected, then you act out the scene live. ~15 min. 🎧 Headphones help.")}</p>
     <button class="btn ghost" onclick="speakDrill(0)">🗣 ${TT("Talaffuz mashqi (ovozingiz baholanadi)", "Тренировка произношения (с оценкой)", "Pronunciation practice (scored)")}</button>
+    <button class="btn ghost" onclick="speakCw()">🧩 ${TT("Lug'at krossvordi — shu dars so'zlari", "Кроссворд из слов урока", "Vocabulary crossword from this lesson")}</button>
     <h2>🎬 ${TT("Namunaviy dialog", "Образец диалога", "Model dialogue")}</h2>
     <div class="ph">${l.dialogue.map((d) => `<p><b>${esc(d.who)}:</b> ${esc(d.t)}${d.r ? `<br><span class="r">${esc(d.r)}</span>` : ""}<br><span class="hint">— ${esc(d.m)}</span></p>`).join("")}
       <div class="pl"><button onclick="spPlay('d',0,false,this)">▶️ ${TT("Tinglash", "Слушать", "Listen")}</button><button onclick="spPlay('d',0,true,this)">🐢 ${TT("Sekin", "Медленно", "Slow")}</button></div></div>
     <h2>${TT("Kerakli iboralar", "Нужные фразы", "Key phrases")}</h2>${l.phrases.map((p, i) => phHtml(p, i)).join("")}
     ${l.sounds?.length ? `<h2>🔈 ${TT("Talaffuz sirlari", "Секреты произношения", "Pronunciation secrets")}</h2><div class="ph">${l.sounds.map((x) => `<p><b>${esc(x.s)}</b> — ${esc(x.tip)}${x.ex ? ` <i>(${esc(x.ex)})</i>` : ""}</p>`).join("")}</div>` : ""}
     ${l.culture?.length ? `<h2>🌍 ${TT("Odob va madaniyat", "Этикет и культура", "Etiquette and culture")}</h2><div class="ph">${l.culture.map((x) => `<p>• ${esc(x)}</p>`).join("")}</div>` : ""}`;
+}
+// 🧩 Lug'at krossvordi: dars so'zlari (savolda so'z / tarjima / rasm), ovoz — darsdagi ona tili egasi ovozi yoki brauzer
+async function speakCw(mix) {
+  haptic(); spStop();
+  const r = SP.les; if (!r) return;
+  V.innerHTML = loading();
+  let d;
+  try {
+    const res = await fetch("https://zupzvekirthvknydjjga.supabase.co/functions/v1/lugat/api/vocab", { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ initData: tg?.initData || "", lid: r.id, mix: !!mix }) });
+    d = await res.json();
+  } catch { d = { error: "net" }; }
+  if (!d.words) { toast(d.error === "ai_busy" ? TT("So'zlar hozir tayyorlanmadi, birozdan keyin urinib ko'ring.", "Слова пока не готовы, попробуйте позже.", "Words not ready yet, try again later.") : t("err")); return speakShow(r); }
+  const words = d.words.map((w) => ({ t: w.t, m: w.m, r: w.r, pic: w.e }));
+  const cyr = words.filter((w) => /[а-яё]/i.test(w.m)).length > words.length / 2;
+  const others = d.words.some((w) => w.lid !== r.id);
+  LugatCW.open({
+    root: V, words, lang: r.lang, langName: (r.lang_name || "").replace(/\s*tili$/i, "cha").replace(/^Koreyscha$/, "Koreyscha") || r.lang, mLang: cyr ? "ru" : "uz", mName: cyr ? "Ruscha" : "O‘zbekcha",
+    title: "🧩 " + (r.lesson?.title || "Lug'at krossvordi"), source: mix ? TT("Shu dars + o'tilgan darslar", "Этот и пройденные уроки", "This and past lessons") : TT("Shu dars so'zlari", "Слова урока", "This lesson's words"),
+    extra: mix ? `<button class="mo" style="width:100%" onclick="speakCw(false)">📘 Faqat shu dars so'zlari</button>` : `<button class="mo" style="width:100%" onclick="speakCw(true)">📚 O'tilgan darslarim so'zlarini ham qo'shish</button>`,
+    onExit: () => speakShow(r),
+  });
+  if (!others && mix) toast(TT("Boshqa o'tilgan darslar topilmadi — faqat shu dars.", "Других пройденных уроков нет.", "No other finished lessons yet."));
 }
 async function spPlay(kind, i, slow, btn) {
   haptic();

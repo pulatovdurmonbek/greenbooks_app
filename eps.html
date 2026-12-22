@@ -8,6 +8,7 @@
 <script src="./vendor/noswipe.js"></script>
 <script src="./vendor/eps_data.js"></script>
 <script src="./vendor/eps_signs.js"></script>
+<script src="./vendor/lugatcw.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -478,6 +479,7 @@ async function home() {
     <button class="tile" onclick="${PROF ? "levelResult()" : "startChoice()"}"><i>🧭</i><b>Darajam</b><span>${PROF ? esc((PROF.summary || "Aniqlangan").slice(0, 60)) : "0 dan / o'rtacha / AI aniqlab beradi"}</span></button>
     <button class="tile" onclick="chat()"><i>👨‍🏫</i><b>Ustozga yozish</b><span>Istalgan EPS savolingizni yozing</span></button>
     <button class="tile" onclick="drill('mixed')"><i>⚡</i><b>Tezkor mashq</b><span>Aralash 10 savol, javob darhol</span></button>
+    <button class="tile" onclick="cwHome()"><i>🧩</i><b>Lug'at krossvordi</b><span>Joriy dars so'zlari: koreyscha ↔ o'zbekcha, aralash va rasmli</span></button>
   </div>
   <h3>O'qitish bosqichlari</h3>${tr}
   ${PLAN.last?.length ? `<h3>Oxirgi UBT natijalari</h3><div class="card">${PLAN.last.map((x) => `<div style="display:flex;justify-content:space-between;padding:4px 0"><span>${new Date(x.at).toLocaleDateString("uz")}</span><span>O'qish ${x.r}/20 · Tinglash ${x.l}/20</span><b>${x.score}</b></div>`).join("")}</div>` : ""}
@@ -517,7 +519,49 @@ async function lesson(k, n) {
   ${w ? `<div class="card"><h4>📒 Lug'at</h4><table class="w">${w}</table></div>` : ""}
   ${ex ? `<div class="card"><h4>💬 Misollar</h4>${ex}</div>` : ""}
   ${L.tips?.length ? `<div class="card"><h4>🎯 EPS imtihoni uchun</h4>${L.tips.map((p) => `<p>• ${esc(p)}</p>`).join("")}</div>` : ""}
-  <button class="btn red" onclick="vLive('${k}',${n})"><span>🎙 Ovozli jonli dars</span><span>›</span></button>`;
+  <button class="btn red" onclick="vLive('${k}',${n})"><span>🎙 Ovozli jonli dars</span><span>›</span></button>
+  ${(L.words || []).length >= 4 ? `<button class="btn" style="margin-top:8px" onclick="cwHome('L:${k}:${n}')"><span>🧩 Shu dars lug'ati krossvordi</span><span>›</span></button>` : ""}`;
+}
+
+// ============================================================ 🧩 lug'at krossvordi (o'tilayotgan dars so'zlaridan)
+const CATUZ = { asbob: "Asboblar", xavfsizlik: "Xavfsizlik", buyum: "Buyumlar", kiyim: "Kiyim", ovqat: "Ovqat", transport: "Transport", joy: "Joylar", obhavo: "Ob-havo", hayvon: "Hayvonlar", tana: "Tana", kasb: "Kasblar", harakat: "Harakatlar" };
+const WBYKO = Object.fromEntries(D.WORDS.map((w) => [w.ko, w]));
+function cwWord(x) {
+  const w = WBYKO[x.ko] || x;
+  return { t: x.ko, m: String(x.uz || w.uz || "").replace(/'/g, "‘"), r: x.rom || D.rom?.(x.ko) || "", pic: w.pic || "", img: w.cat && hasImg(w) ? PICB + IMG[w.cat + ":" + w.ko] + ".jpg" : "" };
+}
+function cachedLesson(id) { const [k, n] = id.split(":"); return LS.get("eps_les_" + k + n, null); }
+async function cwHome(src) {
+  stopAll(); scrollTo(0, 0);
+  const d = done(), [nk, nn] = nextLesson(), cur = nk + ":" + nn;
+  src = src || LS.get("eps_cw_src", "cur");
+  let words = [], label = "";
+  if (src.startsWith("L:") || src === "cur") {
+    const id = src === "cur" ? cur : src.slice(2);
+    V.innerHTML = `<div class="load dots">Dars so'zlari yuklanmoqda</div>`;
+    let L = cachedLesson(id);
+    if (!L) { const [k, n] = id.split(":"); const r = await getLesson(k, +n).catch(() => ({})); L = r.lesson || null; }
+    const [k, n] = id.split(":");
+    label = (src === "cur" ? "Joriy dars: " : "Dars: ") + (PLAN?.tracks?.[k]?.lessons?.[+n] || id);
+    words = (L?.words || []).map(cwWord);
+    // dars so'zlari kam bo'lsa — o'tilgan darslar so'zlari bilan to'ldiriladi
+    if (words.length < 8) Object.keys(d).forEach((i) => (cachedLesson(i)?.words || []).forEach((x) => words.push(cwWord(x))));
+    if (words.length < 8) { label += " (+ asosiy lug'at)"; words.push(...shuf(D.WORDS).slice(0, 14).map(cwWord)); }
+  } else if (src === "done") {
+    Object.keys(d).forEach((i) => (cachedLesson(i)?.words || []).forEach((x) => words.push(cwWord(x))));
+    label = "O'tilgan darslarim so'zlari";
+    if (words.length < 6) { label += " (hali kam — asosiy lug'at qo'shildi)"; words.push(...shuf(D.WORDS).slice(0, 14).map(cwWord)); }
+  } else if (src.startsWith("C:")) {
+    words = (CATS[src.slice(2)] || []).map(cwWord); label = "Mavzu: " + (CATUZ[src.slice(2)] || src.slice(2));
+  }
+  if (!src.startsWith("L:") || src === "cur") LS.set("eps_cw_src", src);
+  const opt = (v, t) => `<button class="mo" style="padding:8px 10px${v === src ? ";background:var(--k-word);border-color:var(--k-acc)" : ""}" onclick="cwHome('${v}')"><i style="font-size:18px">${t[0]}</i><span><b style="font-size:14px">${t[1]}</b></span></button>`;
+  LugatCW.open({
+    root: V, words, lang: "ko", langName: "Koreyscha", mLang: "uz", title: "🧩 Lug'at krossvordi", source: label, say: sayW,
+    extra: `<b style="color:var(--k-ink)">So'zlar qayerdan olinsin?</b><div class="modes" style="margin:8px 0 0">${opt("cur", ["📘", "Joriy (o'tilayotgan) dars"])}${opt("done", ["📚", "O'tilgan barcha darslarim"])}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${Object.keys(CATUZ).map((c) => `<button onclick="cwHome('C:${c}')" style="border:1.5px solid var(--k-line);background:${src === "C:" + c ? "var(--k-word)" : "var(--k-pan)"};border-radius:999px;padding:6px 10px;font-size:13px">${CATS[c]?.[0]?.pic || ""} ${CATUZ[c]}</button>`).join("")}</div>`,
+    onExit: home,
+  });
 }
 
 // ============================================================ 🎙 jonli dars
