@@ -33,6 +33,7 @@ input.in{width:100%;border:1.5px solid var(--line);background:var(--bg);color:va
 /* bilyard */
 .pool{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 6px}
 #tbl{touch-action:none;border-radius:14px;box-shadow:0 10px 26px rgba(0,0,0,.45)}
+.pr{display:flex;gap:8px;align-items:stretch;justify-content:center;width:100%}.ps{width:66px;flex:none;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:13px}.ps small{color:var(--mute)}.ps input{writing-mode:vertical-lr;direction:rtl;flex:1;min-height:90px;width:34px;accent-color:#c47b19;touch-action:none}.ps .ib{width:100%;padding:7px 2px;font-size:12px;line-height:1.2}.ps .btn{margin:0;height:66px;padding:0;border-radius:50%;width:66px;background:#c0392b}
 .pctl{display:flex;gap:10px;align-items:center;width:100%;max-width:520px}
 .pctl input[type=range]{flex:1;accent-color:#c47b19;height:28px}
 .pctl .lb{font-size:12.5px;color:var(--mute);min-width:52px}
@@ -161,23 +162,19 @@ function modes(game, title, start) {
 }
 
 // ================================================================= BILYARD
-let P = null, seen = 0, AIM = { a: Math.PI, p: 0.55, s: 0 }, ANIM = false, PLACE = false;
+let P = null, seen = 0, AIM = { a: 0, p: 0.55, s: 0 }, ANIM = false, PLACE = false;
 const BALLS_DRAW = {};
 function poolStart(m) {
   clearTimers(); P = m; seen = m.seq; ANIM = false; PLACE = false;
   back(() => poolLeave());
   if (m.status === "waiting") return poolWait(m);
   APP.innerHTML = bar(`🎱 Bilyard: siz — ${esc(m.op_name || "raqib")}`, !m.bot ? `<button class="ib" id="cl" style="display:none">G‘alabani olish</button>` : "") + `<div class="st" id="pst"></div>
-    <div class="pool"><div class="grp" id="gr"></div><canvas id="tbl"></canvas>
-      <div class="pctl"><span class="lb">Kuch</span><input type="range" id="pw" min="5" max="100" value="${Math.round(AIM.p * 100)}"><span class="lb" id="pwv">${Math.round(AIM.p * 100)}%</span></div>
-      <div class="pctl"><span class="lb">Aylanish</span><input type="range" id="sp" min="-100" max="100" value="${Math.round(AIM.s * 100)}"><span class="lb" id="spv"></span></div>
-      <div class="pctl"><button class="btn g2" id="plc" style="margin:0;display:none">Oq sharni joylash</button><button class="btn" id="go" style="margin:0">Zarba</button></div>
-      <p class="sub" style="text-align:center">Stolni barmoq bilan bosib nishon oling, kuchni tanlang va “Zarba”ni bosing.</p></div>`;
+    <div class="pool"><div class="grp" id="gr"></div><div class="pr"><canvas id="tbl"></canvas><div class="ps"><b id="pwv">${Math.round(AIM.p * 100)}%</b><input type="range" id="pw" aria-label="Kuch" min="5" max="100" value="${Math.round(AIM.p * 100)}"><small>Kuch</small><button class="ib" id="sp"></button><button class="ib" id="plc" style="display:none">Oq sharni qo‘yish</button><button class="btn" id="go">Zarba</button></div></div>
+      <p class="sub" style="text-align:center;margin:0">Stolga bosib nishon oling, keyin “Zarba”. Yoki oq shardan orqaga tortib qo‘yib yuboring.</p></div>`;
   $("#bk").onclick = () => poolLeave();
   $("#cl") && ($("#cl").onclick = async () => { try { poolApply(await api("pool_claim", { code: P.code })); } catch (e) { toast(errText(e)); } });
   $("#pw").oninput = (e) => { AIM.p = e.target.value / 100; $("#pwv").textContent = e.target.value + "%"; drawTable(); };
-  $("#sp").oninput = (e) => { AIM.s = e.target.value / 100; $("#spv").textContent = AIM.s > 0.15 ? "oldinga" : AIM.s < -0.15 ? "orqaga" : "yo‘q"; };
-  $("#sp").oninput({ target: $("#sp") });
+  const spin = () => { $("#sp").innerHTML = "Aylanish<br><b>" + (AIM.s > 0 ? "oldinga" : AIM.s < 0 ? "orqaga" : "yo‘q") + "</b>"; }; $("#sp").onclick = () => { AIM.s = AIM.s === 0 ? .7 : AIM.s > 0 ? -.7 : 0; spin(); haptic(); }; spin();
   $("#go").onclick = shoot;
   $("#plc").onclick = () => { PLACE = !PLACE; $("#plc").classList.toggle("g2", !PLACE); toast(PLACE ? "Stolga bosing — oq shar shu yerga qo‘yiladi" : "Joylash bekor qilindi"); };
   setupTable();
@@ -224,7 +221,7 @@ async function poolApply(m) {
 function poolUi() {
   if (!$("#pst")) return;
   const g = P.g, my = g.groups[P.role], last = g.last;
-  const msg = P.status === "done" ? (P.winner === "me" ? "Siz yutdingiz!" : "Raqib yutdi") : P.your_turn ? (g.inHand ? "Sizning navbatingiz — raqib xato qildi, oq sharni joylashingiz mumkin" : "Sizning navbatingiz") : `${esc(P.op_name)} o‘ylayapti…`;
+  const msg = P.status === "done" ? (P.winner === "me" ? "Siz yutdingiz!" : "Raqib yutdi") : ANIM ? "Sharlar harakatda" : P.your_turn ? (g.inHand ? "Sizning navbatingiz — raqib xato qildi, oq sharni joylashingiz mumkin" : "Sizning navbatingiz") : `${esc(P.op_name)} o‘ylayapti…`;
   $("#pst").className = "st " + (P.your_turn ? "my" : ""); $("#pst").textContent = msg;
   const left = (ids) => ids.filter((id) => !g.balls.find((b) => b.id === id).in);
   const mine = my ? left(my === "solid" ? [1, 2, 3, 4, 5, 6, 7] : [9, 10, 11, 12, 13, 14, 15]) : [];
@@ -239,7 +236,8 @@ function poolUi() {
 let CV, CX, K = 6, PADW = 0;
 function setupTable() {
   CV = $("#tbl"); CX = CV.getContext("2d");
-  const w = Math.min(innerWidth - 16, 440), dpr = devicePixelRatio || 1;
+  // stol va hamma tugmalar bitta ekranga sig'sin
+  const top = CV.getBoundingClientRect().top + scrollY, w = Math.max(170, Math.min(innerWidth - 90, 440, (innerHeight - top - 62) / 1.85)), dpr = devicePixelRatio || 1;
   PADW = w * 0.075; K = (w - 2 * PADW) / TH;
   const h = TW * K + 2 * PADW;
   CV.style.width = w + "px"; CV.style.height = h + "px"; CV.width = w * dpr; CV.height = h * dpr; CX.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -251,7 +249,10 @@ function setupTable() {
     if (PLACE) { PLACE_POS = { x: Math.max(R + 0.1, Math.min(TW - R - 0.1, t.x)), y: Math.max(R + 0.1, Math.min(TH - R - 0.1, t.y)) }; const c = P.g.balls.find((b) => b.id === 0); c.x = PLACE_POS.x; c.y = PLACE_POS.y; c.in = false; drawTable(); return; }
     const c = P.g.balls.find((b) => b.id === 0); AIM.a = Math.atan2(t.y - c.y, t.x - c.x); drawTable();
   };
-  CV.onpointerdown = (e) => { CV.setPointerCapture(e.pointerId); aimAt(e); }; CV.onpointermove = (e) => { if (e.buttons) aimAt(e); };
+  let sling = null; const cueOf = () => P.g.balls.find((b) => b.id === 0);
+  CV.onpointerdown = (e) => { CV.setPointerCapture(e.pointerId); if (!P?.your_turn || ANIM) return; const t = toTable(e), c = cueOf(); sling = !PLACE && Math.hypot(t.x - c.x, t.y - c.y) < 4.2 ? { go: false, p: AIM.p } : null; if (!sling) aimAt(e); };
+  CV.onpointermove = (e) => { if (!e.buttons) return; if (!sling) return aimAt(e); const t = toTable(e), c = cueOf(), d = Math.hypot(t.x - c.x, t.y - c.y); sling.go = d > 4; if (sling.go) { AIM.a = Math.atan2(c.y - t.y, c.x - t.x); AIM.p = Math.max(.05, Math.min(1, (d - 3) / 26)); $("#pw").value = AIM.p * 100; $("#pwv").textContent = Math.round(AIM.p * 100) + "%"; drawTable(); } };
+  CV.onpointerup = () => { if (sling?.go) shoot(); sling = null; }; CV.onpointercancel = () => { sling = null; };
   drawTable();
 }
 const tx = (x, y) => [PADW + y * K, PADW + x * K]; // stol -> ekran
@@ -331,7 +332,7 @@ function cueStick(cue) {
 }
 function animateShot(h) {
   return new Promise((res) => {
-    ANIM = true; if ($("#go")) $("#go").disabled = true;
+    ANIM = true; if ($("#go")) $("#go").disabled = true; if ($("#pst")) { $("#pst").className = "st"; $("#pst").textContent = h.role === P.role ? "Sizning zarbangiz" : `${P.op_name} zarba berdi`; }
     const sim = simulate(h.before, h.shot, true), ids = h.before.map((b) => b.id);
     let i = 0, t0 = performance.now();
     const step = (now) => {

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Lug‘at bilyardi · GreenBooks</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="./vendor/noswipe.js"></script>
+<script src="./vendor/eps_data.js"></script>
+<script src="./vendor/lugat_oddiy.js"></script>
+<script src="./vendor/lugatbil.js"></script>
+<style>
+:root{--bg:#eef5f4;--panel:#fff;--ink:#10292b;--mute:#54696a;--line:#c9dcda}
+[data-theme=dark]{--bg:#081517;--panel:#0f2326;--ink:#e6f1f0;--mute:#9bb3b3;--line:#1f3b3e}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif;overscroll-behavior:none}
+#lg{display:flex;gap:6px;overflow-x:auto;padding:10px 12px 0;max-width:560px;margin:0 auto;scrollbar-width:none}
+#lg button{flex:none;font:inherit;color:inherit;border:1.5px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 14px;cursor:pointer}#lg .on{background:#0e4f54;border-color:#0e4f54;color:#fff}
+</style>
+</head>
+<body>
+<div id="lg" role="group" aria-label="Til"></div><div id="v"></div>
+<script>
+const tg = window.Telegram?.WebApp; try { tg?.ready(); tg?.expand(); tg?.disableVerticalSwipes?.(); } catch {}
+if (tg?.colorScheme === "dark") document.documentElement.dataset.theme = "dark";
+const D = LugatOddiy, V = document.getElementById("v"), G = document.getElementById("lg");
+const LIST = [["en", "Inglizcha"], ["topik", "TOPIK"], ["eps", "EPS-TOPIK"], ...Object.entries(D.langs).filter(([k]) => k !== "en")];
+const CN = { asbob: "Asboblar", xavfsizlik: "Xavfsizlik", buyum: "Buyumlar", kiyim: "Kiyim", ovqat: "Ovqat", transport: "Transport", joy: "Joylar", obhavo: "Ob-havo", hayvon: "Hayvonlar", tana: "Tana", kasb: "Kasblar", harakat: "Harakatlar" };
+let cur = new URLSearchParams(location.search).get("lang"); try { cur = cur || localStorage.getItem("lbil_lang"); } catch {}
+if (!LIST.some((x) => x[0] === cur)) cur = "en";
+function eps() { const m = {}; EPSD.WORDS.forEach((w) => (m[w.cat] = m[w.cat] || []).push({ t: w.ko, m: w.uz, r: w.rom || EPSD.rom?.(w.ko) || "", pic: w.pic })); return Object.entries(m).filter(([c]) => CN[c]).map(([c, w]) => ({ ic: w[0].pic, name: CN[c], sub: w.length + " ta so‘z", words: w })); }
+function show() {
+  try { localStorage.setItem("lbil_lang", cur); } catch {}
+  const lang = cur === "topik" || cur === "eps" ? "ko" : cur, all = LugatBil.oddiy(lang), ex = D.exams.filter((x) => x.lang === lang).length;
+  const groups = cur === "eps" ? [{ name: "EPS-TOPIK lug‘ati", items: eps() }] : [ex && { name: lang === "ko" ? "TOPIK lug‘ati" : "Imtihon lug‘ati", items: all.slice(0, ex) }, cur !== "topik" && { name: "Mavzular", items: all.slice(ex) }].filter(Boolean);
+  LugatBil.open({ root: V, lang, langName: D.langs[lang], groups, onExit: () => { location.href = "./?v=games" + location.hash; } });
+}
+G.innerHTML = LIST.map(([k, n]) => `<button data-l="${k}">${n}</button>`).join("");
+const mark = () => [...G.children].forEach((b) => b.classList.toggle("on", b.dataset.l === cur));
+G.onclick = (e) => { const b = e.target.closest("button"); if (b) { cur = b.dataset.l; mark(); show(); } };
+new MutationObserver(() => { const p = !!V.querySelector("canvas"); if ((G.style.display === "none") !== p) { G.style.display = p ? "none" : ""; dispatchEvent(new Event("resize")); } }).observe(V, { childList: true, subtree: true });
+mark(); show();
+</script>
+</body>
+</html>
