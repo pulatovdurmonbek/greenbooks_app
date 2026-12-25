@@ -59,7 +59,8 @@ html,body{margin:0;height:100%;background:#000;color:#fff;font:15px/1.35 system-
 <div class="pad" id="rp"><button data-k="D" style="grid-area:d">HIMOYA</button><button data-k="S" class="s" style="grid-area:s">ZARBA</button><button data-k="P" class="a" style="grid-area:p">MUSHT</button><button data-k="K" class="a" style="grid-area:k">TEPKI</button></div>
 <div id="ui"></div>
 <script type="module">
-import { makeRig, applyPose, prepMocap, sampleClip, blendSample, applySample, ik2, rotateWorld, toWorld, dirWorld, THREE } from "./vendor/rig3d.js";
+import { makeRig, THREE } from "./vendor/rig3d.js";
+import { MOVES, poseOf, applyFight, lerpPose, dress } from "./vendor/jang.js";
 import { RoomEnvironment } from "./vendor/three/RoomEnvironment.js";
 const tg = window.Telegram?.WebApp; tg?.ready?.(); tg?.expand?.(); try { tg?.disableVerticalSwipes?.(); } catch {}
 const $ = (s) => document.querySelector(s);
@@ -83,6 +84,11 @@ const hemi = new THREE.HemisphereLight(0x9fb4ff, 0x4a3020, .9); S.add(hemi);
 const key = new THREE.DirectionalLight(0xffd2a0, 2.6); key.position.set(-4, 7, 5); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -6, right: 6, top: 5, bottom: -1, near: 1, far: 25 }); key.shadow.bias = -.0004; key.shadow.normalBias = .02; S.add(key);
 const rim = new THREE.DirectionalLight(0x8fb8ff, 1.6); rim.position.set(4, 4, -6); S.add(rim);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: .55 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; S.add(floor);
+{ const c = document.createElement("canvas"); c.width = c.height = 1024; const x = c.getContext("2d"); x.translate(512, 512); // jang gilami
+  const ring = (r, col) => { x.fillStyle = col; x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill(); }; ring(508, "#d8a63a"); ring(494, "#5b1420"); ring(430, "#d8a63a"); ring(422, "#123a44");
+  for (let i = 0; i < 28; i++) { x.save(); x.rotate(i * Math.PI / 14); x.translate(0, -462); x.fillStyle = "#e9d9b0"; x.beginPath(); x.moveTo(0, -20); x.quadraticCurveTo(24, 0, 0, 20); x.quadraticCurveTo(-24, 0, 0, -20); x.fill(); x.restore(); }
+  for (let k = 0; k < 2; k++) for (let i = 0; i < 8; i++) { x.save(); x.rotate(i * Math.PI / 4 + k * Math.PI / 8); x.fillStyle = k ? "#7a1f2c" : "#d8a63a"; x.beginPath(); x.moveTo(0, -300 + k * 60); x.quadraticCurveTo(70, -170, 0, -60); x.quadraticCurveTo(-70, -170, 0, -300 + k * 60); x.fill(); x.restore(); } ring(46, "#e9d9b0");
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const m = new THREE.Mesh(new THREE.CircleGeometry(4.1, 72), new THREE.MeshStandardMaterial({ map: tx, roughness: .95 })); m.rotation.x = -Math.PI / 2; m.position.y = -.004; m.receiveShadow = true; S.add(m); }
 const reflect = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .12 })); reflect.rotation.x = -Math.PI / 2; reflect.position.y = .001;
 function resize() { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
 addEventListener("resize", resize); resize();
@@ -93,55 +99,41 @@ function spark(p, n = 14, col = 0xffd08a, size = .18, sp = 3) { for (let i = 0; 
 function stepFx(dt) { for (let i = FX.length - 1; i >= 0; i--) { const s = FX[i], u = s.userData; u.l -= dt; s.position.addScaledVector(u.v, dt); u.v.y -= 6 * dt; s.material.opacity = Math.max(0, u.l / u.m); if (u.l <= 0) { S.remove(s); s.material.dispose(); FX.splice(i, 1); } } }
 
 // ---------------------------------------------------------------- jangchilar
+// kiyim: glove — qo'lqop, band — peshonabog', doppi — do'ppi, belt — belbog', mask — niqob, pads — yelka himoyasi
+const COAT = (c) => ({ re: /Outfit_(Top|Bottom)/, c }), ALL = (c) => ({ re: /.*/, c }), ROB = (a, b) => ({ set: [[/Surface|HighLimbs|asdf1/, a], [/Joints/, b]] });
 const ROSTER = [
-  { name: "Temur", model: "readyplayer.me", lvl: .3, tint: { re: /Outfit_(Top|Bottom)/, c: 0x2b3a67 }, h: 1.8 },
-  { name: "Laylo", model: "Michelle", lvl: .38, h: 1.7 },
-  { name: "Bahodir", model: "Soldier", lvl: .46, tint: { re: /.*/, c: 0xb05040 }, h: 1.84 },
-  { name: "Jasur", model: "readyplayer.me", lvl: .54, tint: { re: /Outfit_(Top|Bottom)/, c: 0x7a1f1f }, h: 1.86, bulk: 1.12 },
-  { name: "Malika", model: "Michelle", lvl: .62, tint: { re: /.*/, c: 0x8a8aa8 }, h: 1.74 },
-  { name: "Qora Burgut", model: "Soldier", lvl: .7, tint: { re: /.*/, c: 0x3a3a44 }, h: 1.86 },
-  { name: "Sardor", model: "readyplayer.me", lvl: .78, tint: { re: /Outfit_(Top|Bottom)|Hair|Beard/, c: 0x555555 }, h: 1.95 },
-  { name: "Usta Rustam", model: "Soldier", lvl: .88, tint: { re: /.*/, c: 0xd4a640 }, h: 1.9, bulk: 1.1 },
+  { name: "Temur", model: "readyplayer.me", lvl: .3, tint: COAT(0x2b3a67), h: 1.8, wear: { glove: 0x2b4fa8 }, st: "Bokschi" },
+  { name: "Laylo", model: "Michelle", lvl: .36, h: 1.7, wear: { glove: 0xd6336c, band: 0xd6336c }, st: "Tepkichi" },
+  { name: "Temir-1", model: "Xbot", lvl: .42, tint: ROB(0x8fa3b8, 0x24303c), h: 1.84, wear: { glove: 0x37506b, belt: 0xf0b429 }, st: "Robot" },
+  { name: "Bahodir", model: "Soldier", lvl: .47, tint: ALL(0xb05040), h: 1.84, wear: { glove: 0x7a2e1f, belt: 0xe9e2d0 }, st: "Bokschi" },
+  { name: "Jasur", model: "readyplayer.me", lvl: .52, tint: COAT(0x7a1f1f), h: 1.86, bulk: 1.1, wear: { glove: 0x151515, belt: 0xf0b429 }, st: "Og‘ir zarba" },
+  { name: "Malika", model: "Michelle", lvl: .57, tint: ALL(0x8a8aa8), h: 1.74, wear: { glove: 0x6741d9, band: 0x6741d9, mask: 0x1b1b2b }, st: "Tepkichi" },
+  { name: "Olov", model: "Xbot", lvl: .62, tint: ROB(0xc92a2a, 0x2b0d0d), h: 1.88, wear: { glove: 0xf08c00, band: 0xf08c00, pads: 0xf08c00 }, st: "Robot" },
+  { name: "Qora Burgut", model: "Soldier", lvl: .67, tint: ALL(0x3a3a44), h: 1.86, wear: { glove: 0x111111, cuff: 0xc92a2a, belt: 0xc92a2a }, st: "Tezkor" },
+  { name: "Soya", model: "Xbot", lvl: .73, tint: ROB(0x20242b, 0x0c0e11), h: 1.78, wear: { glove: 0x343a40, band: 0xc92a2a, mask: 0x111111, belt: 0xc92a2a }, st: "Nindzya" },
+  { name: "Sardor", model: "readyplayer.me", lvl: .79, tint: { re: /Outfit_(Top|Bottom)|Hair|Beard/, c: 0x555555 }, h: 1.95, wear: { glove: 0x2b8a3e, belt: 0x2b8a3e }, st: "Og‘ir zarba" },
+  { name: "Oltin Bars", model: "Xbot", lvl: .85, tint: ROB(0xd4a017, 0x3b2a05), h: 2.02, bulk: 1.12, wear: { glove: 0x7a4f00, pads: 0xffd43b, belt: 0x111111 }, st: "Pahlavon" },
+  { name: "Usta Rustam", model: "Soldier", lvl: .92, tint: ALL(0xd4a640), h: 1.92, bulk: 1.08, wear: { glove: 0xffffff, cuff: 0x111111, belt: 0x111111, pads: 0x2b2b2b }, st: "Ustoz" },
 ];
+const N = ROSTER.length;
 let DIFF = 2; try { DIFF = +localStorage.getItem("zarba_diff") || 2; } catch {}
-const misDone = () => { try { return Math.min(8, +localStorage.getItem("zarba_mis") || 0); } catch { return 0; } };
-const PLAYER = { name: "Siz", model: "readyplayer.me", tint: { re: /Outfit_(Top|Bottom)/, c: 0x3f7f4c } };
+const misDone = () => { try { return Math.min(N, +localStorage.getItem("zarba_mis") || 0); } catch { return 0; } };
+const HEROES = [
+  { name: "Polvon", model: "readyplayer.me", tint: COAT(0x3f7f4c), h: 1.82, wear: { glove: 0xc92a2a } },
+  { name: "Zumrad", model: "Michelle", h: 1.72, wear: { glove: 0x0ca678, band: 0x0ca678 } },
+  { name: "Askar", model: "Soldier", h: 1.84, wear: { glove: 0x364fc7, belt: 0x364fc7 } },
+  { name: "Robot", model: "Xbot", tint: ROB(0x3bc9db, 0x12303a), h: 1.84, wear: { glove: 0xf8f9fa, cuff: 0x1098ad, belt: 0xf8f9fa } },
+];
+let HERO = 0; try { HERO = Math.min(HEROES.length - 1, +localStorage.getItem("zarba_hero") || 0); } catch {}
+const PLAYER = HEROES[0];
 async function fighter(def, face) {
-  const r = await makeRig(`./models/${def.model}.glb`, { height: def.h || (def.model === "Michelle" ? 1.72 : 1.82) }); r.fistSign = 1;
-  if (def.bulk) { r.obj.scale.x *= def.bulk; r.obj.scale.z *= def.bulk; }
-  if (def.tint) r.obj.traverse((o) => { if (o.isMesh && def.tint.re.test(o.material?.name || o.name)) { o.material = o.material.clone(); o.material.color.multiply(new THREE.Color(def.tint.c)); } });
-  r.obj.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.emissive ??= new THREE.Color(0); } });
-  const g = new THREE.Group(); g.add(r.root); S.add(g); r.root.updateMatrixWorld(true); prepMocap(r, MOC);
-  return { r, g, def, face, x: face > 0 ? -1.3 : 1.3, y: 0, vx: 0, vy: 0, hp: 100, en: 30, st: "idle", t: 0, wins: 0, combo: 0, cT: 0, pose: null, walkPh: 0, think: 0, flash: 0 };
-}
-const L0 = { drop: .1, lf: [.13, 0, .2], rf: [-.15, 0, -.22], lh: [.14, 1.42, .3], rh: [-.1, 1.42, .2], twist: -.12, lean: .1, head: 0, hipTwist: 0, side: 0, lpole: [.7, -1, -.4], rpole: [-.7, -1, -.4] };
-const cl = (P) => JSON.parse(JSON.stringify(P));
-const ease = (k) => k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k);
-const strike = (t, a, b, c) => t < a ? ease(t / a) : t < b ? 1 : 1 - ease((t - b) / (c - b));
-function lerpP(a, b, k) { const o = {}; for (const key in b) { const x = a[key], y = b[key]; if (Array.isArray(y)) o[key] = y.map((v, i) => Array.isArray(v) ? v.map((w, j) => (x?.[i]?.[j] ?? w) + (w - (x?.[i]?.[j] ?? w)) * k) : (x?.[i] ?? v) + (v - (x?.[i] ?? v)) * k); else o[key] = (x ?? y) + (y - (x ?? y)) * k; } return o; }
-let MOC = null;
-const MOVES = {
-  jab: { dmg: 5, stun: .25, push: 1.2, hand: "Left" },
-  cross: { dmg: 7, stun: .3, push: 1.6, hand: "Right" },
-  kick: { dmg: 11, stun: .45, push: 2.6, foot: "Right" },
-  jkick: { dmg: 9, stun: .4, push: 2.2, foot: "Left" },
-};
-function initMoves() { for (const [k, m] of Object.entries(MOVES)) { const c = MOC.clips[k]; m.dur = (c.n - 1) / c.fps; m.hitAt = [c.hit - .07, c.hit + .06]; } }
-function poseFor(f, now) {
-  const P = cl(L0), t = f.t, s = f.st;
-  const br = Math.sin(now * 3.2) * .015; P.drop += br; P.lh[1] -= br * 1.5; P.rh[1] -= br * 1.5;
-  if (s === "walk" || (s === "jump" && false)) { const w = f.walkPh, a = Math.sin(w), b = Math.cos(w); P.lf = [.13, Math.max(0, b) * .09, .2 + a * .12]; P.rf = [-.15, Math.max(0, -b) * .09, -.22 - a * .12]; P.drop += Math.abs(a) * .02; }
-  if (s === "jab") { const k = strike(t, .1, .16, .32); P.lh = [.08 - .02 * k, 1.42 + .03 * k, .3 + .45 * k]; P.lpole = [1, -.4 * k - .6 * (1 - k), 0]; P.twist = -.25 - .15 * k; }
-  if (s === "cross") { const k = strike(t, .14, .2, .4); P.rh = [-.1 + .12 * k, 1.42 + .04 * k, .2 + .58 * k]; P.rpole = [-1, -.4, -.2]; P.twist = -.25 + .75 * k; P.lean = .1 + .15 * k; P.hipTwist = .3 * k; P.rf = [-.15, 0, -.22 + .05 * k]; }
-  if (s === "kick") { const k = strike(t, .2, .3, .55); P.rf = [-.15 + .17 * k, .0 + 1.05 * k, -.22 + 1.05 * k, [0, 1, .2], [0, .2 + .3 * k, 1]]; P.lean = .1 - .5 * k; P.drop = .1 - .06 * k; P.lh = [.18, 1.38, .22]; P.rh = [-.12, 1.36, .05 + .1 * k]; P.hipTwist = .4 * k; }
-  if (s === "jump") { P.lf = [.13, .45, .25]; P.rf = [-.15, .35, -.05]; P.drop = 0; }
-  if (s === "jkick") { const k = strike(t, .08, .34, .5); P.rf = [-.1, .45 + .5 * k, .1 + .85 * k, [0, 1, .3], [0, .3, 1]]; P.lf = [.13, .5, .1]; P.lean = -.3 * k; P.drop = 0; }
-  if (s === "block") { P.lh = [.1, 1.56, .24]; P.rh = [-.07, 1.56, .2]; P.lpole = [.3, -1, .5]; P.rpole = [-.3, -1, .5]; P.lean = .3; P.drop = .17; P.head = .25; }
-  if (s === "hit") { const k = 1 - ease(t / (f.stun || .3)); P.lean = .1 - .6 * k; P.head = -.6 * k; P.lh = [.25, 1.3, .1]; P.rh = [-.25, 1.3, .05]; P.drop = .1 + .06 * k; P.side = .15 * k; }
-  if (s === "special") { const k = ease(t / .3); P.lh = [.1, 1.3 + .05 * k, .3 + .4 * k]; P.rh = [-.02, 1.28 + .05 * k, .25 + .45 * k]; P.lpole = [1, -.5, 0]; P.rpole = [-1, -.5, 0]; P.lean = .15 * k; P.twist = 0; P.lf = [.16, 0, .32]; P.rf = [-.16, 0, -.3]; }
-  if (s === "ko") { P.lh = [.35, .9, .1]; P.rh = [-.35, .9, .1]; P.head = -.4; P.lean = -.3; P.drop = .15; }
-  if (s === "win") { const k = ease(t / .4); P.rh = [-.15, 1.95 * k + 1.4 * (1 - k), .05]; P.rpole = [-1, 0, 0]; P.lh = [.3, 1.1, .1]; P.twist = 0; P.lean = 0; P.drop = .02; }
-  return P;
+  const r = await makeRig(`./models/${def.model}.glb`, { height: (def.h || 1.8) * (def.model === "Soldier" ? .885 : 1) }); r.height = def.h || 1.8;
+  if (def.model === "Soldier") { r.obj.rotation.y += Math.PI; r.root.updateMatrixWorld(true); } // bu model orqaga qarab yasalgan
+  // Soldier modelida bosh tepasi suyagi yo'q
+  if (def.bulk) { r.obj.scale.x *= def.bulk; r.obj.scale.z *= def.bulk; r.root.updateMatrixWorld(true); }
+  r.obj.traverse((o) => { if (!o.isMesh) return; o.material = o.material.clone(); const n = o.material.name + "|" + o.name, t = def.tint; if (t?.set) { for (const [re, c] of t.set) if (re.test(n)) { o.material.color.set(c); o.material.roughness = .38; o.material.metalness = .55; } } else if (t && t.re.test(n)) o.material.color.multiply(new THREE.Color(t.c)); o.material.emissive ??= new THREE.Color(0); });
+  const g = new THREE.Group(); g.add(r.root); S.add(g); g.updateMatrixWorld(true); dress(r, def.wear); applyFight(r, poseOf({ st: "idle", t: 0 }, 0));
+  return { r, g, def, face, x: face > 0 ? -1.3 : 1.3, y: 0, vx: 0, vy: 0, hp: 100, en: 30, st: "idle", t: 0, wins: 0, combo: 0, cT: 0, ph: 0, seed: Math.random() * 6, think: 0, flash: 0 };
 }
 // ---------------------------------------------------------------- o'yin holati
 const G = { stage: 0, score: 0, held: {}, ready: false, paused: false };
@@ -151,12 +143,11 @@ async function startMatch() {
   const def = ROSTER[G.stage];
   if (P2) S.remove(P2.g);
   P2 = await fighter(def, -1);
-  if (!P1) P1 = await fighter(PLAYER, 1);
+  if (P1) S.remove(P1.g); P1 = await fighter(HEROES[HERO], 1);
   P1.wins = P2.wins = 0; G.round = 1; $("#n1").textContent = def.name; $("#stg").textContent = `${G.stage + 1}/${ROSTER.length}-raqib`; startRound();
 }
 function startRound() {
-  for (const [f, x, face] of [[P1, -1.3, 1], [P2, 1.3, -1]]) Object.assign(f, { x, y: 0, vx: 0, vy: 0, hp: 100, en: 30, st: "idle", t: 0, face, pose: null, combo: 0 });
-  P1.r.root.rotation.x = P2.r.root.rotation.x = 0;
+  for (const [f, x, face] of [[P1, -1.3, 1], [P2, 1.3, -1]]) Object.assign(f, { x, y: 0, vx: 0, vy: 0, hp: 100, en: 30, st: "idle", t: 0, face, cur: null, combo: 0, buf: null, chain: null });
   PROJ.forEach((p) => S.remove(p.m)); PROJ = []; G.clock = 60; G.intro = 1.8; G.end = 0; say(`${G.round}-raund`, 1.4);
 }
 const canAct = (f) => ["idle", "walk", "block", "jump"].includes(f.st);
@@ -165,13 +156,12 @@ function doMove(f, k) {
   if (k === "U") { if (f.y === 0 && ["idle", "walk"].includes(f.st)) { f.vy = 5.6; f.st = "jump"; f.t = 0; } return; }
   if (k === "S") { if (["idle", "walk", "block"].includes(f.st) && f.y === 0 && f.en >= 50) { f.en -= 50; f.st = "special"; f.t = 0; f.fired = false; } return; }
   if (k === "D") return;
-  if (!canAct(f)) { if ((f.st === "jab" || f.st === "cross") && f.t > .15) f.buf = k; return; }
-  let mv;
-  if (f.y > 0) { if (k === "K") mv = "jkick"; else return; }
-  else if (k === "P") mv = f.lastP === "jab" && f.cT > 0 ? "cross" : "jab";
-  else mv = "kick";
-  if (mv === "jab" || mv === "cross") f.lastP = mv;
-  if (mv === "jab" || mv === "cross") { /* mocap: jab — chap, cross — o'ng qo'l */ }
+  if (!canAct(f)) { if (MOVES[f.st] && f.t > .1) f.buf = k; return; }
+  let mv; const low = f === P1 ? G.held.D : f.low; f.low = false;
+  if (f.y > 0) { if (f.st === "jump") mv = "jkick"; else return; }
+  else if (k === "P") mv = low ? "upper" : { jab: "cross", cross: "hook" }[f.chain] || "jab";
+  else mv = low ? "sweep" : f.chain ? "round" : "kick";
+  f.chain = mv; f.chT = MOVES[mv].dur + .35;
   f.st = mv; f.t = 0; f.mv = MOVES[mv]; f.hit = false; f.moveId = (f.moveId || 0) + 1;
 }
 const bonePos = (f, name) => f.r.B[name].getWorldPosition(new THREE.Vector3());
@@ -179,13 +169,13 @@ function hurtHit(def, p, rad) { // nuqta va himoyalanuvchining tanasi (sondan bo
   const a = bonePos(def, "Hips"), b = bonePos(def, "Head"), ab = b.clone().sub(a), t = clamp(p.clone().sub(a).dot(ab) / ab.lengthSq(), -.3, 1.1), q = a.clone().addScaledVector(ab, t);
   return q.distanceTo(p) < rad + .2 ? q : null;
 }
-function damage(att, def, dmg, stun, push, at, heavy) {
+function damage(att, def, dmg, stun, push, at, heavy, mvDef) {
   const blk = def.st === "block" && def.y === 0;
   const dm = att === P1 ? [0, 1.35, 1, .85][DIFF] : [0, .6, 1, 1.3][DIFF];
   const d = (blk ? dmg * .15 : dmg * (1 + Math.min(.5, att.combo * .12))) * dm;
   def.hp = Math.max(0, def.hp - d); def.vx = att.face * (blk ? push * .4 : push); att.en = Math.min(100, att.en + (blk ? 4 : 10)); def.en = Math.min(100, def.en + 6);
   if (blk) { spark(at, 8, 0x9fd8ff, .12, 2); haptic(); return; }
-  def.st = "hit"; def.t = 0; def.stun = stun; def.flash = .12; att.combo++; att.cT = 1; spark(at, heavy ? 22 : 14, 0xffd08a, heavy ? .24 : .16, heavy ? 4 : 3);
+  def.st = "hit"; def.t = 0; def.stun = stun; def.hitAt = mvDef?.at || "hi"; def.side = Math.random() < .5 ? -1 : 1; if (mvDef?.lift && def.y === 0) def.vy = mvDef.lift; def.flash = .12; att.combo++; att.cT = 1; spark(at, heavy ? 22 : 14, 0xffd08a, heavy ? .24 : .16, heavy ? 4 : 3);
   shake = heavy ? .25 : .12; haptic(att === P1 ? "medium" : "heavy");
   if (att.combo >= 2) say(`${att.combo} zarba ketma-ket!`, .9, true);
   if (att === P1) G.score += Math.round(d * 10);
@@ -194,34 +184,35 @@ function damage(att, def, dmg, stun, push, at, heavy) {
 function ai(o, p, dt) {
   o.think -= dt; const L = clamp(o.def.lvl * [0, .7, 1, 1.18][DIFF], .1, .98), d = Math.abs(p.x - o.x);
   if (o.st === "block" && o.think > 0) return; if (o.st === "block") o.st = "idle";
-  if (["jab", "cross", "kick", "jkick"].includes(p.st) && p.t < .12 && d < 1.6 && Math.random() < L * .65 && o.y === 0 && canAct(o)) { o.st = "block"; o.think = .4; o.walkT = 0; return; }
+  if (MOVES[p.st] && p.t < .12 && d < 1.6 && Math.random() < L * .65 && o.y === 0 && canAct(o)) { o.st = "block"; o.think = .4; o.walkT = 0; return; }
   if (PROJ.some((q) => q.o === p && Math.abs(q.x - o.x) < 2.2) && Math.random() < L * .08) doMove(o, "U");
   if (o.think > 0) return; o.think = rnd(.18, .45) * (1.35 - L);
   if (!canAct(o) || o.st === "jump") return;
   if (o.en >= 50 && d > 2.2 && Math.random() < .35 * L + .1) return doMove(o, "S");
-  if (d < .95) { doMove(o, Math.random() < .6 ? "P" : "K"); if (Math.random() < L * .5) o.buf = "P"; }
-  else if (d < 1.25) doMove(o, Math.random() < .7 ? "K" : "P");
+  const kicker = /Tepkichi|Nindzya/.test(o.def.st || ""), pk = kicker ? .35 : .65; o.low = Math.random() < .22 * L + .05;
+  if (d < 1.05) { doMove(o, Math.random() < pk ? "P" : "K"); if (Math.random() < L * .7) o.buf = Math.random() < pk ? "P" : "K"; }
+  else if (d < 1.4) doMove(o, Math.random() < .75 ? "K" : "P");
   else { o.walk = Math.sign(p.x - o.x) * (Math.random() < .85 ? 1 : -1); o.walkT = rnd(.25, .6); if (Math.random() < .06) doMove(o, "U"); }
 }
 function phys(f, oth, dt, input) {
-  f.t += dt; if (f.cT > 0) { f.cT -= dt; if (f.cT <= 0) f.combo = 0; }
+  f.t += dt; if (f.chT > 0) { f.chT -= dt; if (f.chT <= 0) f.chain = null; } if (f.cT > 0) { f.cT -= dt; if (f.cT <= 0) f.combo = 0; }
   if (f.flash > 0) f.flash -= dt;
   if (f.st === "ko") { f.vy -= 14 * dt; f.y = Math.max(0, f.y + f.vy * dt); f.x += f.vx * dt; f.vx *= Math.pow(.15, dt); f.x = clamp(f.x, -3.4, 3.4); return; }
   if (f.st === "win") return;
   if (f.st === "hit" && f.t > f.stun) f.st = f.y > 0 ? "jump" : "idle";
   const mv = f.mv;
-  if (MOVES[f.st] && f.t < mv.hitAt[1] && f.y === 0) { // zarba paytida oldinga qadam (haqiqiy jangchilardek)
-    const want = mv.foot ? .9 : .74, gapNow = Math.abs(oth.x - f.x);
+  if (MOVES[f.st] && f.t < mv.hit[1] && f.y === 0) { // zarba paytida oldinga qadam (haqiqiy jangchilardek)
+    const want = /Foot/.test(mv.by) ? 1.02 : .92, gapNow = Math.abs(oth.x - f.x);
     if (gapNow > want && gapNow < want + 1) f.x += f.face * Math.min(gapNow - want, 2.6 * dt);
   }
   if (MOVES[f.st]) {
-    if (!f.hit && f.t >= mv.hitAt[0] && f.t <= mv.hitAt[1] && oth.st !== "ko") {
-      const p = bonePos(f, mv.hand ? mv.hand + "Hand" : mv.foot + "Foot"); const q = hurtHit(oth, p, mv.foot ? .24 : .22);
-      if (q) { f.hit = true; damage(f, oth, mv.dmg, mv.stun, mv.push, p, !!mv.foot || f.st === "cross"); }
+    if (!f.hit && f.t >= mv.hit[0] && f.t <= mv.hit[1] && oth.st !== "ko") {
+      const foot = /Foot/.test(mv.by), p = bonePos(f, mv.by), q = mv.at === "low" ? (oth.y < .25 && Math.abs(p.x - oth.x) < .42 ? p : null) : hurtHit(oth, p, foot ? .24 : .22);
+      if (q) { f.hit = true; damage(f, oth, mv.dmg, mv.stun, mv.push, p, mv.dmg >= 9, mv); }
     }
     if (f.t > mv.dur) { f.st = f.y > 0 ? "jump" : "idle"; if (f.buf) { const b = f.buf; f.buf = null; doMove(f, b); } }
   }
-  if (f.st === "special") { if (f.t > .3 && !f.fired) { f.fired = true; fireBall(f); } if (f.t > .6) f.st = "idle"; }
+  if (f.st === "special") { if (f.t > .34 && !f.fired) { f.fired = true; fireBall(f); } if (f.t > .8) f.st = "idle"; }
   let m = 0;
   if (input) {
     const dir = (G.held.R ? 1 : 0) - (G.held.L ? 1 : 0);
@@ -230,10 +221,10 @@ function phys(f, oth, dt, input) {
   } else if (f.walkT > 0 && ["idle", "walk", "jump"].includes(f.st)) { f.walkT -= dt; m = f.walk; if (f.st !== "jump") f.st = "walk"; } else if (f.st === "walk") f.st = "idle";
   if (f.y === 0 && !["jump", "jkick"].includes(f.st) && !MOVES[f.st]) f.face = Math.sign(oth.x - f.x) || f.face;
   f.vxIn = m; const sp = m * f.face > 0 ? 1.9 : 1.5; f.x += (m * sp + f.vx) * dt; f.vx *= Math.pow(.02, dt);
-  if (m) f.walkPh += dt * 9 * Math.sign(m * f.face);
+  const vr = m * sp * f.face; f.vr = (f.vr || 0) + (vr - (f.vr || 0)) * (1 - Math.exp(-dt * 18)); if (f.st === "walk") f.ph = ((f.ph || 0) + dt / .4) % 1;
   if (f.y > 0 || f.vy > 0) { f.vy -= 15 * dt; f.y += f.vy * dt; if (f.y <= 0) { f.y = 0; f.vy = 0; if (f.st === "jump" || f.st === "jkick") f.st = "idle"; } }
   f.x = clamp(f.x, -3.4, 3.4);
-  const gap = .74; if (Math.abs(f.x - oth.x) < gap && Math.abs(f.y - oth.y) < 1) { const s = Math.sign(f.x - oth.x) || -f.face; const push = (gap - Math.abs(f.x - oth.x)) / 2; f.x += s * push; oth.x -= s * push; }
+  const gap = .78; if (Math.abs(f.x - oth.x) < gap && Math.abs(f.y - oth.y) < 1) { const s = Math.sign(f.x - oth.x) || -f.face; const push = (gap - Math.abs(f.x - oth.x)) / 2; f.x += s * push; oth.x -= s * push; }
 }
 const ballMat = new THREE.MeshBasicMaterial({ color: 0x9fe3ff });
 function fireBall(f) {
@@ -253,35 +244,18 @@ function stepProj(dt) {
 }
 function place(f, dt, now) {
   f.g.position.set(f.x, f.y, 0); f.g.rotation.y = f.face > 0 ? Math.PI / 2 : -Math.PI / 2;
-  if (f.st === "ko") { const k = ease(f.t / .7); f.r.root.rotation.x = -1.45 * k; f.r.root.position.y = .1 * k; } else { f.r.root.rotation.x = 0; f.r.root.position.y = 0; }
   animate(f, dt, now);
   const fl = Math.max(0, f.flash) * 6; f.r.obj.traverse((o) => { if (o.isMesh && o.material.emissive) o.material.emissive.setRGB(fl * .9, fl * .25, fl * .15); });
 }
-// ---------------------------------------------------------------- mocap animatsiya + ustiga qo'shimcha harakatlar
-const cloneS = (s) => ({ d: new Float32Array(s.d), y: s.y });
+// ---------------------------------------------------------------- harakat: holat → poza → silliq o'tish → IK
+const FADE = { idle: .13, walk: .1, block: .06, hit: .035, jump: .09, ko: .05, win: .2, special: .07 };
 function animate(f, dt, now) {
-  const oth = f === P1 ? P2 : P1, st = f.st;
-  let name = "idle", rate = 1;
-  if (st === "walk") { const towards = Math.sign(f.vxIn || 0) === Math.sign(oth.x - f.x); name = towards ? "walkF" : "walkB"; rate = 1.1; }
-  else if (MOVES[st]) name = st;
-  if (!f.an || f.an.name !== name || (MOVES[st] && f.an.start !== f.moveId)) { if (f.lastS) { f.prevS = cloneS(f.lastS); f.fade = .14; } f.an = { name, t: 0, start: f.moveId }; }
-  const c = MOC.clips[name]; f.an.t = MOVES[st] ? f.t : f.an.t + dt * rate;
-  const s = sampleClip(c, f.an.t, !!c.loop, f.sbuf || (f.sbuf = { d: new Float32Array(c.q[0].length), y: 0 }));
-  if (f.fade > 0 && f.prevS) { f.fade -= dt; const w = 1 - Math.max(0, f.fade) / .14; const m = cloneS(f.prevS); blendSample(m, s, w); applySample(f.r, m, f.r.height / 1.8); f.lastS = m; }
-  else { applySample(f.r, s, f.r.height / 1.8); f.lastS = cloneS(s); }
-  overlay(f, now);
-}
-const UPV = new THREE.Vector3(0, 1, 0);
-function overlay(f, now) {
-  const r = f.r, B = r.B, L = r.len, st = f.st, k = Math.min(1, f.t / .12);
-  const left = dirWorld(r, 1, 0, 0);
-  const ikH = (s, p, pole) => ik2(B[s + "Arm"], B[s + "ForeArm"], B[s + "Hand"], toWorld(r, ...p), dirWorld(r, ...pole), L.uArm, L.fArm);
-  if (st === "block") { ikH("Left", [.1, 1.56, .22], [.3, -1, .5]); ikH("Right", [-.07, 1.56, .2], [-.3, -1, .5]); rotateWorld(B.Spine1, new THREE.Quaternion().setFromAxisAngle(left, .25)); }
-  if (st === "hit") { const a = 1 - Math.min(1, f.t / (f.stun || .3)); rotateWorld(B.Spine, new THREE.Quaternion().setFromAxisAngle(left, -.55 * a)); rotateWorld(B.Head, new THREE.Quaternion().setFromAxisAngle(left, -.5 * a)); }
-  if (st === "special") { const a = Math.min(1, f.t / .3); ikH("Left", [.1, 1.32, .3 + .4 * a], [1, -.5, 0]); ikH("Right", [-.02, 1.3, .25 + .45 * a], [-1, -.5, 0]); }
-  if (st === "win") { const a = Math.min(1, f.t / .4); ikH("Right", [-.15, 1.4 + .55 * a, .05], [-1, 0, 0]); }
-  if (st === "jump") { for (const [s, p] of [["Left", [.13, .45, .25]], ["Right", [-.15, .35, -.05]]]) ik2(B[s + "UpLeg"], B[s + "Leg"], B[s + "Foot"], toWorld(r, ...p), dirWorld(r, 0, .2, 1), L.thigh, L.shin); }
-  if (st === "ko") { rotateWorld(B.Head, new THREE.Quaternion().setFromAxisAngle(left, -.4)); }
+  const id = f.st + (MOVES[f.st] || f.st === "hit" ? (f.moveId || 0) + ":" + (f.hitN || 0) : "");
+  if (f.t < (f.pt ?? 0) && (f.st === "hit" || MOVES[f.st])) f.hitN = (f.hitN || 0) + 1; f.pt = f.t;
+  if (f.an !== id) { f.an = id; f.from = f.cur; f.fd = f.fd0 = FADE[f.st] ?? .05; }
+  let P = poseOf(f, now);
+  if (f.from && f.fd > 0) { f.fd -= dt; const k = 1 - Math.max(0, f.fd) / f.fd0; P = lerpPose(f.from, P, k * k * (3 - 2 * k)); }
+  f.cur = P; applyFight(f.r, P);
 }
 // ---------------------------------------------------------------- boshqaruv
 for (const b of document.querySelectorAll(".pad button")) {
@@ -297,15 +271,17 @@ $("#ps").onclick = () => { G.paused = !G.paused; $("#ps").textContent = G.paused
 document.addEventListener("visibilitychange", () => { if (document.hidden) { G.paused = true; $("#ps").textContent = "▶"; } });
 // ---------------------------------------------------------------- missiyalar va daraja
 function prepScreen() {
-  const done = misDone(); let sel = Math.min(done, 7);
-  const draw = () => { $("#ui").innerHTML = `<div class="ov"><div style="max-width:380px"><h2>🥋 Zarba ustalari</h2><p>Missiyalar: ${done}/8 · har missiyada yangi raqib</p>
+  const done = misDone(); let sel = Math.min(done, N - 1);
+  const draw = () => { $("#ui").innerHTML = `<div class="ov"><div style="max-width:400px;max-height:94vh;overflow:auto;padding:16px;touch-action:pan-y"><h2>🥋 Zarba ustalari</h2><p>Missiyalar: ${done}/${N}</p>
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0">${ROSTER.map((r, i) => `<button data-i="${i}" ${i > done ? "disabled" : ""} style="margin:0;padding:10px 2px;font-size:12px;${i === sel ? "outline:3px solid #ffb300;" : ""}background:${i < done ? "#2f9e44" : i > done ? "#333" : "#444"};color:#fff">${i < done ? "✓" : i > done ? "🔒" : i + 1}<br>${i > done ? "" : r.name}</button>`).join("")}</div>
-    <p><b>${sel + 1}-missiya:</b> ${ROSTER[sel].name} bilan jang (3 raunddan 2 tasini yuting)</p>
+    <p style="margin:2px 0 6px"><b>${sel + 1}-missiya:</b> ${ROSTER[sel].name} (${ROSTER[sel].st}). 3 raunddan 2 tasini yuting</p>
+    <p style="margin:6px 0 4px;text-align:left"><b>Jangchingiz</b></p><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px">${HEROES.map((h, i) => `<button data-h="${i}" style="margin:0;padding:10px 2px;font-size:12.5px;${i === HERO ? "" : "background:#333;color:#fff"}">${h.name}</button>`).join("")}</div>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${[[1, "Oson"], [2, "O‘rtacha"], [3, "Qiyin"]].map(([l, t]) => `<button data-d="${l}" style="margin:0;padding:10px 2px;${l === DIFF ? "" : "background:#333;color:#fff"}">${t}</button>`).join("")}</div>
-    <button id="go">Jangni boshlash</button><button class="g" id="mn">O‘yinlar</button></div></div>`; };
+    <details style="text-align:left;margin-top:10px;color:#c3c9d2"><summary>Zarbalar ro‘yxati</summary><p>MUSHT ketma-ket: to‘g‘ri, qarshi va yon musht<br>HIMOYA + MUSHT: pastdan yuqoriga<br>TEPKI: to‘g‘ri tepki; mushtdan keyin aylanma tepki<br>HIMOYA + TEPKI: oyoqdan chalish<br>▲ + MUSHT yoki TEPKI: uchib tepish<br>ZARBA: energiya shari (energiya yarim bo‘lganda)</p></details><button id="go">Jangni boshlash</button><button class="g" id="mn">O‘yinlar</button></div></div>`; };
   draw();
   $("#ui").onclick = async (e) => {
     const b = e.target.closest("button"); if (!b) return; haptic();
+    if (b.dataset.h) { HERO = +b.dataset.h; try { localStorage.setItem("zarba_hero", HERO); } catch {} return draw(); }
     if (b.dataset.i) { sel = +b.dataset.i; return draw(); }
     if (b.dataset.d) { DIFF = +b.dataset.d; try { localStorage.setItem("zarba_diff", DIFF); } catch {} return draw(); }
     if (b.id === "mn") return toGB();
@@ -352,10 +328,9 @@ function loop(now) {
 }
 requestAnimationFrame(loop);
 (async () => {
-  const lb = $("#lb"); let n = 0; const all = ["Soldier", "readyplayer.me", "Michelle"];
+  const lb = $("#lb"); let n = 0; const all = ["Soldier", "readyplayer.me", "Michelle", "Xbot"];
   try { await Promise.all(all.map((m) => import("./vendor/rig3d.js").then((x) => x.loadModel(`./models/${m}.glb`)).then(() => { n++; lb.style.width = (n / all.length * 100) + "%"; }))); }
   catch (e) { $("#lt").textContent = "Yuklab bo‘lmadi. Internetni tekshiring."; return; }
-  MOC = await (await fetch("./models/fight_mocap.json")).json(); initMoves();
   $("#load").remove(); prepScreen();
   window.__zarba = { G, get P1() { return P1; }, get P2() { return P2; }, doMove };
 })();
