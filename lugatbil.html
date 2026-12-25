@@ -9,6 +9,7 @@
 <script src="./vendor/eps_data.js"></script>
 <script src="./vendor/lugat_oddiy.js"></script>
 <script src="./vendor/lugatbil.js"></script>
+<script src="./vendor/lugatjuft.js"></script>
 <style>
 :root{--bg:#eef5f4;--panel:#fff;--ink:#10292b;--mute:#54696a;--line:#c9dcda}
 [data-theme=dark]{--bg:#081517;--panel:#0f2326;--ink:#e6f1f0;--mute:#9bb3b3;--line:#1f3b3e}
@@ -25,6 +26,7 @@ if (tg?.colorScheme === "dark") document.documentElement.dataset.theme = "dark";
 const D = LugatOddiy, V = document.getElementById("v"), G = document.getElementById("lg");
 const LIST = [["en", "Inglizcha"], ["topik", "TOPIK"], ["eps", "EPS-TOPIK"], ...Object.entries(D.langs).filter(([k]) => k !== "en")];
 const CN = { asbob: "Asboblar", xavfsizlik: "Xavfsizlik", buyum: "Buyumlar", kiyim: "Kiyim", ovqat: "Ovqat", transport: "Transport", joy: "Joylar", obhavo: "Ob-havo", hayvon: "Hayvonlar", tana: "Tana", kasb: "Kasblar", harakat: "Harakatlar" };
+const JUFT = new URLSearchParams(location.search).get("g") === "juft"; if (JUFT) document.title = "Juftini top · GreenBooks";
 let cur = new URLSearchParams(location.search).get("lang"); try { cur = cur || localStorage.getItem("lbil_lang"); } catch {}
 if (!LIST.some((x) => x[0] === cur)) cur = "en";
 function eps() { const m = {}; EPSD.WORDS.forEach((w) => (m[w.cat] = m[w.cat] || []).push({ t: w.ko, m: w.uz, r: w.rom || EPSD.rom?.(w.ko) || "", pic: w.pic })); return Object.entries(m).filter(([c]) => CN[c]).map(([c, w]) => ({ ic: w[0].pic, name: CN[c], sub: w.length + " ta so‘z", words: w })); }
@@ -32,12 +34,12 @@ function show() {
   try { localStorage.setItem("lbil_lang", cur); } catch {}
   const lang = cur === "topik" || cur === "eps" ? "ko" : cur, all = LugatBil.oddiy(lang), ex = D.exams.filter((x) => x.lang === lang).length;
   const groups = cur === "eps" ? [{ name: "EPS-TOPIK lug‘ati", items: eps() }] : [ex && { name: lang === "ko" ? "TOPIK lug‘ati" : "Imtihon lug‘ati", items: all.slice(0, ex) }, cur !== "topik" && { name: "Mavzular", items: all.slice(ex) }].filter(Boolean);
-  LugatBil.open({ root: V, lang, langName: D.langs[lang], groups, onExit: () => { location.href = "./?v=games" + location.hash; } });
+  (JUFT ? LugatJuft : LugatBil).open({ root: V, lang, langName: D.langs[lang], groups, onExit: () => { location.href = "./?v=games" + location.hash; } });
 }
 G.innerHTML = LIST.map(([k, n]) => `<button data-l="${k}">${n}</button>`).join("");
 const mark = () => [...G.children].forEach((b) => b.classList.toggle("on", b.dataset.l === cur));
 G.onclick = (e) => { const b = e.target.closest("button"); if (b) { cur = b.dataset.l; mark(); show(); } };
-new MutationObserver(() => { const p = !!V.querySelector("canvas"); if ((G.style.display === "none") !== p) { G.style.display = p ? "none" : ""; dispatchEvent(new Event("resize")); } }).observe(V, { childList: true, subtree: true });
+new MutationObserver(() => { const p = !!V.querySelector("canvas,.ljt"); if ((G.style.display === "none") !== p) { G.style.display = p ? "none" : ""; dispatchEvent(new Event("resize")); } }).observe(V, { childList: true, subtree: true });
 mark(); show();
 </script>
 </body>

@@ -10,6 +10,7 @@
 <script src="./vendor/lugatcw.js"></script>
 <script src="./vendor/lugat_oddiy.js"></script>
 <script src="./vendor/lugatbil.js"></script>
+<script src="./vendor/lugatjuft.js"></script>
 <style>
 /* GreenBooks — ko'k-yashil (zumrad → moviy) dizayn tizimi; Telegram yorug'/qorong'i mavzusiga moslashadi */
 :root{
@@ -307,6 +308,7 @@ function home() {
     <div class="tile wide" onclick="go('tutor')"><b>👨‍🏫 Ustoz AI</b><span>${t("tutorIntro")}</span></div>
     <div class="tile wide" onclick="go('exam')"><b>📝 ${TT("Imtihonlar", "Экзамены", "Exams")}</b><span>${TT("Haqiqiy imtihon muhiti: vaqt, savollar xaritasi, natija va tahlil", "Как настоящий экзамен: таймер, карта вопросов, результат", "A real exam setting: timer, question map, result and review")}</span></div>
     <div class="tile wide" onclick="openEps()"><b>🇰🇷 EPS-TOPIK</b><span>${TT("Koreyaga ishga borish imtihoni: Ustoz Min 0 dan o'qitadi, 3 bosqich (0 dan, o'rtacha, mukammal) va UBT sinov imtihoni — 40 savol, 50 daqiqa", "Подготовка к EPS-TOPIK: учитель с нуля, 3 уровня и пробный UBT — 40 вопросов, 50 минут", "EPS-TOPIK prep: a teacher from zero, 3 levels and a UBT mock exam — 40 questions, 50 minutes")}</span></div>
+    <div class="tile wide" onclick="openYoz()"><b>⌨️ ${TT("Yozishni o'rganish", "Учимся печатать", "Learn to type")}</b><span>${TT("Har til uchun o'z klaviaturasi va uslublari (QWERTY, ЙЦУКЕН, 두벌식, 천지인…), bosqichli mashqlar va «Harf hujumi» o'yini", "Своя клавиатура для каждого языка, упражнения по шагам и игра «Атака букв»", "A keyboard for every language, step-by-step practice and the Letter attack game")}</span></div>
     <div class="tile wide" onclick="games()"><b>🎮 ${TT("O'yinlar", "Игры", "Games")}</b><span>${TT("Boshqotirmalar (krossvord, sudoku, so'z o'yinlari) va 30 dan ortiq o'yin: shaxmat, bilyard, tank, penalti, jang, poyga… Tekin, haftaning g'olibiga 7 kunlik Pro", "Кроссворды-миссии, онлайн-дуэль, рейтинг недели. Бесплатно — лучшему 7 дней Pro", "Crossword missions, online duels, weekly leaderboard. Free — the top player gets 7 days of Pro")}</span></div>
     <div class="tile" onclick="link('student')"><b>${t("student")}</b><span>${t("studentSub")}</span></div>
     ${p.sections.map((s) => `<div class="tile" onclick="section('${s.key}')"><b>${esc(s.title)}</b><span>${esc(s.intro)}</span></div>`).join("")}
@@ -316,8 +318,8 @@ const CW_API = "https://zupzvekirthvknydjjga.supabase.co/functions/v1/krossvord/
 /** 🎮 O'yinlar bo'limi: tekin, obunasiz. Haftaning g'olibi shu yerda e'lon qilinadi. */
 const GLIST = {
   puz: [
-    ["🧩", "Krossvord va so'z", "Кроссворды и слова", "Crosswords & words", [["krossvord.html", "", "🧩", "Krossvordlar", "Кроссворды", "Crosswords", "Missiyalar, skanvord, retro gazeta, duel"], ["oyinlar.html", "wordle", "🔤", "5 harf", "5 букв", "5 letters", "Yashirin so'zni toping"], ["oyinlar.html", "anagram", "🔀", "So'z top", "Составь слово", "Anagram", "Aralash harflardan so'z"], ["oyinlar.html", "search", "🔍", "So'z qidirish", "Поиск слов", "Word search", "Yashiringan so'zlar"], ["lugatbil.html", "", "🎱", "Lug'at bilyardi", "Бильярд со словами", "Vocabulary billiards", "Yangi! To'g'ri tarjimani cho'ntakka tushiring"]]],
-    ["🔢", "Mantiq", "Логика", "Logic", [["oyinlar2.html", "sudoku", "🔢", "Sudoku", "Судоку", "Sudoku", "Uch xil qiyinlik"], ["oyinlar2.html", "g2048", "🧮", "2048", "2048", "2048", "Sonlarni qo'shing"], ["oyinlar2.html", "blocks", "🧱", "Bloklar", "Блоки", "Blocks", "Qatorlarni to'ldiring"], ["oyinlar4.html", "mines", "💣", "Minalar", "Сапёр", "Mines", "Yangi! Minasiz kataklarni oching"], ["oyinlar4.html", "tubes", "🧪", "Rangli shishalar", "Цветные колбы", "Colour tubes", "Yangi! Ranglarni ajrating"], ["oyinlar4.html", "gems", "💎", "Javohirlar", "Самоцветы", "Gems", "Yangi! Uchtasini qator qiling"], ["oyinlar4.html", "pairs", "🃏", "Juftini top", "Найди пару", "Pairs", "Yangi! Xotira o'yini"]]],
+    ["🧩", "Krossvord va so'z", "Кроссворды и слова", "Crosswords & words", [["krossvord.html", "", "🧩", "Krossvordlar", "Кроссворды", "Crosswords", "Missiyalar, skanvord, retro gazeta, duel"], ["oyinlar.html", "wordle", "🔤", "5 harf", "5 букв", "5 letters", "Yashirin so'zni toping"], ["oyinlar.html", "anagram", "🔀", "So'z top", "Составь слово", "Anagram", "Aralash harflardan so'z"], ["oyinlar.html", "search", "🔍", "So'z qidirish", "Поиск слов", "Word search", "Yashiringan so'zlar"], ["yozuv.html", "", "⌨️", "Harf hujumi", "Атака букв", "Letter attack", "Yangi! Yozishni o'rgatadi, 13 xil klaviatura"], ["lugatbil.html", "juft", "🃏", "Juftini top", "Найди пару", "Match pairs", "Yangi! So'z va tarjimasini juftlang"], ["lugatbil.html", "", "🎱", "Lug'at bilyardi", "Бильярд со словами", "Vocabulary billiards", "Yangi! To'g'ri tarjimani cho'ntakka tushiring"]]],
+    ["🔢", "Mantiq", "Логика", "Logic", [["oyinlar2.html", "sudoku", "🔢", "Sudoku", "Судоку", "Sudoku", "Uch xil qiyinlik"], ["oyinlar2.html", "g2048", "🧮", "2048", "2048", "2048", "Sonlarni qo'shing"], ["oyinlar2.html", "blocks", "🧱", "Bloklar", "Блоки", "Blocks", "Qatorlarni to'ldiring"], ["oyinlar4.html", "mines", "💣", "Minalar", "Сапёр", "Mines", "Yangi! Minasiz kataklarni oching"], ["oyinlar4.html", "tubes", "🧪", "Rangli shishalar", "Цветные колбы", "Colour tubes", "Yangi! Ranglarni ajrating"], ["oyinlar4.html", "gems", "💎", "Javohirlar", "Самоцветы", "Gems", "Yangi! Uchtasini qator qiling"]]],
     ["❓", "Bilim", "Знания", "Knowledge", [["oyinlar.html", "quiz", "❓", "Viktorina", "Викторина", "Quiz", "Yakka yoki onlayn duel"], ["oyinlar2.html", "mil", "💰", "Millioner", "Миллионер", "Millionaire", "15 savol, 50:50, zal yordami"]]],
   ],
   play: [
@@ -1029,6 +1031,8 @@ async function speakHome(force) {
     ${spPanel(m.stats)}
     <button class="btn ghost" onclick="speakHome(true)">🌐 ${TT("Til / darajani o'zgartirish", "Сменить язык / уровень", "Change language / level")}</button>
     <button class="btn ghost" onclick="speakBil()">🎱 ${TT("Lug'at bilyardi o'yini", "Игра: бильярд со словами", "Game: vocabulary billiards")}</button>
+    <button class="btn ghost" onclick="speakBil(false,'juft')">🃏 ${TT("Juftini top: so'z va tarjima", "Найди пару: слово и перевод", "Match pairs: word and translation")}</button>
+    <button class="btn ghost" onclick="openYoz('${m.prefs.lang}')">⌨️ ${TT("Yozish mashqi va o'yini", "Тренажёр письма и игра", "Typing practice and game")}</button>
     <h2>${TT("Vaziyatni tanlang", "Выберите ситуацию", "Pick a situation")}</h2>
     <div class="spg">${m.sits.map((x) => { const p = m.progress[x.key]; const b = p ? Math.max(p.drill, p.role) : -1;
       return `<button class="${b >= 70 ? "done" : ""}" onclick="speakLesson('${x.key}')">${b >= 70 ? '<span class="mk">✅</span>' : b >= 0 ? '<span class="mk">🟡</span>' : ""}${x.e} ${esc(x.name)}</button>`; }).join("")}</div>`;
@@ -1079,6 +1083,7 @@ function speakShow(r) {
     <button class="btn ghost" onclick="speakDrill(0)">🗣 ${TT("Talaffuz mashqi (ovozingiz baholanadi)", "Тренировка произношения (с оценкой)", "Pronunciation practice (scored)")}</button>
     <button class="btn ghost" onclick="speakCw()">🧩 ${TT("Lug'at krossvordi — shu dars so'zlari", "Кроссворд из слов урока", "Vocabulary crossword from this lesson")}</button>
     <button class="btn ghost" onclick="speakBil(true)">🎱 ${TT("Lug'at bilyardi", "Бильярд со словами", "Vocabulary billiards")}</button>
+    <button class="btn ghost" onclick="speakBil(true,'juft')">🃏 ${TT("Juftini top: so'z va tarjima", "Найди пару: слово и перевод", "Match pairs: word and translation")}</button>
     <h2>🎬 ${TT("Namunaviy dialog", "Образец диалога", "Model dialogue")}</h2>
     <div class="ph">${l.dialogue.map((d) => `<p><b>${esc(d.who)}:</b> ${esc(d.t)}${d.r ? `<br><span class="r">${esc(d.r)}</span>` : ""}<br><span class="hint">— ${esc(d.m)}</span></p>`).join("")}
       <div class="pl"><button onclick="spPlay('d',0,false,this)">▶️ ${TT("Tinglash", "Слушать", "Listen")}</button><button onclick="spPlay('d',0,true,this)">🐢 ${TT("Sekin", "Медленно", "Slow")}</button></div></div>
@@ -1111,9 +1116,10 @@ async function speakCw(mix) {
 // 🎱 Lug'at bilyardi: o'tilgan darslar so'zlari yoki shu tilning oddiy (mavzuli, imtihon) lug'ati
 async function spWords(lid, mix) {
   const res = await fetch("https://zupzvekirthvknydjjga.supabase.co/functions/v1/lugat/api/vocab", { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ initData: tg?.initData || "", lid, mix: !!mix }) });
-  return (await res.json()).words || [];
+  return ((await res.json()).words || []).map((w) => ({ ...w, pic: w.e }));
 }
-async function speakBil(fromLesson) {
+function openYoz(l) { haptic(); location.href = "yozuv.html" + (l ? "?lang=" + l : "") + gHash(); }
+async function speakBil(fromLesson, game) {
   haptic(); spStop();
   const r = fromLesson ? SP.les : null;
   if (!SP.menu) { V.innerHTML = loading(); try { SP.menu = await api("speak_menu"); } catch (e) { return spErr(e); } }
@@ -1124,7 +1130,7 @@ async function speakBil(fromLesson) {
   if (r || done.length) les.push({ ic: "📚", name: "Hamma o‘tilgan darslar", sub: "Aralash", load: async () => spWords(r ? r.id : await idOf(done[0].key), true) });
   done.filter((x) => x.key !== r?.sit?.key).forEach((x) => les.push({ ic: x.e, name: x.name, load: async () => spWords(await idOf(x.key)) }));
   const nm = (lg.name || lang).replace(/\s*tili$/i, ""), langName = window.LugatOddiy.langs[lang] || nm;
-  LugatBil.open({ root: V, lang, langName, title: "🎱 Lug‘at bilyardi", onExit: () => r ? speakShow(r) : speakHome(),
+  (game === "juft" ? LugatJuft : LugatBil).open({ root: V, lang, langName, title: "🎱 Lug‘at bilyardi", onExit: () => r ? speakShow(r) : speakHome(),
     groups: [{ name: "Darslar bo‘yicha", note: les.length ? "" : "Hali o‘tilgan dars yo‘q. Birinchi darsdan keyin so‘zlari shu yerda chiqadi.", items: les }, { name: "Oddiy lug‘at", items: LugatBil.oddiy(lang, LANG) }] });
 }
 async function spPlay(kind, i, slow, btn) {

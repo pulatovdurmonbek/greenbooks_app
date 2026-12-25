@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Yozishni o‘rganish · GreenBooks</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="./vendor/noswipe.js"></script>
+<script src="./vendor/eps_data.js"></script>
+<script src="./vendor/lugat_oddiy.js"></script>
+<script src="./vendor/klav.js"></script>
+<style>
+:root{--bg:#eef5f4;--panel:#fff;--ink:#10292b;--mute:#54696a;--line:#c9dcda;--acc:#0e5a50;--acct:#fff;--key:#fff;--next:#ffd257}
+[data-theme=dark]{--bg:#081517;--panel:#0f2326;--ink:#e6f1f0;--mute:#9bb3b3;--line:#1f3b3e;--acc:#2f9c88;--acct:#04110f;--key:#16303a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif;overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer;margin:0}button:focus-visible{outline:3px solid #e0a100;outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 14px 28px}.h{display:flex;align-items:center;gap:8px;padding:8px 0}.h b{flex:1;font-size:17px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ic{border:1.5px solid var(--line);background:var(--panel);border-radius:10px;min-width:42px;height:42px;padding:0 9px}
+h2{font-size:18px;margin:22px 0 8px}p{margin:4px 0;color:var(--mute)}
+.ch{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:2px 14px}.ch button{flex:none;border:1.5px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 14px}.on{background:var(--acc)!important;border-color:var(--acc)!important;color:var(--acct)!important}
+.wr{flex-wrap:wrap;overflow:visible}
+.big{display:block;width:100%;border:0;border-radius:14px;background:var(--acc);color:var(--acct);font-weight:700;font-size:17px;padding:15px;margin-top:12px}.big.g{background:var(--panel);color:var(--ink);border:1.5px solid var(--line)}
+.ls{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.ls button{display:grid;grid-template-columns:1fr auto;gap:0 8px;text-align:left;border:1.5px solid var(--line);background:var(--panel);border-radius:12px;padding:10px 12px;align-items:center;min-height:58px}.ls small{color:var(--mute);grid-column:1;overflow-wrap:anywhere}.ls i{font-style:normal;grid-row:1/3;grid-column:2;color:#b07a00;font-size:15px}
+/* klaviatura */
+.kb{user-select:none;-webkit-user-select:none;touch-action:none;max-width:720px;margin:0 auto;padding:5px 3px calc(6px + env(safe-area-inset-bottom,0px))}.kr{display:flex;justify-content:center;gap:4px;margin-top:5px}
+.k{flex:1 1 0;max-width:58px;min-width:0;height:var(--kh,44px);border:0;border-bottom:3px solid #0003;border-radius:7px;background:var(--key);color:var(--ink);font-size:var(--kf,18px);font-weight:600;padding:0;touch-action:none;position:relative;line-height:1}
+.k sup{position:absolute;right:4px;top:4px;font-size:11px;font-weight:500;opacity:.7}.k.w{max-width:120px;flex:1.7 1 0;font-size:14px}.pad .k{max-width:150px;--kh:46px}
+.k.dn{transform:translateY(2px);border-bottom-width:1px;background:#bfe0d8;color:#10292b}.k.nx{background:var(--next);color:#241a00}.k.er{background:#d64933;color:#fff}
+.fg .k{box-shadow:inset 0 -4px 0 -1px var(--fc,transparent)}
+/* mashq */
+.tr{text-align:center;padding:12px 0 6px;min-height:170px;display:flex;flex-direction:column;justify-content:center}.tr .cu{font-size:clamp(30px,9vw,52px);font-weight:700;letter-spacing:.03em;line-height:1.2;overflow-wrap:anywhere}.tr .cu .d{color:#1f8a4c;opacity:.5}.tr .cu .c{border-bottom:4px solid #e0a100}.tr .no{color:var(--mute);font-size:19px;min-height:28px}.tr .fi{font-size:14px;color:var(--mute);min-height:21px}
+.pb{height:7px;border-radius:9px;background:var(--line);overflow:hidden}.pb i{display:block;height:100%;background:var(--acc);width:0}
+.rs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0;text-align:center}.rs div{border:1.5px solid var(--line);background:var(--panel);border-radius:12px;padding:10px 4px}.rs b{display:block;font-size:23px}.rs span{font-size:13px;color:var(--mute)}
+.wl{border-bottom:1px solid var(--line);padding:7px 0;display:flex;justify-content:space-between;gap:12px}.wl span{color:var(--mute);text-align:right}
+/* o'yin */
+body.pl{overflow:hidden;background:#0b1230}.gm{position:fixed;inset:0;display:flex;flex-direction:column;background:#0b1230;color:#eaf0ff;--key:#26345f;--ink:#f1f4ff}.gm .cv{flex:1;min-height:0;position:relative}.gm canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.hu{display:flex;align-items:center;gap:8px;padding:7px 10px;font-variant-numeric:tabular-nums}.hu .ic{background:#1b2750;border-color:#38477c;color:#fff}.hu div{flex:1;line-height:1.2}.hu small{color:#b7c3ea}.gm .kb{width:100%}
+.ps{position:absolute;inset:0;display:grid;place-content:center;gap:4px;text-align:center;background:#0b1230cc;padding:20px}.ps b{font-size:24px}
+@media(max-height:620px){.k{--kh:38px}.pad .k{--kh:40px}}
+</style>
+</head>
+<body><div id="v"></div>
+<script>
+"use strict";
+const tg = window.Telegram?.WebApp; try { tg?.ready(); tg?.expand(); tg?.disableVerticalSwipes?.(); } catch {}
+if (tg?.colorScheme === "dark") document.documentElement.dataset.theme = "dark";
+const V = document.getElementById("v"), $ = (s, r = document) => r.querySelector(s), esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem("yz_" + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem("yz_" + k, JSON.stringify(v)); } catch {} } };
+const rnd = (n) => Math.floor(Math.random() * n), shuf = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const PC = matchMedia("(hover:hover) and (pointer:fine)").matches, FC = ["#e05d5d", "#e79a3c", "#c9b800", "#4caf6d", "#38a3c9", "#5b7be0", "#9a63d8", "#d65aa8"];
+let lang = new URLSearchParams(location.search).get("lang") || LS.get("lang", "en"); if (!Klav.langs[lang]) lang = "en";
+let LI = 0, LAY = null, WORDS = [], diff = LS.get("diff", 0), snd = LS.get("snd", true), help = LS.get("help", true), onKey = null, KB = null;
+function setLang(l, i) { lang = l; LI = i ?? LS.get("lay_" + l, 0); if (!Klav.langs[l].L[LI]) LI = 0; LAY = Klav.layout(l, LI); WORDS = Klav.words(l, LAY); LS.set("lang", l); LS.set("lay_" + l, LI); }
+const errKey = () => "err_" + lang + LI;
+
+// ------------------------------------------------ ovoz
+let AC = null; function beep(f, d, type = "sine", v = .06, to) { if (!snd) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); const o = AC.createOscillator(), a = AC.createGain(), t = AC.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); a.gain.setValueAtTime(v, t); a.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(a).connect(AC.destination); o.start(); o.stop(t + d); } catch {} }
+const VC = { en: "en-US", ko: "ko-KR", ru: "ru-RU", de: "de-DE", es: "es-ES", fr: "fr-FR", it: "it-IT", tr: "tr-TR", ar: "ar-SA", zh: "zh-CN", ja: "ja-JP" };
+function say(t) { if (!snd || !VC[lang]) return; try { const u = new SpeechSynthesisUtterance(t); u.lang = VC[lang]; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch {} }
+
+// ------------------------------------------------ ekrandagi va jismoniy klaviatura
+function keyboard(root, cb, o = {}) {
+  let shift = false; const n = Math.max(...LAY.rows.map((r) => r.length)), els = {};
+  root.className = "kb" + (LAY.kind === "pad" ? " pad" : "") + (PC && LAY.kind === "std" ? " fg" : ""); root.dir = LAY.rtl ? "rtl" : "ltr";
+  root.style.setProperty("--kf", n > 11 && innerWidth < 500 ? "16px" : "18px");
+  root.innerHTML = LAY.rows.map((r) => `<div class="kr">${r.map((k) => `<button class="k" tabindex="-1" data-k="${esc(k.id)}" style="${k.code ? `--fc:${FC[Klav.finger(k.code)?.[0]]}` : ""}">${esc(k.id)}${k.sh ? `<sup>${esc(k.sh)}</sup>` : ""}</button>`).join("")}</div>`).join("") +
+    (o.view ? "" : `<div class="kr" dir="ltr">${Object.keys(LAY.shOf).length ? `<button class="k w" tabindex="-1" data-f="sh">⇧ Shift</button>` : ""}<button class="k w" tabindex="-1" data-f="help">Yordam</button>${o.back ? `<button class="k w" tabindex="-1" data-f="back">⌫ Nishon</button>` : ""}</div>`);
+  root.querySelectorAll("[data-k]").forEach((b) => (els[b.dataset.k] = b)); const sh = $("[data-f=sh]", root), hp = $("[data-f=help]", root);
+  const K = { els, phys: null, setShift(v) { shift = v; sh?.classList.toggle("on", v); },
+    next(k) { root.querySelectorAll(".nx").forEach((b) => b.classList.remove("nx")); if (!k || !help) return; const base = LAY.shOf[k]; if (base && !shift) sh?.classList.add("nx"); els[base || k]?.classList.add("nx"); },
+    flash(k, c) { const b = els[LAY.shOf[k] || k]; if (!b) return; b.classList.add(c); setTimeout(() => b.classList.remove(c), c === "er" ? 220 : 90); } };
+  if (o.view) return K; hp?.classList.toggle("on", help);
+  const press = (id) => { const c = shift && LAY.need.sh?.[id] || id; if (shift) K.setShift(false); K.flash(c, "dn"); cb(c, false); };
+  root.onpointerdown = (e) => { const b = e.target.closest("button"); if (!b) return; e.preventDefault(); if (b.dataset.k) press(b.dataset.k); else if (b.dataset.f === "sh") { K.setShift(!shift); o.re?.(); } else if (b.dataset.f === "help") { help = !help; LS.set("help", help); hp.classList.toggle("on", help); o.re?.(); } else o.back?.(); };
+  K.phys = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return; if (e.code === "Escape" || e.code === "Backspace") { e.preventDefault(); return o.back?.(e.code); }
+    const m = LAY.code[e.code]; let c = m ? m[e.shiftKey ? 1 : 0] : null;
+    if (!c && LAY.kind !== "std") { const k = (e.key || "").toLowerCase(); c = LAY.ids.has(k) ? k : null; if (!c) { const d = Klav.layout(lang, 0).code[e.code]; c = d && LAY.ids.has(d[e.shiftKey ? 1 : 0]) ? d[e.shiftKey ? 1 : 0] : null; } if (!c && LAY.kind === "pad" && k.length === 1) c = [...LAY.ids].find((x) => x.includes(k)) || null; }
+    if (!c) return; e.preventDefault(); K.flash(c, "dn"); cb(c, true);
+  };
+  return K;
+}
+addEventListener("keydown", (e) => { if (e.target.tagName !== "BUTTON" || (e.code !== "Enter" && e.code !== "Space")) KB?.phys?.(e); });
+/** kutilgan tugma bosildimi (jismoniy klaviaturada aksentsiz harf ham qabul) */
+const hit = (exp, got, phys) => got === exp || (phys && ((LAY.need.x || "").includes(exp) && exp.normalize("NFD")[0] === got || exp === "œ" && got === "o" || /^[og]‘$/.test(exp) && got === exp[0]));
+const flat = (w) => w.parts.flatMap((p, pi) => p.k.map((k) => ({ k, pi })));
+function note(k, ok) { STAT.all++; if (ok) STAT.ok++; else STAT.err[k] = (STAT.err[k] || 0) + 1; }
+let STAT = null; const newStat = () => (STAT = { all: 0, ok: 0, err: {}, t0: 0, t: 0 });
+function saveErr() { const e = LS.get(errKey(), {}); for (const k in e) { e[k] = Math.floor(e[k] * .7); if (!e[k]) delete e[k]; } for (const k in STAT.err) e[k] = (e[k] || 0) + STAT.err[k]; LS.set(errKey(), e); }
+
+// ------------------------------------------------ bosh sahifa
+function units() { const m = LAY.need.map; if (LAY.kind !== "pad") return [...LAY.ids]; const src = lang === "ko" ? "ㅏㅓㅗㅜㅡㅣㄱㄴㄷㄹㅁㅂㅅㅇㅈㅎㅑㅕㅛㅠㅐㅔㅊㅋㅌㅍㄲㄸㅃㅆㅉㅒㅖ" : lang === "ja" ? "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがざだばぱ" : "abcdefghijklmnopqrstuvwxyz"; return [...src].filter((c) => m(c)); }
+function steps() {
+  const S = [], add = (n, u) => u.length && S.push({ n, u });
+  if (LAY.kind === "std") {
+    const at = (cs) => cs.map((c) => LAY.code[c]?.[0]).filter(Boolean), left = new Set(at(["KeyF", "KeyJ", "KeyD", "KeyK"]));
+    const row = (re) => Object.keys(LAY.code).filter((c) => re.test(c)).map((c) => LAY.code[c][0]), home = row(/^(Key[ASDFGHJKL]|Semicolon|Quote|Backslash)$/), top = row(/^(Key[QWERTYUIOP]|Bracket)/), low = row(/^(Key[ZXCVBNM]|Comma|Period|Slash|IntlRo)$/);
+    add("Asosiy qator: markaz", [...left]); add("Asosiy qator: to‘liq", home); const h = Math.ceil(top.length / 2); add("Yuqori qator: chap qo‘l", top.slice(0, h)); add("Yuqori qator: o‘ng qo‘l", top.slice(h)); add("Pastki qator", low);
+    add("Qo‘shimcha harflar", [...LAY.ids].filter((x) => !home.includes(x) && !top.includes(x) && !low.includes(x)));
+  } else { const u = units(); for (let i = 0; i < u.length; i += 6) add("Harflar " + (i / 6 + 1), u.slice(i, i + 6)); }
+  const bad = Object.entries(LS.get(errKey(), {})).filter((x) => x[1] > 1).sort((a, b) => b[1] - a[1]).slice(0, 6).map((x) => x[0]);
+  if (bad.length > 1) S.unshift({ n: "Menga qiyin harflar", u: bad, raw: true });
+  const by = WORDS.slice().sort((a, b) => a.n - b.n); S.push({ n: "Qisqa so‘zlar", w: by.slice(0, Math.ceil(by.length / 3)) }, { n: "Uzun so‘zlar", w: by.slice(Math.ceil(by.length / 3)) }, { n: "1 daqiqalik sinov", w: by, test: true });
+  return S;
+}
+const TOPN = () => { const D = LugatOddiy, has = new Set(WORDS.map((w) => w.topic)); return [["all", "Hammasi"], ...D.exams.filter((x) => has.has(x.id)).map((x) => [x.id, x.uz]), ...(has.has("eps") ? [["eps", "EPS-TOPIK"]] : []), ...D.topics.map((x) => [x.id, x.uz])]; };
+let topic = "all";
+function home() {
+  stopGame(); onKey = null; KB = null; document.body.className = "";
+  const L = Klav.langs, S = steps(), rec = LS.get("rec_" + lang + LI + "_" + diff, 0), T = TOPN(); if (!T.some((x) => x[0] === topic)) topic = "all";
+  V.innerHTML = `<div class="wrap"><div class="h"><button class="ic" id="bk" aria-label="Orqaga">←</button><b>⌨️ Yozishni o‘rganish</b></div>
+    <div class="ch" id="lg">${Object.keys(L).map((k) => `<button data-l="${k}" class="${k === lang ? "on" : ""}">${L[k].n}</button>`).join("")}</div>
+    <h2>Klaviatura</h2><div class="ch wr" id="ly">${L[lang].L.map((d, i) => `<button data-i="${i}" class="${i === LI ? "on" : ""}">${esc(d.name)}</button>`).join("")}</div><div id="kb"></div>
+    ${PC && LAY.kind === "std" ? `<p>Kompyuter klaviaturasida ham yozing: til sozlamasini almashtirish shart emas, tugma o‘rni bo‘yicha ishlaydi. Tugma tagidagi rang qaysi barmoq bosishini bildiradi.</p>` : ""}
+    <h2>O‘yin: Harf hujumi</h2><p>Osmondan so‘zli meteorlar yog‘adi. So‘zni yozing, rasadxona nuri meteorni parchalaydi. Shaharni saqlang.</p>
+    <div class="ch wr" id="df" style="margin-top:8px">${["Oson", "O‘rta", "Qiyin"].map((x, i) => `<button data-i="${i}" class="${i === diff ? "on" : ""}">${x}</button>`).join("")}</div>
+    <div class="ch" id="tp" style="margin-top:8px">${T.map(([k, n]) => `<button data-t="${k}" class="${k === topic ? "on" : ""}">${esc(n)}</button>`).join("")}</div>
+    <button class="big" id="go">O‘yinni boshlash${rec ? ` · rekord ${rec}` : ""}</button>
+    <h2>Bosqichma-bosqich mashq</h2><div class="ls">${S.map((s, i) => { const st = LS.get("st_" + lang + LI, {})[s.n] || 0; return `<button data-s="${i}"><b>${s.n}</b><small>${esc(s.u ? s.u.slice(0, 14).join(" ") : s.w.slice(0, 3).map((w) => w.t).join(", ") + "…")}</small><i aria-label="${st} yulduz">${"★".repeat(st)}${"☆".repeat(3 - st)}</i></button>`; }).join("")}</div></div>`;
+  keyboard($("#kb"), null, { view: true });
+  $("#bk").onclick = () => { location.href = "./?v=games" + location.hash; };
+  const re = () => { const y = scrollY, x = $("#lg").scrollLeft, z = $("#tp").scrollLeft; home(); $("#lg").scrollLeft = x; $("#tp").scrollLeft = z; scrollTo(0, y); };
+  $("#lg").onclick = (e) => { const b = e.target.closest("button"); if (b) { setLang(b.dataset.l); re(); } }; $("#ly").onclick = (e) => { const b = e.target.closest("button"); if (b) { setLang(lang, +b.dataset.i); re(); } };
+  $("#df").onclick = (e) => { const b = e.target.closest("button"); if (b) { LS.set("diff", diff = +b.dataset.i); re(); } }; $("#tp").onclick = (e) => { const b = e.target.closest("button"); if (b) { topic = b.dataset.t; re(); } };
+  $("#go").onclick = game; $(".ls").onclick = (e) => { const b = e.target.closest("button"); if (b) lesson(S[b.dataset.s]); };
+}
+
+// ------------------------------------------------ mashq
+function lesson(s) {
+  const map = LAY.need.map; let items;
+  if (s.w) items = shuf(s.w).slice(0, s.test ? 200 : 14);
+  else { const seq = []; for (let i = 0; i < 40; i++) { let u; do u = s.u[rnd(s.u.length)]; while (s.u.length > 2 && u === seq[seq.length - 1]); seq.push(u); } s.u.forEach((u, i) => { if (!seq.includes(u)) seq[i * 2] = u; }); items = []; const c = map && !s.raw ? 2 : 4; for (let i = 0; i < seq.length; i += c) items.push({ parts: seq.slice(i, i + c).map((u) => ({ s: u, k: s.raw ? [u] : map ? map(u) : [u] })), gap: true }); }
+  newStat(); let i = 0, p = 0, q = flat(items[0]), end = 0, tm = 0;
+  document.body.className = ""; V.innerHTML = `<div class="wrap" style="padding-bottom:0"><div class="h"><button class="ic" id="bk" aria-label="Orqaga">←</button><b>${s.n}</b><span id="tm"></span></div><div class="pb"><i></i></div><div class="tr"><div class="cu"></div><div class="no"></div><div class="fi"></div></div></div><div id="kb"></div>`; scrollTo(0, 0);
+  const quit = () => { clearInterval(tm); home(); }; $("#bk").onclick = quit;
+  const draw = () => { const w = items[i], pi = q[p]?.pi ?? 99, cu = $(".cu"); cu.dir = Klav.langs[lang].rtl ? "rtl" : "ltr";
+    cu.innerHTML = lang === "ar" && !w.gap ? `<span class="c">${esc(w.parts.slice(pi).map((x) => x.s).join(""))}</span>` : w.parts.map((x, k) => `<span class="${k < pi ? "d" : k === pi ? "c" : ""}">${esc(x.s)}</span>`).join(w.gap ? " " : "");
+    $(".no").textContent = [w.sub && w.t, w.m].filter(Boolean).join(" · "); const c = LAY.need.rows && Object.keys(LAY.code).find((z) => LAY.code[z].includes(q[p]?.k)), n = q[p];
+    $(".fi").textContent = !n ? "" : PC && c ? `${n.k}: ${Klav.finger(c)?.[1] || ""}${LAY.shOf[n.k] ? " + Shift" : ""}` : q.length > w.parts.length ? "Tugmalar: " + q.filter((x) => x.pi === n.pi).map((x) => x.k).join(" → ") : "";
+    KB.next(n?.k); if (!s.test) $(".pb i").style.width = 100 * i / items.length + "%"; };
+  const fin = () => { clearInterval(tm); saveErr(); const min = Math.max(.02, (performance.now() - STAT.t0) / 6e4), sp = Math.round(STAT.ok / min), ac = Math.round(100 * STAT.ok / Math.max(1, STAT.all)), st = ac >= 95 && sp >= 60 ? 3 : ac >= 88 ? 2 : 1, o = LS.get("st_" + lang + LI, {}); o[s.n] = Math.max(o[s.n] || 0, st); LS.set("st_" + lang + LI, o); KB = null;
+    const S = steps(), nx = S[S.findIndex((x) => x.n === s.n) + 1];
+    V.innerHTML = `<div class="wrap"><div class="h"><button class="ic" id="bk" aria-label="Orqaga">←</button><b>${s.n}</b></div><h2 style="font-size:30px;text-align:center;color:#b07a00">${"★".repeat(st)}${"☆".repeat(3 - st)}</h2>${result(sp, ac, ["To‘g‘ri tugma", STAT.ok])}${weak()}<p>Uch yulduz: 95% aniqlik va daqiqasiga 60 ta tugma.</p>${nx ? `<button class="big" id="nx">Keyingisi: ${nx.n}</button>` : ""}<button class="big g" id="ag">Yana bir marta</button></div>`;
+    $("#bk").onclick = home; $("#ag").onclick = () => lesson(s); if (nx) $("#nx").onclick = () => lesson(nx); };
+  KB = keyboard($("#kb"), (c, phys) => { const n = q[p]; if (!n) return; if (!STAT.t0) { STAT.t0 = performance.now(); if (s.test) { end = STAT.t0 + 6e4; tm = setInterval(() => { if (!$("#tm")) return clearInterval(tm); const l = Math.ceil((end - performance.now()) / 1000); $("#tm").textContent = Math.max(0, l) + " s"; $(".pb i").style.width = 100 - l / .6 + "%"; if (l <= 0) fin(); }, 200); } }
+    if (!hit(n.k, c, phys)) { note(n.k, false); KB.flash(c, "er"); beep(150, .12, "square", .03); return; }
+    note(n.k, true); beep(520 + p * 25, .05, "sine", .03); if (++p >= q.length) { if (items[i].t) say(items[i].t); if (++i >= items.length) return fin(); p = 0; q = flat(items[i]); } draw(); }, { re: () => draw(), back: null });
+  draw();
+}
+const result = (sp, ac, x) => `<div class="rs"><div><b>${sp}</b><span>tugma / daqiqa</span></div><div><b>${ac}%</b><span>aniqlik</span></div><div><b>${x[1]}</b><span>${x[0]}</span></div></div>`;
+const weak = () => { const e = Object.entries(STAT.err).sort((a, b) => b[1] - a[1]).slice(0, 6); return e.length ? `<p>Ko‘p xato qilingan: <b>${e.map((x) => esc(x[0])).join(" · ")}</b></p>` : ""; };
+
+// ------------------------------------------------ O'YIN: Harf hujumi
+let G = null;
+function stopGame() { if (G) { cancelAnimationFrame(G.raf); removeEventListener("resize", G.size); G = null; } }
+function game() {
+  stopGame(); newStat(); document.body.className = "pl"; scrollTo(0, 0);
+  V.innerHTML = `<div class="gm"><div class="hu"><button class="ic" id="bk" aria-label="To‘xtatish">⏸</button><div><b id="sc">0</b><br><small id="wv"></small></div><button class="ic" id="nu">🌟 2</button><button class="ic" id="sd">${snd ? "🔊" : "🔇"}</button></div><div class="cv"><canvas></canvas></div><div id="kb"></div></div>`;
+  let pool = WORDS.filter((w) => topic === "all" || w.topic === topic); if (pool.length < 5) pool = WORDS; pool = pool.slice().sort((a, b) => a.n - b.n);
+  const cv = $("canvas"), cx = cv.getContext("2d");
+  const g = G = { pool, wave: 0, left: 0, m: [], sh: [], pt: [], tg: null, lamps: [1, 1, 1], score: 0, streak: 0, best: 0, nova: 2, next: 0, t: 0, ban: 0, pause: false, over: false, done: [], miss: [], used: new Set(), W: 0, H: 0, raf: 0, ang: -Math.PI / 2,
+    st: Array.from({ length: 70 }, () => [Math.random(), Math.random(), Math.random() * 1.5 + .4]) };
+  g.size = () => { const r = cv.parentNode.getBoundingClientRect(), d = Math.min(2.5, devicePixelRatio || 1); g.W = r.width; g.H = r.height; cv.width = r.width * d; cv.height = r.height * d; cx.setTransform(d, 0, 0, d, 0, 0); };
+  const hud = () => { $("#sc").textContent = g.score + (g.streak >= 10 ? `  ×${mul()}` : ""); $("#wv").textContent = `${g.wave}-to‘lqin · qolgan ${g.left + g.m.length}`; $("#nu").textContent = "🌟 " + g.nova; $("#nu").disabled = !g.nova; };
+  const mul = () => Math.min(5, 1 + Math.floor(g.streak / 10));
+  const wave = () => { g.wave++; g.left = Math.min(16, 4 + g.wave); g.ban = 1.8; g.next = 1.2; g.used.clear(); if (g.wave % 5 === 0) { g.boss = true; const i = g.lamps.indexOf(0); if (i >= 0) g.lamps[i] = 1; } hud(); };
+  const T = (n) => Math.max(6, [27, 18, 12][diff] * Math.pow(.96, g.wave)) + n * [.45, .3, .2][diff];
+  const add = (w, o = {}) => { cx.font = "700 17px system-ui,sans-serif"; const lw = Math.max(cx.measureText(w.t || "").width, cx.measureText(w.sub || "").width) / 2 + 14, q = flat(w); const m = { w, q, p: 0, lw, r: o.r || Math.min(26, 13 + q.length), y: o.y ?? -20, x: 0, vy: (g.H - 74) / T(q.length) * (o.v || 1), sp: Math.random() * 6, rot: Math.random() * 2 - 1, sh: Array.from({ length: 9 }, () => .78 + Math.random() * .3), ...o }; m.x = Math.max(m.lw, Math.min(g.W - m.lw, o.x ?? m.lw + Math.random() * Math.max(1, g.W - 2 * m.lw))); g.m.push(m); return m; };
+  const spawn = () => {
+    if (g.boss) { g.boss = false; g.left--; const w = g.pool.slice(-12)[rnd(Math.min(12, g.pool.length))]; add(w, { boss: true, r: 40, v: .5, x: g.W / 2, y: -40, em: 4 }); return; }
+    const lim = g.pool.slice(0, Math.max(12, Math.ceil(g.pool.length * Math.min(1, .3 + .1 * g.wave)))), live = new Set(g.m.map((m) => m.q[0].k)); let c = shuf(lim).filter((w) => !g.used.has(w) && !g.m.some((m) => m.w === w)); if (!c.length) { g.used.clear(); c = shuf(lim); }
+    const w = c.find((w) => !live.has(w.parts[0].k[0])) || c[0]; g.used.add(w); g.left--; let x, best = -1; for (let i = 0; i < 6; i++) { const q = 50 + Math.random() * Math.max(1, g.W - 100), d = Math.min(...g.m.filter((m) => m.y < 90).map((m) => Math.abs(m.x - q)), 999); if (d > best) { best = d; x = q; } } add(w, { x });
+  };
+  const boom = (x, y, n, col) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 40 + Math.random() * 170; g.pt.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: .5 + Math.random() * .4, c: col[i % col.length] }); } };
+  const mark = () => KB.next(g.tg ? g.tg.q[g.tg.p]?.k : null);
+  const kill = (m, pts = true) => { g.m = g.m.filter((x) => x !== m); if (g.tg === m) g.tg = null; boom(m.x, m.y, m.boss ? 60 : m.mine ? 8 : 24, ["#ffd257", "#ff8a4c", "#fff3cf"]); if (!m.mine) { if (pts) { g.score += m.q.length * 10 * mul(); g.done.push(m.w); say(m.w.t); if (m.w.m) g.pt.push({ x: m.x, y: m.y, vx: 0, vy: -22, l: 1.6, s: m.w.m }); } } else if (pts) g.score += 5; beep(m.boss ? 110 : 190, .3, "sawtooth", .05, 45); hud(); };
+  const key = (c, phys) => {
+    if (g.pause || g.over) return; if (!STAT.t0) STAT.t0 = 1; let m = g.tg;
+    if (!m) { const f = g.m.filter((x) => x.y > -10 && hit(x.q[0].k, c, phys)).sort((a, b) => b.y - a.y); m = f[0]; if (!m) { if (g.m.length) { const lo = g.m.slice().sort((a, b) => b.y - a.y)[0]; note(lo.q[0].k, false); g.streak = 0; } KB.flash(c, "er"); beep(150, .1, "square", .03); return hud(); } g.tg = m; }
+    const n = m.q[m.p]; if (!hit(n.k, c, phys)) { note(n.k, false); g.streak = 0; KB.flash(c, "er"); beep(150, .1, "square", .03); return hud(); }
+    note(n.k, true); g.streak++; g.best = Math.max(g.best, g.streak); g.sh.push({ m, x: m.x, y: m.y, l: .13 }); m.y -= m.boss ? 1.5 : 3; m.hit = .1; beep(700 + m.p * 40, .07, "triangle", .05, 300); if (++m.p >= m.q.length) { kill(m); try { tg?.HapticFeedback?.impactOccurred("light"); } catch {} } mark(); hud();
+  };
+  const loose = () => { if (g.tg) { g.tg.p = 0; g.tg = null; mark(); } };
+  const pause = (v) => { if (g.over || g.pause === v) return; g.pause = v; $(".ps")?.remove(); if (v) { const d = document.createElement("div"); d.className = "ps"; d.innerHTML = `<b>To‘xtatildi</b><button class="big" id="c1">Davom etish</button><button class="big g" id="c2">O‘yindan chiqish</button>`; $(".cv").append(d); $("#c1").onclick = () => pause(false); $("#c2").onclick = home; } else g.last = 0; };
+  g.pz = pause; KB = keyboard($("#kb"), key, { re: mark, back: (code) => (code === "Escape" ? pause(!g.pause) : loose()) });
+  $("#bk").onclick = () => pause(!g.pause); $("#sd").onclick = () => { LS.set("snd", snd = !snd); $("#sd").textContent = snd ? "🔊" : "🔇"; };
+  $("#nu").onclick = () => { if (!g.nova || g.pause || g.over) return; g.nova--; g.flash = .5; g.m.slice().forEach((m) => { if (!m.boss) kill(m, false); }); g.tg = g.tg?.boss ? g.tg : null; mark(); hud(); };
+  cv.onpointerdown = (e) => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, m = g.m.filter((q) => Math.hypot(q.x - x, q.y - y) < q.r + 40).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0]; if (m && m !== g.tg && !g.pause) { loose(); g.tg = m; mark(); } };
+  const end = () => { g.over = true; cancelAnimationFrame(g.raf); KB = null; saveErr(); const rk = "rec_" + lang + LI + "_" + diff, old = LS.get(rk, 0); if (g.score > old) LS.set(rk, g.score); const sp = Math.round(STAT.ok / Math.max(.05, STAT.t / 60)), ac = Math.round(100 * STAT.ok / Math.max(1, STAT.all)), ws = [...new Set(g.done)], ms = [...new Set(g.miss)], sc = g.score, wv = g.wave, st = g.best;
+    stopGame(); document.body.className = ""; const row = (w) => `<div class="wl"><b>${esc(w.t)}${w.sub ? ` <small>${esc(w.sub)}</small>` : ""}</b><span>${esc(w.m)}</span></div>`;
+    V.innerHTML = `<div class="wrap"><div class="h"><button class="ic" id="bk" aria-label="Orqaga">←</button><b>Harf hujumi</b></div><h2 style="font-size:26px">${sc} ball${sc > old && old ? ", yangi rekord!" : ""}</h2><p>${wv}-to‘lqin · ketma-ket ${st} ta to‘g‘ri tugma${old && sc <= old ? ` · rekord ${old}` : ""}</p>${result(sp, ac, ["yozilgan so‘z", g.done.length])}${weak()}
+      <button class="big" id="ag">Yana o‘ynash</button><button class="big g" id="wk">Qiyin harflarni mashq qilish</button>${ms.length ? `<h2>Ulgurmagan so‘zlar</h2>${ms.map(row).join("")}` : ""}${ws.length ? `<h2>Yozilgan so‘zlar</h2>${ws.slice(-30).map(row).join("")}` : ""}</div>`; scrollTo(0, 0);
+    $("#bk").onclick = home; $("#ag").onclick = game; const S = steps(); $("#wk").onclick = () => lesson(S[0]); };
+  const upd = (dt) => {
+    g.t += dt; if (STAT.t0) STAT.t += dt; if (g.ban > 0) g.ban -= dt; if (g.flash > 0) g.flash -= dt;
+    g.next -= dt; const cap = [3, 4, 6][diff] + Math.floor(g.wave / 3); if (g.left > 0 && g.next <= 0 && g.m.filter((m) => !m.mine).length < cap) { spawn(); g.next = T(3) / cap * .75; hud(); }
+    if (!g.left && !g.m.length && g.ban <= 0) wave();
+    for (const m of g.m.slice()) { m.y += m.vy * dt; if (m.hit > 0) m.hit -= dt; if (m.boss && (m.em -= dt) < 0 && m.y > 10) { m.em = [6, 4.5, 3][diff]; const u = g.pool[rnd(g.pool.length)].parts[0], s = lang === "ko" || LAY.need.map ? u.k[0] : u.s; if (!g.m.some((x) => x.q[0].k === s)) add({ t: s, m: "", parts: [{ s, k: [s] }], n: 1 }, { mine: true, r: 10, x: m.x + (Math.random() - .5) * g.W * .6, y: m.y + 20, v: 1.1 }); }
+      if (m.y > g.H - 60) { g.m = g.m.filter((x) => x !== m); if (g.tg === m) { g.tg = null; mark(); } if (!m.mine) g.miss.push(m.w); g.streak = 0; const o = [0, 1, 2].filter((i) => g.lamps[i]).sort((a, b) => Math.abs(g.W * (a + .5) / 3 - m.x) - Math.abs(g.W * (b + .5) / 3 - m.x))[0]; if (o != null) { g.lamps[o] = 0; g.shake = .4; boom(m.x, g.H - 50, 40, ["#ff6a3d", "#ffb347", "#8d99c9"]); beep(90, .5, "sawtooth", .08, 35); try { tg?.HapticFeedback?.notificationOccurred("error"); } catch {} } hud(); if (!g.lamps.some(Boolean)) return end(); } }
+    for (const s of g.sh) s.l -= dt; g.sh = g.sh.filter((s) => s.l > 0); for (const p of g.pt) { p.x += p.vx * dt; p.y += p.vy * dt; if (!p.s) p.vy += 120 * dt; p.l -= dt; } g.pt = g.pt.filter((p) => p.l > 0); if (g.shake > 0) g.shake -= dt;
+  };
+  const paint = () => {
+    const { W, H } = g, c = cx; c.save(); if (g.shake > 0) c.translate((Math.random() - .5) * 8, (Math.random() - .5) * 8);
+    const s = c.createLinearGradient(0, 0, 0, H); s.addColorStop(0, "#0b1230"); s.addColorStop(.7, "#26306a"); s.addColorStop(1, "#7a4a6d"); c.fillStyle = s; c.fillRect(-9, -9, W + 18, H + 18);
+    c.fillStyle = "#fff"; for (const [x, y, r] of g.st) { c.globalAlpha = .35 + .4 * Math.abs(Math.sin(g.t + x * 40)); c.fillRect(x * W, y * H * .8, r, r); } c.globalAlpha = 1;
+    // shahar: uchta gumbaz (jon) va o'rtada rasadxona
+    c.fillStyle = "#111a3d"; c.fillRect(-9, H - 16, W + 18, 30);
+    for (let i = 0; i < 3; i++) { const x = W * (i + .5) / 3 + (i - 1) * 6, on = g.lamps[i], w = Math.min(46, W / 8); c.fillStyle = on ? "#1c2a5e" : "#0d1430"; c.fillRect(x - w, H - 34, w * 2, 34); c.fillRect(x - w - 7, H - 52, 7, 52); c.fillRect(x + w, H - 52, 7, 52); c.fillStyle = on ? "#1fa39a" : "#2a3352"; c.beginPath(); c.moveTo(x - w * .62, H - 34); c.bezierCurveTo(x - w * .85, H - 56, x - w * .2, H - 62, x, H - 72); c.bezierCurveTo(x + w * .2, H - 62, x + w * .85, H - 56, x + w * .62, H - 34); c.fill(); c.fillStyle = on ? "#ffd257" : "#141b38"; for (const q of [-.6, -.2, .2, .6]) { c.beginPath(); c.arc(x + q * w, H - 18, 4.5, Math.PI, 0); c.lineTo(x + q * w + 4.5, H - 6); c.lineTo(x + q * w - 4.5, H - 6); c.fill(); } }
+    const ox = W / 2, oy = H - 74, t = g.tg; if (t) g.ang = Math.atan2(t.y - oy, t.x - ox); c.save(); c.translate(ox, oy); c.rotate(g.ang); c.fillStyle = "#d9c08a"; c.fillRect(-4, -4, 24, 8); c.fillStyle = "#8b6b34"; c.fillRect(16, -5.5, 6, 11); c.restore();
+    for (const m of g.m) { const col = m.boss ? "#8a3b5e" : "#6d5548", tl = c.createLinearGradient(m.x, m.y - m.r * 3.2, m.x, m.y); tl.addColorStop(0, "rgba(255,140,60,0)"); tl.addColorStop(1, "rgba(255,170,80,.6)"); c.fillStyle = tl; c.beginPath(); c.moveTo(m.x - m.r * .8, m.y); c.lineTo(m.x, m.y - m.r * 3.2); c.lineTo(m.x + m.r * .8, m.y); c.fill();
+      c.save(); c.translate(m.x, m.y); c.rotate(m.sp + g.t * m.rot); c.fillStyle = m.hit > 0 ? "#fff0c0" : col; c.beginPath(); m.sh.forEach((q, i) => { const a = i / m.sh.length * 6.283, r = m.r * q; i ? c.lineTo(Math.cos(a) * r, Math.sin(a) * r) : c.moveTo(Math.cos(a) * r, Math.sin(a) * r); }); c.closePath(); c.fill(); c.fillStyle = "rgba(0,0,0,.25)"; for (const [a, b, r] of [[-.3, -.2, .2], [.3, .25, .16], [.1, -.5, .12]]) { c.beginPath(); c.arc(a * m.r, b * m.r, r * m.r, 0, 7); c.fill(); } c.restore(); }
+    for (const s of g.sh) { c.globalAlpha = s.l / .13; c.strokeStyle = "#fff6cf"; c.lineWidth = 3; c.beginPath(); c.moveTo(ox + Math.cos(g.ang) * 20, oy + Math.sin(g.ang) * 20); c.lineTo(s.x, s.y); c.stroke(); } c.globalAlpha = 1;
+    // so'zlar
+    c.textBaseline = "middle"; const order = g.m.filter((m) => m !== t); if (t && g.m.includes(t)) order.push(t);
+    for (const m of order) { const f = m === t, pi = m.q[m.p]?.pi ?? 0, ps = m.w.parts, big = f ? 19 : 17, bot = lang === "ja" || lang === "zh"; c.font = `700 ${big}px system-ui,sans-serif`; const ar = lang === "ar", txt = ps.map((p) => p.s).join(""), rest = ps.slice(pi).map((p) => p.s).join(""), wt = c.measureText(ar ? rest : txt).width; let top = 0; const two = bot && m.w.sub, h = two ? big * 2.35 : big * 1.45; let tw = wt; if (two) { c.font = "600 15px system-ui,sans-serif"; top = c.measureText(m.w.t).width; tw = Math.max(wt, top); }
+      const bw = tw + 16, x = Math.max(bw / 2 + 3, Math.min(W - bw / 2 - 3, m.x)), y = Math.min(H - 20, m.y + m.r + h / 2 + 3); c.fillStyle = f ? "#fff7da" : "rgba(9,14,40,.86)"; c.strokeStyle = f ? "#ffb300" : "#6f80bd"; c.lineWidth = f ? 2.5 : 1.2; c.beginPath(); c.roundRect ? c.roundRect(x - bw / 2, y - h / 2, bw, h, 8) : c.rect(x - bw / 2, y - h / 2, bw, h); c.fill(); c.stroke();
+      if (two) { c.textAlign = "center"; c.fillStyle = f ? "#6b5410" : "#c5cff3"; c.fillText(m.w.t, x, y - h / 4 + 1); } const yy = two ? y + h / 4 - 2 : y + 1; c.font = `700 ${big}px system-ui,sans-serif`;
+      if (ar) { c.textAlign = "center"; c.fillStyle = f ? "#10292b" : "#fff"; c.fillText(rest, x, yy); } else { c.textAlign = "left"; let xx = x - wt / 2; ps.forEach((p, i) => { c.fillStyle = f ? (i < pi ? "#c5b98f" : i === pi ? "#c23b12" : "#10292b") : "#fff"; c.fillText(p.s, xx, yy); xx += c.measureText(p.s).width; }); }
+    }
+    c.textAlign = "center"; for (const p of g.pt) { c.globalAlpha = Math.min(1, p.l * 2); if (p.s) { c.font = "700 17px system-ui,sans-serif"; c.lineWidth = 4; c.strokeStyle = "#0b1230"; const w = c.measureText(p.s).width / 2 + 6, x = Math.max(w, Math.min(W - w, p.x)); c.strokeText(p.s, x, Math.max(16, p.y)); c.fillStyle = "#9df0c4"; c.fillText(p.s, x, Math.max(16, p.y)); } else { c.fillStyle = p.c; c.fillRect(p.x - 2, p.y - 2, 4, 4); } } c.globalAlpha = 1;
+    if (g.ban > 0) { c.globalAlpha = Math.min(1, g.ban); c.font = "800 30px system-ui,sans-serif"; c.fillStyle = "#fff"; c.fillText(g.boss ? "Ulkan meteor!" : `${g.wave}-to‘lqin`, W / 2, H * .4); c.globalAlpha = 1; }
+    if (g.flash > 0) { c.fillStyle = `rgba(255,247,214,${g.flash})`; c.fillRect(0, 0, W, H); } c.restore();
+  };
+  const loop = (now) => { if (G !== g) return; const dt = g.last ? Math.min(.05, (now - g.last) / 1000) : 0; g.last = now; if (!g.pause) { upd(dt); if (G !== g) return; paint(); } g.raf = requestAnimationFrame(loop); };
+  addEventListener("resize", g.size); g.size(); wave(); g.raf = requestAnimationFrame(loop);
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) G?.pz(true); });
+setLang(lang); home(); { const a = $("#lg .on"); $("#lg").scrollLeft = a.offsetLeft - innerWidth / 2 + a.offsetWidth / 2; }
+</script>
+</body>
+</html>

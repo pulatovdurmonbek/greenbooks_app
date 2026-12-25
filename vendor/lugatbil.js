@@ -33,7 +33,7 @@
   /** Bir xil so'z yoki bir xil tarjima ikki sharda chiqmasin */
   function uniq(ws) {
     const a = new Set(), b = new Set(), out = [];
-    for (const w of ws || []) { const t = String(w.t || "").trim(), m = String(w.m || "").trim().replace(/'/g, "‘"), k1 = t.toLowerCase(), k2 = m.toLowerCase(); if (!t || !m || a.has(k1) || b.has(k2)) continue; a.add(k1); b.add(k2); out.push({ t, m, r: w.r || "" }); }
+    for (const w of ws || []) { const t = String(w.t || "").trim(), m = String(w.m || "").trim().replace(/'/g, "‘"), k1 = t.toLowerCase(), k2 = m.toLowerCase(); if (!t || !m || a.has(k1) || b.has(k2)) continue; a.add(k1); b.add(k2); out.push({ t, m, r: w.r || "", pic: w.pic || "" }); }
     return out;
   }
   let raf = 0, S = null, O = null, tk = 0;
@@ -47,21 +47,21 @@
   function open(o) {
     stop(); O = o;
     if (!document.getElementById("lblcss")) { const s = document.createElement("style"); s.id = "lblcss"; s.textContent = CSS; document.head.append(s); }
-    const dir = LS.get("lbil_dir", "tm");
+    const segs = o.segs || [{ key: "lbil_dir", opts: [["tm", `${o.langName} → tarjima`], ["mt", `Tarjima → ${o.langName}`]] }];
     o.root.innerHTML = `<div class="lbl"><div class="h"><button class="ic" data-x aria-label="Orqaga">←</button><b>${esc(o.title || "🎱 Lug‘at bilyardi")}</b></div><div class="st">
-      <p>Oq sharda so‘z yozilgan. Uning tarjimasi yozilgan sharni cho‘ntakka tushiring — so‘z almashadi. Pastdagi ro‘yxatdan istagan so‘zni o‘zingiz ham tanlaysiz.</p>
-      <div class="sg"><button data-d="tm">${esc(o.langName)} → tarjima</button><button data-d="mt">Tarjima → ${esc(o.langName)}</button></div>
+      <p>${o.intro || "Oq sharda so‘z yozilgan. Uning tarjimasi yozilgan sharni cho‘ntakka tushiring — so‘z almashadi. Pastdagi ro‘yxatdan istagan so‘zni o‘zingiz ham tanlaysiz."}</p>
+      ${segs.map((s, i) => `<div class="sg">${s.opts.map((x) => `<button data-d="${i}:${x[0]}">${esc(x[1])}</button>`).join("")}</div>`).join("")}
       ${o.groups.map((gr, i) => `<h3>${esc(gr.name)}</h3>${gr.note ? `<p>${esc(gr.note)}</p>` : ""}<div class="gr">${gr.items.map((x, j) => `<button class="it" data-i="${i}:${j}"><i>${x.ic}</i><span><b>${esc(x.name)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ""}</span></button>`).join("")}</div>`).join("")}</div></div>`;
-    const E = o.root.firstElementChild, seg = (d) => E.querySelectorAll("[data-d]").forEach((b) => b.classList.toggle("on", b.dataset.d === d)); seg(dir);
+    const E = o.root.firstElementChild, seg = () => E.querySelectorAll("[data-d]").forEach((b) => { const [i, v] = b.dataset.d.split(":"), s = segs[i]; b.classList.toggle("on", LS.get(s.key, s.opts[0][0]) === v); }); seg();
     E.querySelector("[data-x]").onclick = () => { stop(); o.onExit(); };
-    E.querySelectorAll("[data-d]").forEach((b) => b.onclick = () => { LS.set("lbil_dir", b.dataset.d); seg(b.dataset.d); });
+    E.querySelectorAll("[data-d]").forEach((b) => b.onclick = () => { const [i, v] = b.dataset.d.split(":"); LS.set(segs[i].key, v); seg(); });
     E.querySelectorAll("[data-i]").forEach((b) => b.onclick = async () => {
       const [i, j] = b.dataset.i.split(":"), it = o.groups[i].items[j], my = ++tk, nm = b.querySelector("b"), old = nm.textContent;
       let ws = it.words;
       if (!ws) { nm.textContent = "Yuklanmoqda…"; b.disabled = true; try { ws = await it.load(); } catch { ws = null; } if (my !== tk || !b.isConnected) return; b.disabled = false; nm.textContent = old; }
       ws = uniq(ws);
       if (ws.length < 3) { const sm = b.querySelector("small") || nm.parentNode.appendChild(document.createElement("small")); sm.textContent = "So‘zlar yuklanmadi yoki hali kam. Boshqasini tanlang."; return; }
-      start(it, ws);
+      o.play ? o.play(it, ws) : start(it, ws);
     });
     scrollTo(0, 0);
   }
@@ -200,5 +200,5 @@
     const D = g.LugatOddiy; if (!D || !D.has(lang)) return [];
     return [...D.exams.filter((x) => x.lang === lang).map((x) => ({ ic: x.ic, name: x.uz, sub: x.words.length + " ta so‘z", words: x.words })), ...D.topics.map((x) => ({ ic: x.ic, name: x.uz, sub: x.rows.length + " ta so‘z", words: D.words(x.id, lang, to) }))];
   }
-  g.LugatBil = { open, stop, oddiy, _s: () => S, _shoot: shoot };
+  g.LugatBil = { open, stop, speak, back: () => open(O), oddiy, _s: () => S, _shoot: shoot };
 })(window);
