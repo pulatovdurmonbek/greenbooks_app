@@ -308,6 +308,7 @@ function home() {
     <h2>GreenBooks</h2><div class="grid">
     <div class="tile wide" onclick="go('tutor')"><b>👨‍🏫 Ustoz AI</b><span>${t("tutorIntro")}</span></div>
     <div class="tile wide" onclick="go('exam')"><b>📝 ${TT("Imtihonlar", "Экзамены", "Exams")}</b><span>${TT("Haqiqiy imtihon muhiti: vaqt, savollar xaritasi, natija va tahlil", "Как настоящий экзамен: таймер, карта вопросов, результат", "A real exam setting: timer, question map, result and review")}</span></div>
+    <div class="tile wide" onclick="openKids()" style="background:linear-gradient(100deg,#ffd04f,#ffaed2 55%,#93ccff);color:#1c2a52"><b style="color:#1c2a52">🧸 GreenBooks Kids <small style="font-size:12px;background:#fff;border-radius:99px;padding:2px 8px;vertical-align:middle">${TT("Yangi", "Новое", "New")}</small></b><span style="color:#1c2a52">${TT("3–12 yosh: alifbo, sonlar, ertaklar, 4 til, o'yinlar va dasturlar. Bepul, reklamasiz", "3–12 лет: узбекская азбука, счёт, сказки, 4 языка, игры. Бесплатно и без рекламы", "Ages 3–12: Uzbek alphabet, numbers, tales, 4 languages, games. Free, no ads")}</span></div>
     <div class="tile wide" onclick="openEps()"><b>🇰🇷 EPS-TOPIK</b><span>${TT("Koreyaga ishga borish imtihoni: Ustoz Min 0 dan o'qitadi, 3 bosqich (0 dan, o'rtacha, mukammal) va UBT sinov imtihoni — 40 savol, 50 daqiqa", "Подготовка к EPS-TOPIK: учитель с нуля, 3 уровня и пробный UBT — 40 вопросов, 50 минут", "EPS-TOPIK prep: a teacher from zero, 3 levels and a UBT mock exam — 40 questions, 50 minutes")}</span></div>
     <div class="tile" onclick="openHisob()"><b>💳 ${TT("Hisob", "Оплата", "Payments")}</b><span>${TT("EPS-TOPIK va Gaplashish: to'lov va cheklar", "EPS-TOPIK и Разговор: оплата и чеки", "EPS-TOPIK and Speaking: payment and receipts")}</span></div>
     <div class="tile" onclick="openHisob('fikr')"><b>💬 ${TT("Taklif va talablar", "Предложения", "Suggestions")}</b><span>${TT("GreenBooks rahbariga yozing", "Напишите руководству GreenBooks", "Write to the GreenBooks team")}</span></div>
@@ -1832,6 +1833,7 @@ function go(tab) {
 }
 document.querySelectorAll("nav button").forEach((b) => b.onclick = () => { haptic(); go(b.dataset.t); });
 const START = new URLSearchParams(location.search).get("v");
+function openKids() { haptic(); location.href = "kids.html" + gHash(); }
 function openEps() { location.href = "eps.html" + gHash(); }
 function openHisob(t) { location.href = "hisob.html" + (t ? "?t=" + t : "") + gHash(); }
 function openPc() { location.href = "pc.html" + gHash(); }

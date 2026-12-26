@@ -1,0 +1,2 @@
+Rasmlar: Fluent Emoji 3D, (c) Microsoft, MIT litsenziyasi (https://github.com/microsoft/fluentui-emoji)
+Shrift: Baloo 2, SIL Open Font License 1.1 (https://github.com/EkType/Baloo2)
