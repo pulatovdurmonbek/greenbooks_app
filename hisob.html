@@ -1,0 +1,93 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>GreenBooks hisob</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#f1f7f9;--card:#fff;--tx:#0f2533;--hint:#5b7886;--line:rgba(15,90,110,.15);--acc:#0b7f75;--soft:#e3f3f1;--me:#0b7f75;--warn:#a35a00;--bad:#b3261e}
+:root[data-theme="dark"]{--bg:#0a161d;--card:#112530;--tx:#e4f3f5;--hint:#8bafbc;--line:rgba(120,210,225,.17);--acc:#2dd4bf;--soft:#15343a;--me:#0f766e;--warn:#f0b35a;--bad:#ff8a80}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+body{padding:12px 16px calc(24px + env(safe-area-inset-bottom));min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}button:disabled{opacity:.55}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{display:flex;align-items:center;gap:8px;margin-bottom:12px}header button{min-width:44px;min-height:44px;font-size:22px;margin-left:-10px}h1{font-size:21px;margin:0}
+nav{display:flex;gap:4px;background:var(--soft);border-radius:14px;padding:4px;margin-bottom:16px}
+nav button{flex:1;min-height:44px;border-radius:11px;font-size:14.5px;font-weight:600;color:var(--hint);line-height:1.2}nav button[aria-selected="true"]{background:var(--card);color:var(--tx)}
+nav i{font-style:normal;background:var(--bad);color:#fff;border-radius:9px;padding:0 6px;font-size:12px;margin-left:4px}:root[data-theme="dark"] nav i{color:#2a0705}
+.st{white-space:pre-line;font-size:17px;font-weight:700;margin:0 0 4px}.hint{color:var(--hint);font-size:14.5px;margin:0 0 16px}
+.pay{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.pay h2{font-size:17px;margin:0 0 2px}.price{font-size:27px;font-weight:800;margin:2px 0 10px}
+.acc{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--soft);border-radius:13px;padding:10px 12px;margin:10px 0}.acc b{font-size:19px;letter-spacing:.3px;font-variant-numeric:tabular-nums}.acc small{color:var(--hint);display:block}
+.btn{width:100%;min-height:50px;border-radius:14px;background:#0b7f75;color:#fff;font-weight:700}.btn.g{background:var(--soft);color:var(--tx)}.btn.r{background:transparent;border:1.5px solid var(--bad);color:var(--bad)}
+.small{min-height:44px;padding:0 14px;border-radius:11px;background:var(--card);font-weight:700;color:var(--acc);white-space:nowrap}
+.row{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px;margin-bottom:10px}.row p{margin:0}.row .a{display:flex;gap:8px;margin-top:10px}.s{font-weight:700}.pending{color:var(--warn)}.approved{color:var(--acc)}.rejected{color:var(--bad)}
+.row img{width:100%;max-height:440px;object-fit:contain;border-radius:11px;margin-top:10px;background:var(--soft)}
+.thr{display:block;width:100%;text-align:left}.thr span{color:var(--hint);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14.5px}
+#msgs{display:flex;flex-direction:column;gap:8px;padding-bottom:96px}.m{max-width:84%;padding:9px 13px;border-radius:16px;background:var(--card);border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}.m.me{align-self:flex-end;background:var(--me);color:#fff;border-color:transparent}.m small{display:block;font-size:12px;opacity:.8}
+#send{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;min-height:48px;max-height:130px;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card);color:var(--tx);font:inherit;resize:none}#send .btn{width:auto;padding:0 18px;min-height:48px}
+#toast{position:fixed;left:16px;right:16px;bottom:86px;background:#0f2533;color:#fff;border-radius:14px;padding:13px 16px;opacity:0;pointer-events:none;transition:opacity .2s;text-align:center}#toast.on{opacity:1}:root[data-theme="dark"] #toast{background:#dff3f4;color:#0f2533}
+</style></head><body>
+<header><button id="back" aria-label="Orqaga">←</button><h1 id="ttl"></h1></header><nav role="tablist" id="nav"></nav><main id="V"></main><div id="toast" role="status"></div>
+<input type="file" id="file" accept="image/*" hidden>
+<script>
+const tg = window.Telegram?.WebApp, API = "https://zupzvekirthvknydjjga.supabase.co/functions/v1/greenbooks/api/hs_";
+try { tg?.ready(); tg?.expand(); } catch {}
+const theme = () => document.documentElement.dataset.theme = (tg?.initData ? tg.colorScheme : matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light") || "light"; theme(); try { tg?.onEvent("themeChanged", theme); } catch {}
+const $ = (s) => document.querySelector(s), V = $("#V"), esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let H = null, TAB = new URLSearchParams(location.search).get("t") || "hisob", UID = 0, poll = 0, last = 0;
+const L = () => H?.lang || "uz", T = (u, r, e) => L() === "ru" ? r : L() === "en" ? e : u;
+const won = (n) => Number(n || 0).toLocaleString("ru-RU") + " ₩", when = (d) => new Date(d).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const toast = (t) => { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(e.t); e.t = setTimeout(() => e.classList.remove("on"), 3200); };
+const ERR = () => ({ pending: T("Avvalgi chekingiz hali tekshirilmoqda.", "Предыдущий чек ещё проверяется.", "Your previous receipt is still under review."), image: T("Bu rasm emas. Chekning rasmini tanlang.", "Это не изображение. Выберите фото чека.", "This is not a picture. Choose a photo of the receipt."), size: T("Rasm juda katta. Boshqasini tanlang.", "Изображение слишком большое.", "The picture is too large."), limit: T("Bugun juda ko'p xabar yubordingiz. Ertaga davom eting.", "Сегодня слишком много сообщений. Продолжите завтра.", "Too many messages today. Continue tomorrow."), auth: T("Sahifani Telegram ichidan oching.", "Откройте страницу в Telegram.", "Open this page inside Telegram.") });
+const err = (e) => ERR()[e] || T("Bajarilmadi. Internetni tekshirib, qayta urinib ko'ring.", "Не получилось. Проверьте интернет и повторите.", "That did not work. Check your connection and try again.");
+async function api(a, b = {}) { try { const r = await fetch(API + a + "?forceFunctionRegion=ap-southeast-1", { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ initData: tg?.initData || "", ...b }) }); return await r.json(); } catch { return { error: "net" }; } }
+$("#back").onclick = () => { if (UID) { UID = 0; return show(); } location.href = "./" + location.hash; };
+async function home(first) {
+  const r = await api("home"); if (r.error) { V.innerHTML = `<p>${esc(err(r.error))}</p><button class="btn" onclick="home(1)">${T("Qayta urinish", "Повторить", "Try again")}</button>`; return false; }
+  H = r; $("#ttl").textContent = T("Hisob va murojaat", "Оплата и обращения", "Payments and messages"); nav(); if (first) show(); return true;
+}
+function nav() {
+  const n = H.n || {}, t = [["hisob", T("To'lov", "Оплата", "Pay")], ["chek", T("Cheklar", "Чеки", "Receipts"), n.chek], ["fikr", T("Taklif va talablar", "Предложения", "Suggestions"), n.fikr]];
+  $("#nav").innerHTML = t.map(([k, x, c]) => `<button role="tab" aria-selected="${TAB === k}" data-t="${k}">${x}${c ? `<i>${c}</i>` : ""}</button>`).join("");
+  $("#nav").querySelectorAll("button").forEach((b) => b.onclick = () => { TAB = b.dataset.t; UID = 0; nav(); show(); });
+}
+function show() { clearInterval(poll); last = 0; V.innerHTML = ""; $("#send")?.remove(); ({ hisob: pay, chek: cheks, fikr: fikr }[TAB] || pay)(); }
+function pay() {
+  V.innerHTML = `<p class="st">${esc(H.text)}</p><p class="hint">${T(`Bitta obuna EPS-TOPIK va Gaplashishni o'rganish bo'limlarini ${H.days} kunga ochadi.`, `Одна подписка открывает EPS-TOPIK и разговорную практику на ${H.days} дней.`, `One pass opens EPS-TOPIK and Speaking for ${H.days} days.`)}</p>
+  <section class="pay"><h2>${T("Koreyadagilar uchun: bank orqali", "Для тех, кто в Корее: банк", "In Korea: bank transfer")}</h2><div class="price">${won(H.krw)}</div>
+    <div class="acc"><div><small>${esc(H.bank)}</small><b>${esc(H.acc)}</b></div><button class="small" id="cp">${T("Nusxa olish", "Копировать", "Copy")}</button></div>
+    <p class="hint">${T("Pulni o'tkazing, keyin chek rasmini yuboring. Chekni faqat siz va GreenBooks ma'muriyati ko'radi.", "Переведите деньги и отправьте фото чека. Его видите только вы и администрация.", "Transfer the money, then send a photo of the receipt. Only you and the GreenBooks team see it.")}</p>
+    <button class="btn" id="up">${T("Chek rasmini yuborish", "Отправить фото чека", "Send receipt photo")}</button></section>
+  <section class="pay"><h2>Telegram Stars</h2><div class="price">${H.stars} ⭐</div><p class="hint">${T("To'lagan zahoti bo'limlar o'zi ochiladi, chek kerak emas.", "Разделы откроются сразу, чек не нужен.", "The sections open right away, no receipt needed.")}</p><button class="btn g" id="st">${T("Yulduz bilan to'lash", "Оплатить звёздами", "Pay with Stars")}</button></section>`;
+  $("#cp").onclick = async () => { try { await navigator.clipboard.writeText(H.acc); toast(T("Hisob raqami nusxalandi", "Счёт скопирован", "Account number copied")); } catch { toast(H.acc); } };
+  $("#up").onclick = () => $("#file").click();
+  $("#st").onclick = async (e) => { const b = e.currentTarget; b.disabled = true; const r = await api("invoice"); b.disabled = false; if (!r.link) return toast(err(r.error)); try { tg.openInvoice(r.link, (s) => { if (s === "paid") { toast(T("To'lov qabul qilindi", "Оплата принята", "Payment received")); setTimeout(() => home(1), 1800); } }); } catch { location.href = r.link; } };
+}
+$("#file").onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return; const b = $("#up"); if (b) { b.disabled = true; b.textContent = T("Yuborilmoqda…", "Отправляется…", "Sending…"); }
+  let r; try { const im = await createImageBitmap(f), k = Math.min(1, 1800 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = im.width * k; c.height = im.height * k; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); r = await api("chek", { b64: c.toDataURL("image/jpeg", .86).split(",")[1] }); } catch { r = { error: "image" }; }
+  if (r.error) { toast(err(r.error)); if (r.error === "pending") { TAB = "chek"; } else return show(); } else { toast(T("Chek yuborildi", "Чек отправлен", "Receipt sent")); TAB = "chek"; }
+  await home(1);
+};
+const ST = () => ({ pending: T("Tekshirilmoqda", "На проверке", "Under review"), approved: T("Berildi", "Одобрен", "Approved"), rejected: T("Rad etildi", "Отклонён", "Rejected") });
+async function cheks() {
+  V.innerHTML = `<p class="hint">${T("Yuklanmoqda…", "Загрузка…", "Loading…")}</p>`; const r = await api("cheklar", { all: H.admin }); if (TAB !== "chek") return; if (r.error) return V.innerHTML = `<p>${esc(err(r.error))}</p>`;
+  if (!r.items.length) { V.innerHTML = `<p>${H.admin ? "Hali chek kelmagan." : T("Hali chek yubormagansiz.", "Вы ещё не отправляли чеки.", "You have not sent a receipt yet.")}</p>${H.admin ? "" : `<button class="btn" onclick="TAB='hisob';nav();show()">${T("To'lovga o'tish", "К оплате", "Go to payment")}</button>`}`; return; }
+  V.innerHTML = r.items.map((x) => `<div class="row" data-id="${x.id}"><p><span class="s ${x.status}">${ST()[x.status] || ""}</span> · #${x.id} · ${when(x.created_at)}</p>${H.admin ? `<p><b>${esc(x.name || "")}</b> ${x.username ? "@" + esc(x.username) : ""} <small>${x.user_id}</small></p>` : ""}<p>${won(x.amount)} · ${x.days} ${T("kun", "дней", "days")}</p><div class="im"></div><div class="a"><button class="btn g" data-a="img">${T("Chekni ko'rish", "Показать чек", "View receipt")}</button></div>${H.admin && x.status === "pending" ? `<div class="a"><button class="btn" data-a="ok">Berish</button><button class="btn r" data-a="no">Rad etish</button></div>` : ""}</div>`).join("");
+  V.querySelectorAll("[data-a]").forEach((b) => b.onclick = async () => {
+    const row = b.closest(".row"), id = Number(row.dataset.id); row.querySelectorAll("button").forEach((z) => z.disabled = true);
+    if (b.dataset.a === "img") { const q = await api("rasm", { id }); row.querySelectorAll("button").forEach((z) => z.disabled = false); if (!q.b64) return toast(err(q.error)); const im = new Image(); im.alt = "Chek #" + id; im.src = "data:image/jpeg;base64," + q.b64; row.querySelector(".im").replaceChildren(im); b.parentNode.remove(); return; }
+    const q = await api("qaror", { id, ok: b.dataset.a === "ok" }); toast(q.text || err(q.error)); await home(); show();
+  });
+}
+async function fikr() {
+  if (H.admin && !UID) {
+    const r = await api("fikrlar"); if (TAB !== "fikr" || UID) return; if (r.error) return V.innerHTML = `<p>${esc(err(r.error))}</p>`;
+    V.innerHTML = r.threads.length ? r.threads.map((x) => `<button class="row thr" data-u="${x.user_id}"><b>${esc(x.name || x.user_id)}</b>${x.yangi ? ` <span class="s pending" style="display:inline">${x.yangi} ta yangi</span>` : ""}<span>${x.from_admin ? "Siz: " : ""}${esc(x.body)}</span></button>`).join("") : "<p>Hali taklif kelmagan.</p>";
+    V.querySelectorAll("[data-u]").forEach((b) => b.onclick = () => { UID = Number(b.dataset.u); show(); }); return;
+  }
+  V.innerHTML = `<div id="msgs"></div>`; const s = document.createElement("div"); s.id = "send"; s.innerHTML = `<textarea id="tx" rows="1" maxlength="2000" aria-label="${T("Xabar", "Сообщение", "Message")}" placeholder="${H.admin ? "Javob yozing" : T("Xabaringizni yozing", "Ваше сообщение", "Your message")}"></textarea><button class="btn" id="go">${T("Yuborish", "Отправить", "Send")}</button>`; document.body.append(s);
+  const load = async () => { const u = UID, r = await api("fikrlar", { uid: u }); const m = $("#msgs"); if (r.error || !m || u !== UID) return; const n = r.items.at(-1)?.id || 0; if (n === last && last) return; last = n; m.innerHTML = r.items.length ? r.items.map((x) => `<div class="m ${x.from_admin === H.admin ? "me" : ""}">${esc(x.body)}<small>${when(x.created_at)}</small></div>`).join("") : `<p class="hint">${T("GreenBooks'ni yaxshilash uchun fikringizni yozing. Javob shu yerga va Telegram'ga keladi.", "Напишите, что улучшить в GreenBooks. Ответ придёт сюда и в Telegram.", "Tell us how to improve GreenBooks. The reply comes here and to Telegram.")}</p>`; scrollTo(0, 1e9); };
+  $("#go").onclick = async (e) => { const t = $("#tx"), v = t.value.trim(); if (!v) return t.focus(); const b = e.currentTarget; b.disabled = true; const r = await api("fikr", { text: v, uid: UID }); b.disabled = false; if (r.error) return toast(err(r.error)); t.value = ""; load(); };
+  await load(); poll = setInterval(() => document.visibilityState === "visible" && load(), 8000);
+}
+V.innerHTML = '<p class="hint">Yuklanmoqda…</p>'; home(1);
+</script></body></html>

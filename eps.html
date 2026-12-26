@@ -230,7 +230,7 @@ const LS = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?
 async function api(a, b = {}) {
   try {
     const r = await fetch(API + a + "?forceFunctionRegion=ap-southeast-1", { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ initData: tg?.initData || "", ...b }) });
-    return await r.json();
+    const j = await r.json(); if (j.error === "pay") { location.replace("hisob.html" + (location.hash || "")); return new Promise(() => {}); } return j;
   } catch { return { error: "net" }; }
 }
 const ERR = { limit: "Bugungi limit tugadi. Ertaga davom etamiz.", ai_busy: "Ustoz hozir band, birozdan keyin qayta urinib ko'ring.", net: "Internet aloqasini tekshiring.", auth: "Bo'limni Telegram ichidagi GreenBooks orqali oching." };

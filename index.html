@@ -309,6 +309,8 @@ function home() {
     <div class="tile wide" onclick="go('tutor')"><b>👨‍🏫 Ustoz AI</b><span>${t("tutorIntro")}</span></div>
     <div class="tile wide" onclick="go('exam')"><b>📝 ${TT("Imtihonlar", "Экзамены", "Exams")}</b><span>${TT("Haqiqiy imtihon muhiti: vaqt, savollar xaritasi, natija va tahlil", "Как настоящий экзамен: таймер, карта вопросов, результат", "A real exam setting: timer, question map, result and review")}</span></div>
     <div class="tile wide" onclick="openEps()"><b>🇰🇷 EPS-TOPIK</b><span>${TT("Koreyaga ishga borish imtihoni: Ustoz Min 0 dan o'qitadi, 3 bosqich (0 dan, o'rtacha, mukammal) va UBT sinov imtihoni — 40 savol, 50 daqiqa", "Подготовка к EPS-TOPIK: учитель с нуля, 3 уровня и пробный UBT — 40 вопросов, 50 минут", "EPS-TOPIK prep: a teacher from zero, 3 levels and a UBT mock exam — 40 questions, 50 minutes")}</span></div>
+    <div class="tile" onclick="openHisob()"><b>💳 ${TT("Hisob", "Оплата", "Payments")}</b><span>${TT("EPS-TOPIK va Gaplashish: to'lov va cheklar", "EPS-TOPIK и Разговор: оплата и чеки", "EPS-TOPIK and Speaking: payment and receipts")}</span></div>
+    <div class="tile" onclick="openHisob('fikr')"><b>💬 ${TT("Taklif va talablar", "Предложения", "Suggestions")}</b><span>${TT("GreenBooks rahbariga yozing", "Напишите руководству GreenBooks", "Write to the GreenBooks team")}</span></div>
     <div class="tile wide" onclick="openYoz()"><b>⌨️ ${TT("Yozishni o'rganish", "Учимся печатать", "Learn to type")}</b><span>${TT("Har til uchun o'z klaviaturasi va uslublari (QWERTY, ЙЦУКЕН, 두벌식, 천지인…), bosqichli mashqlar va «Harf hujumi» o'yini", "Своя клавиатура для каждого языка, упражнения по шагам и игра «Атака букв»", "A keyboard for every language, step-by-step practice and the Letter attack game")}</span></div>
     <div class="tile wide" onclick="games()"><b>🎮 ${TT("O'yinlar", "Игры", "Games")}</b><span>${TT("Boshqotirmalar (krossvord, sudoku, so'z o'yinlari) va 30 dan ortiq o'yin: shaxmat, bilyard, tank, penalti, jang, poyga… Tekin, haftaning g'olibiga 7 kunlik Pro", "Кроссворды-миссии, онлайн-дуэль, рейтинг недели. Бесплатно — лучшему 7 дней Pro", "Crossword missions, online duels, weekly leaderboard. Free — the top player gets 7 days of Pro")}</span></div>
     <div class="tile" onclick="link('student')"><b>${t("student")}</b><span>${t("studentSub")}</span></div>
@@ -1015,6 +1017,8 @@ const SP = { on: false, menu: null, les: null, aud: {}, player: null, rec: null,
 function spStop() { SP.on = false; clearTimeout(SP.t); try { SP.player && SP.player.pause(); } catch {} try { SP.rec && SP.rec.stop(); } catch {} SP.rec = null; }
 const spBack = (fn) => `<button class="back" onclick="${fn}">${t("back")}</button>`;
 function spErr(e) {
+  // 🔐 tekin davr tugagan: EPS-TOPIK va Gaplashish umumiy obunasi
+  if (e && e.message === "pay") return V.innerHTML = `${spBack("go('tutor')")}<div class="ok"><b>🔒</b><h2>${TT("Gaplashishni o'rganish obuna bilan ochiladi", "Разговорная практика открывается по подписке", "Speaking opens with a pass")}</h2><button class="btn" onclick="openHisob()">${TT("To'lov yo'llarini ko'rish", "Способы оплаты", "See payment options")}</button></div>`;
   if (e && e.message === "premium") return V.innerHTML = `${spBack("go('tutor')")}<div class="ok"><b>💎</b><h2>${TT("Jonli nutq — Premium (yoki 7 kunlik sinov) bilan ochiladi.", "Живая речь доступна с Премиум (или 7-дневным пробным).", "Live speaking needs Premium (or the 7-day trial).")}</h2><button class="btn" onclick="link('premium')">💎 Premium</button></div>`;
   toast(t("err"));
 }
@@ -1829,6 +1833,7 @@ function go(tab) {
 document.querySelectorAll("nav button").forEach((b) => b.onclick = () => { haptic(); go(b.dataset.t); });
 const START = new URLSearchParams(location.search).get("v");
 function openEps() { location.href = "eps.html" + gHash(); }
+function openHisob(t) { location.href = "hisob.html" + (t ? "?t=" + t : "") + gHash(); }
 function openPc() { location.href = "pc.html" + gHash(); }
 // 🖥 faqat egasiga ko'rinadi: server Telegram ID ni tekshiradi
 async function pcButton() {
