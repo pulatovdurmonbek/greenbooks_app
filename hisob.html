@@ -23,6 +23,7 @@ nav i{font-style:normal;background:var(--bad);color:#fff;border-radius:9px;paddi
 #msgs{display:flex;flex-direction:column;gap:8px;padding-bottom:96px}.m{max-width:84%;padding:9px 13px;border-radius:16px;background:var(--card);border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}.m.me{align-self:flex-end;background:var(--me);color:#fff;border-color:transparent}.m small{display:block;font-size:12px;opacity:.8}
 #send{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:flex-end}
 textarea{flex:1;min-height:48px;max-height:130px;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card);color:var(--tx);font:inherit;resize:none}#send .btn{width:auto;padding:0 18px;min-height:48px}
+label{display:block;font-weight:600;font-size:14.5px;margin:0 0 14px}label small{display:block;font-weight:400;color:var(--hint)}label input{display:block;width:100%;min-height:48px;margin-top:5px;padding:0 13px;border:1px solid var(--line);border-radius:13px;background:var(--card);color:var(--tx);font:inherit;font-size:17px}input:focus-visible{outline:3px solid var(--acc);outline-offset:1px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 #toast{position:fixed;left:16px;right:16px;bottom:86px;background:#0f2533;color:#fff;border-radius:14px;padding:13px 16px;opacity:0;pointer-events:none;transition:opacity .2s;text-align:center}#toast.on{opacity:1}:root[data-theme="dark"] #toast{background:#dff3f4;color:#0f2533}
 </style></head><body>
 <header><button id="back" aria-label="Orqaga">←</button><h1 id="ttl"></h1></header><nav role="tablist" id="nav"></nav><main id="V"></main><div id="toast" role="status"></div>
@@ -45,11 +46,11 @@ async function home(first) {
   H = r; $("#ttl").textContent = T("Hisob va murojaat", "Оплата и обращения", "Payments and messages"); nav(); if (first) show(); return true;
 }
 function nav() {
-  const n = H.n || {}, t = [["hisob", T("To'lov", "Оплата", "Pay")], ["chek", T("Cheklar", "Чеки", "Receipts"), n.chek], ["fikr", T("Taklif va talablar", "Предложения", "Suggestions"), n.fikr]];
+  const n = H.n || {}, t = H.admin ? [["narx", "Narxlar"], ["chek", "Cheklar", n.chek], ["fikr", "Takliflar", n.fikr], ["chat", "Admin chat", n.chat]] : [["hisob", T("To'lov", "Оплата", "Pay")], ["chek", T("Cheklar", "Чеки", "Receipts"), n.chek], ["fikr", T("Taklif va talablar", "Предложения", "Suggestions"), n.fikr]];
   $("#nav").innerHTML = t.map(([k, x, c]) => `<button role="tab" aria-selected="${TAB === k}" data-t="${k}">${x}${c ? `<i>${c}</i>` : ""}</button>`).join("");
   $("#nav").querySelectorAll("button").forEach((b) => b.onclick = () => { TAB = b.dataset.t; UID = 0; nav(); show(); });
 }
-function show() { clearInterval(poll); last = 0; V.innerHTML = ""; $("#send")?.remove(); ({ hisob: pay, chek: cheks, fikr: fikr }[TAB] || pay)(); }
+function show() { if (H.admin && TAB === "hisob") { TAB = "narx"; nav(); } else if (!H.admin && (TAB === "narx" || TAB === "chat")) { TAB = "hisob"; nav(); } clearInterval(poll); last = 0; V.innerHTML = ""; $("#send")?.remove(); ({ hisob: pay, chek: cheks, fikr: fikr, narx: narx, chat: chat }[TAB] || pay)(); }
 function pay() {
   V.innerHTML = `<p class="st">${esc(H.text)}</p><p class="hint">${T(`Bitta obuna EPS-TOPIK va Gaplashishni o'rganish bo'limlarini ${H.days} kunga ochadi.`, `Одна подписка открывает EPS-TOPIK и разговорную практику на ${H.days} дней.`, `One pass opens EPS-TOPIK and Speaking for ${H.days} days.`)}</p>
   <section class="pay"><h2>${T("Koreyadagilar uchun: bank orqali", "Для тех, кто в Корее: банк", "In Korea: bank transfer")}</h2><div class="price">${won(H.krw)}</div>
@@ -77,6 +78,28 @@ async function cheks() {
     if (b.dataset.a === "img") { const q = await api("rasm", { id }); row.querySelectorAll("button").forEach((z) => z.disabled = false); if (!q.b64) return toast(err(q.error)); const im = new Image(); im.alt = "Chek #" + id; im.src = "data:image/jpeg;base64," + q.b64; row.querySelector(".im").replaceChildren(im); b.parentNode.remove(); return; }
     const q = await api("qaror", { id, ok: b.dataset.a === "ok" }); toast(q.text || err(q.error)); await home(); show();
   });
+}
+// ✏️ narxlar (faqat egasi o'zgartiradi)
+const NE = { krw: "Won narxi 1 000 dan 1 000 000 gacha butun son bo'lsin.", stars: "Yulduz 1 dan 10 000 gacha butun son bo'lsin.", days: "Kun 1 dan 365 gacha bo'lsin.", bank: "Bank nomini yozing.", acc: "Hisob raqami faqat raqamlardan iborat bo'lsin (8–20 ta).", date: "Sanani tanlang.", forbidden: "Narxni faqat CEO o'zgartiradi." };
+function narx() {
+  const ro = H.owner ? "" : "disabled";
+  V.innerHTML = `<p class="st">EPS-TOPIK va Gaplashish obunasi</p><p class="hint">${H.owner ? "O'zgartirsangiz, hamma darhol yangi narxni ko'radi. To'lab bo'lganlarga ta'sir qilmaydi." : "Narxni faqat CEO o'zgartiradi."}</p>
+  <form id="nf"><div class="two"><label>Narxi, won (₩)<input name="krw" inputmode="numeric" value="${H.krw}" ${ro}></label><label>Narxi, yulduz (⭐)<input name="stars" inputmode="numeric" value="${H.stars}" ${ro}></label></div>
+  <div class="two"><label>Necha kun<input name="days" inputmode="numeric" value="${H.days}" ${ro}></label><label>Tekin, oxirgi kun<input name="free_last" type="date" value="${esc(H.free_last)}" ${ro}></label></div>
+  <label>Bank nomi<input name="bank" maxlength="60" value="${esc(H.bank)}" ${ro}></label><label>Hisob raqami<input name="acc" inputmode="numeric" maxlength="30" value="${esc(H.acc)}" ${ro}></label>
+  ${H.owner ? '<button class="btn" id="ns">Saqlash</button>' : ""}</form><p class="hint" style="margin-top:16px">Pro va Premium narxlari botda: /admin → Narx va rejim → Tariflar.</p>`;
+  $("#nf").onsubmit = async (e) => {
+    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); for (const k of ["krw", "stars", "days"]) f[k] = Number(String(f[k]).replace(/\s/g, ""));
+    const b = $("#ns"); if (!b) return; b.disabled = true; const r = await api("narx", f); b.disabled = false; if (r.error) { toast(NE[r.error] || err(r.error)); e.target.elements[r.error === "date" ? "free_last" : r.error]?.focus(); return; }
+    await home(); show(); toast("Saqlandi");
+  };
+}
+// 👥 CEO va adminlarning yopiq chati
+async function chat() {
+  V.innerHTML = `<p class="hint" id="ci">Faqat CEO va adminlar ko'radi.</p><div id="msgs"></div>`; const s = document.createElement("div"); s.id = "send"; s.innerHTML = `<textarea id="tx" rows="1" maxlength="2000" aria-label="Xabar" placeholder="Xabar yozing"></textarea><button class="btn" id="go">Yuborish</button>`; document.body.append(s);
+  const load = async () => { const r = await api("chat"), m = $("#msgs"); if (r.error || !m || TAB !== "chat") return; if (r.n < 2) $("#ci").textContent = "Hozircha chatda faqat siz borsiz. Admin qo'shish: botda /admin → Adminlar."; const n = r.items.at(-1)?.id || 0; if (n === last) return; last = n; m.innerHTML = r.items.map((x) => `<div class="m ${x.me ? "me" : ""}">${x.me ? "" : `<small>${esc(x.name)}</small>`}${esc(x.body)}<small>${when(x.created_at)}</small></div>`).join(""); scrollTo(0, 1e9); };
+  $("#go").onclick = async (e) => { const t = $("#tx"), v = t.value.trim(); if (!v) return t.focus(); const b = e.currentTarget; b.disabled = true; const r = await api("chat_yoz", { text: v }); b.disabled = false; if (r.error) return toast(err(r.error)); t.value = ""; load(); };
+  await load(); if (H.n?.chat) { H.n.chat = 0; nav(); } poll = setInterval(() => document.visibilityState === "visible" && load(), 6000);
 }
 async function fikr() {
   if (H.admin && !UID) {
