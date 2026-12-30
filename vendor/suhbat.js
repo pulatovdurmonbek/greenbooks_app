@@ -88,9 +88,9 @@
   /** Ovoz: avval serverdagi bepul TTS, limiti tugasa telefonning o'z ovozi (lab matnga qarab yuradi) */
   async function gapir(h, t, k) {
     const o = h.tts === 0 ? {} : await sorov(h, "ovoz", { text: t, kay: k }); if (H !== h) return; if (o.pcm) { chal(pcmf(o.pcm), o.rate || 24000); return; } if (o.e) h.tts = 0;
-    const l = h.o.fan ? "uz" : h.o.lang; let v = null; try { const a = speechSynthesis.getVoices(); v = a.find((x) => x.lang.toLowerCase().startsWith(l)) || (l === "uz" ? a.find((x) => /^tr/i.test(x.lang)) : null); } catch {}
+    const l = h.o.fan ? "uz" : h.o.lang; const tv = Ustoz.tel(l, h.o.erkak), v = tv.voice;
     const son = () => { if (H === h) { Ustoz.yol(null, null); holat("kut", "Navbat sizniki"); } }; if (!v) return son();
-    const u = new SpeechSynthesisUtterance(t), s = Ustoz.matn(t), f = { get currentTime() { return (performance.now() - f.t0) / 1000 + f.sil; }, t0: 0, sil: 0, playbackRate: 1, paused: false, ended: false }; u.voice = v; u.lang = v.lang; u.rate = 0.95; u.onstart = () => { if (H !== h) return; f.t0 = performance.now(); Ustoz.yol(f, s, /[?？؟]$/.test(t)); holat("gap"); }; u.onboundary = (e) => { if (e.charIndex > 0) { const q = (e.charIndex / t.length) * s.length * 0.03; f.sil += q - f.currentTime; } }; u.onend = u.onerror = son; speechSynthesis.speak(u);
+    const u = new SpeechSynthesisUtterance(t), s = Ustoz.matn(t), f = { get currentTime() { return (performance.now() - f.t0) / 1000 + f.sil; }, t0: 0, sil: 0, playbackRate: 1, paused: false, ended: false }; u.voice = v; u.pitch = tv.pitch; u.lang = v.lang; u.rate = 0.95; u.onstart = () => { if (H !== h) return; f.t0 = performance.now(); Ustoz.yol(f, s, /[?？؟]$/.test(t)); holat("gap"); }; u.onboundary = (e) => { if (e.charIndex > 0) { const q = (e.charIndex / t.length) * s.length * 0.03; f.sil += q - f.currentTime; } }; u.onend = u.onerror = son; speechSynthesis.speak(u);
   }
   addEventListener("pagehide", () => yopish(H)); window.Suhbat = { och, yop: () => yopish(H) };
 })();

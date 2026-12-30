@@ -15,7 +15,7 @@
 <script src="./vendor/lugatjuft.js?v=2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
-<script src="./vendor/ustoz.js?v=8"></script>
+<script src="./vendor/ustoz.js?v=9"></script>
 <style>
 :root{--bg:#eef1f5;--panel:#fff;--ink:#13233a;--mute:#5f6e82;--line:#d4dbe5;--red:#c8302e;--blue:#1f4fa3;--blue2:#e3ebf8;--ok:#1f8a4c;--okbg:#e2f3e8;--bad:#c0392b;--badbg:#fbe6e3;
   --f:"Onest",system-ui,sans-serif;--k:"Noto Sans KR","Apple SD Gothic Neo",sans-serif;--safe:env(safe-area-inset-bottom,0px)}
@@ -263,14 +263,17 @@ function speakLocal(text, rate = .85) {
   return new Promise((res) => {
     const v = koVoice(); if (!v) return res(false);
     try {
-      const parts = String(text).split(/\n+/).map((l) => l.replace(/^(남자|여자|남|여)\s*:\s*/, "")).filter(Boolean);
+      let er = null; const parts = String(text).split(/\n+/).map((l) => { const q = /^(남|여)자?\s*:\s*/.exec(l); if (q) er = q[1] === "남"; return [l.slice(q ? q[0].length : 0), er]; }).filter((x) => x[0]);
       speechSynthesis.cancel(); let n = 0;
-      parts.forEach((p) => { const u = new SpeechSynthesisUtterance(p); u.lang = "ko-KR"; u.voice = v; u.rate = rate; u.onend = u.onerror = () => { if (++n === parts.length) res(true); }; speechSynthesis.speak(u); });
+      parts.forEach(([p, g]) => { const u = new SpeechSynthesisUtterance(p), tv = g === null ? { voice: v, pitch: 1 } : Ustoz.tel("ko", g); u.lang = "ko-KR"; u.voice = tv.voice || v; u.pitch = tv.pitch; u.rate = rate; u.onend = u.onerror = () => { if (++n === parts.length) res(true); }; speechSynthesis.speak(u); });
     } catch { res(false); }
   });
 }
 async function sayW(text) { const c = await clips(); const p = c.w?.[text]; if (p && await playUrl(c.base + p)) return true; return await speakLocal(text); }
+// erkak va ayol ovozida yozilgan tayyor dialoglar (vendor/eps/t)
+let DLG = null; const dlgOl = async () => (DLG ||= new Set(await fetch("vendor/eps/t.json?v=1").then((r) => r.json()).catch(() => [])));
 async function sayG(key, script) {
+  const dk = String(key || "").replace(/[^a-zA-Z0-9-]/g, ""); if (dk && (await dlgOl()).has(dk) && await playUrl(`vendor/eps/t/${dk}.mp3`)) return true;
   const c = await clips(); const p = c.g?.[key];
   if (p && await playUrl(c.base + p)) return true;
   if (key) { const r = await api("audio", { key }); if (r.url) { if (c.g && c.base) c.g[key] = r.url.replace(c.base, ""); return await playUrl(r.url); } if (r.data) return await playUrl(r.data); }
