@@ -1,30 +1,38 @@
 /* GreenBooks jonli ustozi. Rasm + yuz nuqtalari -> WebGL morf: lablar ovozga mos, ko'z pirpiratish, jilmayish, bosh harakati. Personajlar AI yaratgan, haqiqiy odam emas. */
 (() => {
   "use strict";
-  const BASE = (document.currentScript?.src || "vendor/ustoz.js").replace(/ustoz\.js.*$/, "ustoz/"), VER = "?v=2";
+  const BASE = (document.currentScript?.src || "vendor/ustoz.js").replace(/ustoz\.js.*$/, "ustoz/"), VER = "?v=3";
   const VS1 = `attribute vec2 a0,a1,a2,a3,a4;attribute vec4 m;attribute vec2 k;attribute vec3 ex;uniform mediump vec4 w;uniform mediump float S;uniform vec2 A;uniform vec2 o1,o2,o3,o4;varying vec2 u0,u1,u2,u3,u4;varying vec4 vm;varying vec2 vc;varying vec3 vp;
-void main(){vec2 p=a0+k.x*(m.x*(w.x*(a1-a0)+w.y*(a2-a0)+w.z*(a3-a0))+m.y*w.w*(a4-a0)+ex.xy);u0=a0;u1=(a1+o1)/A;u2=(a2+o2)/A;u3=(a3+o3)/A;u4=(a4+o4)/A;vm=m;vc=vec2(k.y,m.w);vp=vec3(p,ex.z);gl_Position=vec4(p.x/S*2.-1.,p.y/S*2.-1.,0.,1.);}`;
+void main(){vec2 p=a0+k.x*(m.x*(w.x*(a1-a0)+w.y*(a2-a0)+w.z*(a3-a0))+ex.xy);u0=a0;u1=(a1+o1)/A;u2=(a2+o2)/A;u3=(a3+o3)/A;u4=o4;vm=m;vc=vec2(k.y,m.w);vp=vec3(p,ex.z);gl_Position=vec4(p.x/S*2.-1.,p.y/S*2.-1.,0.,1.);}`;
   const FS1 = `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
 precision mediump float;
 #endif
-uniform sampler2D t;uniform mediump vec4 w;uniform vec2 A;uniform vec4 T,e1,e2,sh,fr;uniform vec3 gz;uniform float Z,frk;varying vec2 u0,u1,u2,u3,u4;varying vec4 vm;varying vec2 vc;varying vec3 vp;
+uniform sampler2D t;uniform mediump vec4 w;uniform vec2 A;uniform vec4 T,e1,e2,sh,fr,l1,l2;uniform vec3 i1,i2;uniform vec3 gz;uniform float Z,frk;varying vec2 u0,u1,u2,u3,u4;varying vec4 vm;varying vec2 vc;varying vec3 vp;
 vec3 pl(vec2 q,float j){q=clamp(q,vec2(.6),T.zw-.6);return texture2D(t,(q*Z+vec2(j*(T.z*Z+4.),sh.w))/A).rgb;}
-vec2 kz(vec2 p,vec4 e){vec2 d=(p-e.xy)/e.zw;float k=1.-smoothstep(.25,1.,dot(d,d));return gz.xy*k;}
+// ko'z: e = burchaklar (x1,y1,x2,y2), l = (ustki yoy, pastki yoy, yumuq chiziq, qatlam balandligi), i = qorachiq (x,y,r)
+vec3 koz(vec3 b,vec2 p,vec4 e,vec4 l,vec3 i){float hw=(e.z-e.x)*.5,k=(p.x-e.x-hw)/hw;if(abs(k)>1.35)return b;float c=mix(e.y,e.w,clamp(k*.5+.5,0.,1.)),q=max(0.,1.-k*k),up=c-l.x*q,lo=c+l.y*q,lw=w.w;
+float ich=smoothstep(0.,1.6,p.y-up)*smoothstep(0.,1.6,lo-p.y)*step(abs(k),1.);vec2 d=(p-i.xy-gz.xy)/i.z;float gl=length(gz.xy)/i.z;d.y*=.8;float z=1.-smoothstep(.9,1.1+max(.75,gl*2.3),length(d));vec3 g=texture2D(t,(p-gz.xy*z)/A).rgb;b=mix(b,g,ich*step(.01,dot(gz.xy,gz.xy)));
+float cl=c+l.z*q,ln=mix(up,cl,lw),yb=up-l.w,ls=l.w*.30*q+1.;float yt=p.y<ln?yb+(p.y-yb)*(cl-yb)/max(1.,ln-yb):cl+(p.y-ln);
+vec3 y=texture2D(t,(vec2(p.x,yt)+u4)/A).rgb;float a=smoothstep(yb,yb+l.w*.55,p.y)*(1.-smoothstep(ln+ls*.55,ln+ls,p.y))*(1.-smoothstep(.98,1.3,abs(k)));
+float ps=(1.-smoothstep(.75,1.,lw))*0.+smoothstep(.8,1.,lw);a=max(a,ps*(1.-smoothstep(.95,1.3,abs(k)))*smoothstep(yb,yb+l.w*.55,p.y)*(1.-smoothstep(lo+l.w*.1,lo+l.w*.5,p.y)));return mix(b,y,a*smoothstep(.0,.14,lw));}
 void main(){vec3 e=texture2D(t,u3).rgb;
 if(vc.y>.5){vec2 q=vp.xy-T.xy;vec3 l=pl(q-vec2(0.,sh.y),2.);vec2 qt=q-vec2(0.,sh.x);vec3 y=pl(qt,0.);float al=pl(qt,1.).r;
 float so=.66+.34*smoothstep(0.,sh.z,vp.z);l*=.55+.45*smoothstep(1.,.72,vp.z);vec3 c=mix(l,y*so*fr.z,al);gl_FragColor=vec4(mix(c,e,gz.z),1.);return;}
-vec2 p=u0-kz(u0,e1)-kz(u0,e2);vec3 b=texture2D(t,p/A).rgb;vec3 a=texture2D(t,u1).rgb,o=texture2D(t,u2).rgb;float s=w.x+w.y+w.z;
-vec3 c=mix(b,s>.001?(a*w.x+o*w.y+e*w.z)/s:b,smoothstep(0.,.75,s)*vm.x*vc.x);c=mix(c,texture2D(t,u4).rgb,w.w*vm.y*vc.x);
+vec3 b=texture2D(t,u0/A).rgb;b=koz(koz(b,u0,e1,l1,i1),u0,e2,l2,i2);vec3 a=texture2D(t,u1).rgb,o=texture2D(t,u2).rgb;float s=w.x+w.y+w.z;
+vec3 c=mix(b,s>.001?(a*w.x+o*w.y+e*w.z)/s:b,smoothstep(0.,.75,s)*vm.x*vc.x);
 vec2 g=(u0-fr.xy)/fr.w;float ch=exp(-pow((abs(g.x)-.15)/.05,2.)-pow((g.y-.12)*3.6,2.));c*=1.-frk*ch;gl_FragColor=vec4(c,1.);}`;
   const VS2 = `attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a.x,-a.y,0.,1.);}`;
-  const FS2 = `precision highp float;uniform sampler2D t;uniform vec4 f;uniform vec2 n;uniform vec4 h;uniform vec3 g;uniform float S;uniform vec3 z;varying vec2 v;
-void main(){vec2 p=v*z.z+z.xy;vec2 d=(p-f.xy)/vec2(f.z*.62,f.w*.62);float r=length(d);float m=1.-smoothstep(.9,2.05,r);
-vec2 pv=vec2(f.x,f.y+f.w*.72);vec2 q=p-pv;float a=h.x*m;q=mat2(cos(a),sin(a),-sin(a),cos(a))*q;p=mix(p,pv+q,1.);
-p-=m*h.yz;float dn=exp(-dot(p-n,p-n)/(f.z*f.z*.11));float df=1.-smoothstep(.2,1.25,r);p-=vec2(g.x,g.y)*(df*.55+dn*.45);
-float sh=smoothstep(f.y+f.w*.55,S,p.y);p.y+=h.w*sh;p.x+=(p.x-f.x)*h.w*.0016*sh;
-p/=S;vec2 k=vec2(z.z/S*g.z*.27,z.z/S*g.z*.09);gl_FragColor=(texture2D(t,p+k)+texture2D(t,p-k)+texture2D(t,p+vec2(-k.y,k.x))+texture2D(t,p+vec2(k.y,-k.x)))*.25;}`;
+  const FS2 = `precision highp float;uniform sampler2D t,at;uniform vec4 f;uniform vec4 h;uniform vec3 g;uniform vec4 F;uniform float S;uniform vec3 z;varying vec2 v;
+vec4 odam(vec2 p){float H=f.w,yb=f.y+H*.5;float m=1.-smoothstep(yb-H*.02,yb+H*.62,p.y);
+vec2 pv=vec2(f.x,f.y+H*.62);vec2 q=p-pv;float a=h.x*m;q=mat2(cos(a),sin(a),-sin(a),cos(a))*q;p=pv+q-m*vec2(h.y,h.z);
+p-=g.xy*m;float sh=smoothstep(yb,S,p.y);p.y+=h.w*sh;p.x+=(p.x-f.x)*h.w*.0016*sh;p.x-=F.w*sh;
+p=clamp(p,vec2(0.),vec2(S-.5));return vec4(texture2D(t,p/S).rgb,texture2D(at,(vec2(.5,F.z+.5)+p/S*319.)/F.xy).r);}
+void main(){vec2 p=v*z.z+z.xy;vec2 k=vec2(z.z*g.z*.27,z.z*g.z*.09);
+vec4 a=odam(p+k),b=odam(p-k),c=odam(p+vec2(-k.y,k.x)),d=odam(p+vec2(k.y,-k.x));
+vec3 o=a.rgb*a.a+b.rgb*b.a+c.rgb*c.a+d.rgb*d.a;float s=a.a+b.a+c.a+d.a;
+vec3 fon=texture2D(at,(vec2(324.5,F.z+2.5)+clamp(p/S,0.,1.)*159.)/F.xy).rgb;gl_FragColor=vec4((o+fon*(4.-s))*.25,1.);}`;
   const kesh = {}, ol = (c) => kesh[c] ||= Promise.all([fetch(BASE + c + ".json" + VER).then((r) => { if (!r.ok) throw 0; return r.json(); }), new Promise((ok, no) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = no; i.src = BASE + c + ".webp" + VER; })]).catch((e) => { delete kesh[c]; throw e; });
   const prog = (g, a, b) => { const p = g.createProgram(); for (const [t, s] of [[g.VERTEX_SHADER, a], [g.FRAGMENT_SHADER, b]]) { const x = g.createShader(t); g.shaderSource(x, s); g.compileShader(x); if (!g.getShaderParameter(x, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(x)); g.attachShader(p, x); } g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(p)); return p; };
   /** Kayfiyat qoidalari. m: mushak kuchlari [ichki qosh, qosh, chimirish, ustki qovoq, pastki qovoq, burchak past, burchak yuqori, lab qisish, yonoq, -, iyak]; jil: jilmayish; og: og'iz ochilishi; pir: pirpiratish oralig'i; jon: bosh erkinligi; zarb: urg'u kuchi */
@@ -32,12 +40,12 @@ p/=S;vec2 k=vec2(z.z/S*g.z*.27,z.z/S*g.z*.09);gl_FragColor=(texture2D(t,p+k)+tex
     "": { m: [0, 0.006, 0, 0, 0, 0, 0.012, 0, 0], jil: 0.02 },
     happy: { m: [0, 0.018, 0, 0, 0.02, 0, 0.03, 0, 0.035], jil: 0.5, og: 1.05, jon: 1.2 },
     proud: { m: [0, 0.03, 0, 0, 0.016, 0, 0.03, 0, 0.03], jil: 0.55, jon: 1.1, p: -0.02 },
-    serious: { m: [0, 0, 0.032, 0.004, 0.006, 0, 0, 0.02, 0], jid: 0.45, jon: 0.6, pir: 1.3, zarb: 1.2 },
-    angry: { m: [0, 0, 0.062, 0.011, 0.016, 0.016, 0, 0.045, 0, 0, 0.012], jid: 1, jon: 0.45, pir: 1.7, zarb: 1.8, p: 0.03, og: 0.95 },
-    sad: { m: [0.062, 0, 0.012, 0.02, 0, 0.034, 0, 0, 0, 0, 0.02], sad: 1, jon: 0.6, pir: 0.9, zarb: 0.6, og: 0.8, r: 0.035, p: 0.04, gx: -0.5, gy: 0.035 },
-    surprised: { m: [0.03, 0.06, 0, -0.005, 0, 0, 0, 0, 0], jon: 1, pir: 1.4, og: 1.1, p: -0.02 },
+    serious: { lid: 0.03, m: [0, 0, 0.032, 0, 0.006, 0, 0, 0.02, 0], jid: 0.45, jon: 0.6, pir: 1.3, zarb: 1.2 },
+    angry: { lid: 0.09, m: [0, 0, 0.062, 0, 0.016, 0.016, 0, 0.045, 0, 0, 0.012], jid: 1, jon: 0.45, pir: 1.7, zarb: 1.8, p: 0.03, og: 0.95 },
+    sad: { lid: 0.13, m: [0.062, 0, 0.012, 0, 0, 0.034, 0, 0, 0, 0, 0.02], sad: 1, jon: 0.6, pir: 0.9, zarb: 0.6, og: 0.8, r: 0.035, p: 0.04, gx: -0.5, gy: 0.035 },
+    surprised: { m: [0.03, 0.06, 0, 0, 0, 0, 0, 0, 0], jon: 1, pir: 1.4, og: 1.1, p: -0.02 },
     thinking: { m: [0.012, 0.028, 0.012, 0, 0.008, 0, 0, 0.022, 0], jon: 0.8, r: -0.035, gx: 1, gy: -0.045 },
-  }).map(([k, v]) => [k, { jil: 0, og: 1, pir: 1, jon: 1, zarb: 1, sad: 0, jid: 0, r: 0, p: 0, gx: 0, gy: 0, ...v }]));
+  }).map(([k, v]) => [k, { jil: 0, lid: 0, og: 1, pir: 1, jon: 1, zarb: 1, sad: 0, jid: 0, r: 0, p: 0, gx: 0, gy: 0, ...v }]));
   class Yuz {
     constructor(c, J, img) {
       this.c = c; const S = (this.S = J.s), g = (this.g = c.getContext("webgl", { alpha: false, antialias: true, preserveDrawingBuffer: false, powerPreference: "low-power" })); if (!g) throw new Error("webgl"); this.J = J; c.width = c.height = Math.min(S, Math.max(240, Math.round((c.clientWidth || 300) * Math.min(devicePixelRatio || 1, 2))));
@@ -49,8 +57,8 @@ p/=S;vec2 k=vec2(z.z/S*g.z*.27,z.z/S*g.z*.09);gl_FragColor=(texture2D(t,p+k)+tex
       this.tex = tx(img); this.ft = tx(null); this.fb = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, this.fb); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, this.ft, 0);
       // fon: butun asosiy rasm (yuz to'ri ustidan chiziladi)
       const B = new Float32Array(4 * 16); [[0, 0], [S, 0], [0, S], [S, S]].forEach((p, i) => { for (let f = 0; f < 5; f++) B.set(p, i * 16 + f * 2); }); this.bb = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, this.bb); g.bufferData(g.ARRAY_BUFFER, B, g.STATIC_DRAW);
-      this.U = {}; for (const [k, p, a] of [["a", P, ["w", "S", "A", "o1", "o2", "o3", "o4", "T", "e1", "e2", "sh", "fr", "gz", "Z", "frk"]], ["b", Q, ["f", "n", "h", "g", "S", "z"]]]) { this.U[k] = {}; for (const x of a) this.U[k][x] = g.getUniformLocation(p, x); }
-      this.L = ["a0", "a1", "a2", "a3", "a4", "m", "k"].map((x) => g.getAttribLocation(P, x)); this.lx = g.getAttribLocation(P, "ex"); this.la = g.getAttribLocation(Q, "a"); this.mush(n, inn); this.ed = new Float32Array(N * 3); this.eb = g.createBuffer(); this.q = null; this.w = [0, 0, 0, 0]; this.x = { bx: 0, by: 0, r: 0, yw: 0, pt: 0, sm: 0, gx: 0, gy: 0, fr: 0, zx: 0, zy: 0, zt: 0, beat: 9, bk: 0, av: 0 }; this.f = new Float32Array(11); this.D = D; this.kz = 1.5 + Math.random() * 2; this.kt = 9; this.t = Math.random() * 50; this.gz = 0;
+      this.U = {}; for (const [k, p, a] of [["a", P, ["w", "S", "A", "o1", "o2", "o3", "o4", "T", "e1", "e2", "sh", "fr", "gz", "Z", "frk", "l1", "l2", "i1", "i2"]], ["b", Q, ["f", "h", "g", "F", "S", "z", "t", "at"]]]) { this.U[k] = {}; for (const x of a) this.U[k][x] = g.getUniformLocation(p, x); }
+      this.L = ["a0", "a1", "a2", "a3", "a4", "m", "k"].map((x) => g.getAttribLocation(P, x)); this.lx = g.getAttribLocation(P, "ex"); this.la = g.getAttribLocation(Q, "a"); this.mush(n, inn); this.ed = new Float32Array(N * 3); this.eb = g.createBuffer(); this.q = null; this.w = [0, 0, 0, 0]; this.x = { bx: 0, by: 0, r: 0, yw: 0, pt: 0, sm: 0, gx: 0, gy: 0, fr: 0, zx: 0, zy: 0, zt: 0, beat: 9, bt: 0.5, bk: 0, bq: 0, by1: 0, av: 0, el: 0, lid: 0 }; this.f = new Float32Array(11); this.lv = [0, 0, 0]; this.ss = 2; this.sk = 0; this.sn = 0; this.D = D; this.kz = 1.5 + Math.random() * 2; this.kt = 9; this.t = Math.random() * 50; this.gz = 0;
     }
     /** Yuz mushaklari: har biri nuqtalarni siljituvchi to'lqin (og'irlik * yo'nalish). Birlik: ko'z-og'iz oralig'i */
     mush(n, inn) {
@@ -69,38 +77,42 @@ p/=S;vec2 k=vec2(z.z/S*g.z*.27,z.z/S*g.z*.09);gl_FragColor=(texture2D(t,p+k)+tex
         null, mk([[[17, 18, 200], 0, -1, 0.14, 1.7]])]; // 10 iyak
       const o = new Float32Array(n * 2), my = (Y(13) + Y(14)) / 2; for (let i = 0; i < 468; i++) { const a = (X(i) - cx) / (h * 0.62), b = (Y(i) - my) / (h * 0.42), k = Math.exp(-a * a * a * a - b * b); o[i * 2] = -(X(i) - cx) * k; o[i * 2 + 1] = (Y(i) - my) * 0.35 * k; } this.M[9] = o; // 9 lab cho'chchayadi
       const po = new Set([78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308]); this.src = Array.from({ length: n + inn.length }, (_, i) => (i < n ? i : inn[i - n])); this.vt = this.src.map((s, i) => (i < n ? 0 : po.has(s) ? 0 : 1)); this.ix = { u: n + inn.indexOf(13), l: n + inn.indexOf(14) };
-      const kz = (a, b, c, d) => [(X(a) + X(b)) / 2, (Y(a) + Y(b)) / 2, Math.abs(X(a) - X(b)) * 0.56, Math.max(Math.abs(Y(c) - Y(d)) * 1.05, h * 0.09)]; this.e1 = kz(33, 133, 159, 145); this.e2 = kz(263, 362, 386, 374); this.gl = [(X(107) + X(336)) / 2, (Y(107) + Y(9)) / 2]; this.gw = Math.abs(X(336) - X(107)) || h * 0.3;
+      const B4 = J.p[4], cy4 = (i) => B4[i * 2 + 1] / 4, eg = (a, b, u, l) => { const m = (Y(a) + Y(b)) / 2, m4 = (cy4(a) + cy4(b)) / 2; return [[X(a), Y(a), X(b), Y(b)], [m - Y(u), Y(l) - m, Math.max(1, Math.max(cy4(u), cy4(l)) - m4 + h * 0.004), h * 0.13]]; }; [this.e1, this.l1] = eg(33, 133, 159, 145); [this.e2, this.l2] = eg(362, 263, 386, 374); [this.i1, this.i2] = J.ir; this.gl = [(X(107) + X(336)) / 2, (Y(107) + Y(9)) / 2]; this.gw = Math.abs(X(336) - X(107)) || h * 0.3;
     }
     /** dt soniya; v: {aa,oo,ee} 0..1, gap: gapiryaptimi, kay: kayfiyat, tin: tinglayaptimi */
     kadr(dt, v, gap, kay, tin) {
+      if (this.ss > 1) { this.sk += (dt - this.sk) * 0.05; if (++this.sn > 70 && this.sk > 0.043) { const g = this.g; this.ss = 1; g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, this.ft); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, this.S, this.S, 0, g.RGBA, g.UNSIGNED_BYTE, null); } } // sekin telefon: yengil rejim
       const t = (this.t += dt), x = this.x, e = (k, z, s) => (x[k] += (z - x[k]) * (1 - Math.exp(-dt * s))), W = this.w, y = this.J.e, HO = HOL[kay] || HOL[""], F = this.f;
       // jilmayish: jim turganda ochiq, gapirganda yengil
       const jil = HO.jil * (gap ? 0.02 : tin ? 0.5 : 1) + 0; e("sm", jil, gap ? 9 : 3.5); const g0 = gap ? HO.og : 1, sus = Math.max(0, 1 - (v.aa + v.oo + v.ee) * 2.2);
-      const z = [v.aa * 0.8 * g0, v.oo * 0.5, v.ee * 0.55 * (1 - HO.sad * 0.5) + x.sm * (gap ? 1 : sus)], u = Math.min(1, 0.92 / Math.max(0.001, z[0] + z[1] + z[2])); for (let i = 0; i < 3; i++) W[i] += (z[i] * u - W[i]) * (1 - Math.exp(-dt * (i === 2 && !gap ? 5 : z[i] > W[i] ? 26 : 22))); e("zy", v.oo, 24);
-      // urg'u: bo'g'in boshida bosh yengil silkinadi, qosh ko'tariladi
-      x.beat += dt; e("av", v.aa, 5); if (gap && x.beat > 0.75 + Math.random() * 0.9 && v.aa - x.av > 0.14) { x.beat = 0; x.bk = 0.5 + Math.random() * 0.5; } const ur = x.beat < 0.5 ? Math.sin((x.beat / 0.5) * Math.PI) * x.bk : 0;
-      // ko'z pirpiratish
-      if ((this.kz -= dt) <= 0) { this.kt = 0; this.kz = Math.random() < 0.13 ? 0.34 : (gap ? 2 : 2.6) * HO.pir + Math.random() * 3.4 * HO.pir; } this.kt += dt; const k = this.kt; W[3] = k < 0.06 ? k / 0.06 : k < 0.1 ? 1 : k < 0.24 ? 1 - (k - 0.1) / 0.14 : 0;
-      // qarash: suhbatdoshning ko'ziga, ora-sira chetga; o'ylaganda yuqoriga, xafa bo'lganda pastga
-      if ((x.zt -= dt) <= 0) { const q = Math.random(), chet = q < (kay === "thinking" ? 0.85 : kay === "sad" ? 0.55 : tin ? 0.06 : gap ? 0.2 : 0.12); x.tx = chet ? (HO.gx || (Math.random() < 0.5 ? -1 : 1)) * (0.05 + Math.random() * 0.03) : (Math.random() - 0.5) * 0.014; x.ty = chet ? HO.gy || 0.012 : (Math.random() - 0.5) * 0.008; x.zt = chet ? 0.45 + Math.random() * 0.8 : 0.9 + Math.random() * 1.9; if (chet && Math.random() < 0.35) this.kz = 0; }
-      e("gx", (x.tx || 0) * y, 38); e("gy", (x.ty || 0) * y, 38);
-      const A = (gap ? 1 : tin ? 0.5 : 0.35) * HO.jon, n1 = Math.sin(t * 0.83) * 0.6 + Math.sin(t * 1.9 + 1) * 0.4, n2 = Math.sin(t * 0.61 + 2) * 0.6 + Math.sin(t * 1.43) * 0.4, bosh = tin ? Math.max(0, Math.sin(t * 2.1)) ** 6 : 0;
-      e("r", n1 * 0.013 * A + (tin ? 0.024 : 0) + (v.qosh ? 0.026 : 0) + HO.r, 3); e("yw", n2 * y * 0.05 * A + x.gx * 0.35, 3.5); e("pt", (Math.sin(t * 1.1) * 0.016 * A + ur * 0.05 * HO.zarb + bosh * 0.035 + HO.p) * y, 9); e("bx", n2 * y * 0.018 * A, 3); e("by", (ur * 0.018 * HO.zarb + HO.p * 0.4) * y, 8);
+      if (gap && v.aa + v.oo + v.ee < 0.12) x.kg = 0.66 + Math.random() * 0.42; const kg = (x.kq = (x.kq ?? 0.9) + ((x.kg ?? 0.9) - (x.kq ?? 0.9)) * Math.min(1, dt * 9)); // har so'zda og'iz kuchi boshqacha
+      const z = [v.aa * 0.78 * g0 * kg, v.oo * 0.5, v.ee * 0.5 * kg * (1 - HO.sad * 0.5) + x.sm * (gap ? 1 : sus)], u = Math.min(1, 0.92 / Math.max(0.001, z[0] + z[1] + z[2])); for (let i = 0; i < 3; i++) { if (i === 2 && !gap) { W[2] += (z[2] * u - W[2]) * (1 - Math.exp(-dt * 5)); this.lv[2] = 0; continue; } const w = z[0] + z[1] + z[2] < 0.03 ? 44 : 34, n = Math.min(dt, 0.034) / 2; for (let s = 0; s < 2; s++) { this.lv[i] += ((z[i] * u - W[i]) * w * w - this.lv[i] * 2 * w) * n; W[i] = Math.max(0, W[i] + this.lv[i] * n); } } e("zy", v.oo, 20);
+      // urg'u: kuchli bo'g'inda bosh yengil silkinadi, ba'zan qosh ko'tariladi (har safar emas)
+      x.beat += dt; e("av", v.aa + v.oo * 0.5, 4); if (gap && x.beat > x.bt && v.aa + v.oo * 0.5 - x.av > 0.13) { x.beat = 0; x.bt = 0.7 + Math.random() * 1.7; x.bk = 0.35 + Math.random() * 0.65; x.bq = Math.random() < 0.4 ? 1 : 0.12; x.by1 = (Math.random() - 0.5) * 0.05; } const ur = x.beat < 0.62 ? Math.sin(Math.pow(x.beat / 0.62, 0.75) * Math.PI) * x.bk : 0;
+      // ko'z pirpiratish: tez yumiladi, sekinroq ochiladi; ko'pincha qarash o'zgarganda va gap orasida
+      if ((this.kz -= dt) <= 0) { this.kt = 0; this.kn = 0.85 + Math.random() * 0.3; this.kz = Math.random() < 0.12 ? 0.42 : (gap ? 1.8 : 2.8) * HO.pir + Math.random() * 3.2 * HO.pir; } this.kt += dt; const k = this.kt / (this.kn || 1), sl = (q) => q * q * (3 - 2 * q); const pq = k < 0.085 ? sl(k / 0.085) : k < 0.12 ? 1 : k < 0.34 ? 1 - sl((k - 0.12) / 0.22) : 0; e("lid", Math.max(0, HO.lid + Math.max(0, x.gy / y) * 5), 9); W[3] = Math.max(pq, x.lid + pq * (1 - x.lid));
+      // qarash: ko'zga qaraydi (ko'zdan ko'zga, og'izga mayda sakrashlar), o'ylaganda chetga
+      if ((x.zt -= dt) <= 0) { const q = Math.random(), chet = q < (kay === "thinking" ? 0.8 : kay === "sad" ? 0.5 : tin ? 0.05 : gap ? 0.16 : 0.1); if (chet) { x.tx = (HO.gx || (Math.random() < 0.5 ? -1 : 1)) * (0.035 + Math.random() * 0.03); x.ty = HO.gy || (Math.random() - 0.35) * 0.024; x.zt = 0.5 + Math.random() * 0.9; if (Math.random() < 0.55) this.kz = 0; } else { x.tx = [-0.009, 0.009, 0][(Math.random() * 3) | 0]; x.ty = Math.random() < 0.25 ? 0.008 : 0; x.zt = 0.35 + Math.random() * 1.5; } x.hx = chet ? x.tx * 0.55 : (Math.random() - 0.5) * 0.02; }
+      const vor = x.yw / y; e("gx", ((x.tx || 0) - vor * 0.42) * y, 42); e("gy", ((x.ty || 0) - (x.pt / y - HO.p) * 0.4) * y, 42);
+      // bosh: prujinali harakat (inersiya bilan), davriy tebranish emas
+      if ((x.pz = (x.pz || 0) - dt) <= 0) { const A = (gap ? 1 : tin ? 0.45 : 0.4) * HO.jon; x.nr = (Math.random() - 0.5) * 0.05 * A; x.ny = (Math.random() - 0.5) * 0.075 * A; x.np = (Math.random() - 0.45) * 0.035 * A; x.ne = (Math.random() - 0.5) * 0.02 * A; x.pz = (gap ? 0.7 : 1.6) + Math.random() * (gap ? 1.6 : 3); }
+      const pr = (k, z, w, d) => { const s = k + "_", n = Math.min(dt, 0.04); x[s] = (x[s] || 0) + ((z - x[k]) * w * w - (x[s] || 0) * 2 * d * w) * n; x[k] += x[s] * n; }, bosh = tin ? Math.max(0, Math.sin(t * 1.9)) ** 8 * (Math.sin(t * 0.37) > 0 ? 1 : 0) : 0, na = Math.sin(t * 2.3) * 0.0016 + Math.sin(t * 3.7 + 1) * 0.001;
+      pr("r", (x.nr || 0) + (tin ? 0.02 : 0) + (v.qosh ? 0.03 : 0) + HO.r + (x.by1 || 0) * ur * 0.4, 5, 0.9); pr("yw", ((x.ny || 0) + (x.hx || 0) + na) * y, 5.5, 0.85); pr("pt", ((x.np || 0) + ur * 0.075 * HO.zarb + bosh * 0.05 + HO.p + na) * y, ur ? 13 : 7, 0.8); pr("bx", (x.ne || 0) * y, 3, 1); e("by", (ur * 0.012 * HO.zarb + HO.p * 0.3) * y, 7); e("el", (x.ne || 0) * y * 0.5, 1.6);
       // mushaklar
-      const mx = HO.m, kuch = gap ? 0.85 : 1, jon = 1 + 0.12 * Math.sin(t * 0.9 + 1); for (let i = 0; i < 11; i++) { let q = (mx[i] || 0) * kuch * jon; if (i === 1) q += ur * 0.03 * (HO.sad ? 0 : 1) + (v.qosh ? 0.05 : 0); if (i === 0 && HO.sad) q += ur * 0.025; if (i === 2 && HO.jid) q += ur * 0.025; if (i === 5 || i === 6 || i === 7) q *= gap ? 0.55 : 1; if (i === 3) q += Math.max(0, x.gy / y) * 0.7; F[i] += (q - F[i]) * (1 - Math.exp(-dt * (i < 3 ? 8 : 6))); } F[9] = x.zy * 0.24; e("fr", HO.jid * 0.17, 5);
+      const mx = HO.m, kuch = gap ? 0.85 : 1, jon = 1 + 0.12 * Math.sin(t * 0.9 + 1); for (let i = 0; i < 11; i++) { let q = (mx[i] || 0) * kuch * jon; if (i === 1) q += ur * 0.028 * x.bq * (HO.sad ? 0 : 1) + Math.max(0, -x.gy / y) * 0.35 + (v.qosh ? 0.05 : 0); if (i === 0 && HO.sad) q += ur * 0.025; if (i === 2) q += (HO.jid ? ur * 0.02 : 0) + pq * 0.006; if (i === 5 || i === 6 || i === 7) q *= gap ? 0.55 : 1; F[i] += (q - F[i]) * (1 - Math.exp(-dt * (i < 3 ? 8 : 6))); } F[9] = x.zy * 0.24; e("fr", HO.jid * 0.17, 5);
       this.chiz(Math.sin(t * 1.35) * 1.7, gap);
     }
     chiz(naf, gap) {
       const g = this.g, S = this.S, J = this.J, U = this.U, x = this.x, W = this.w, at = (b) => { g.bindBuffer(g.ARRAY_BUFFER, b); const s = [2, 2, 2, 2, 2, 4, 2]; let o = 0; this.L.forEach((l, i) => { if (l >= 0) { g.enableVertexAttribArray(l); g.vertexAttribPointer(l, s[i], g.FLOAT, false, 64, o); } o += s[i] * 4; }); };
-      const E = this.ed, M = this.M, F = this.f, sr = this.src; E.fill(0); for (let m = 0; m < 11; m++) { const k = F[m]; if (Math.abs(k) < 1e-4) continue; const q = M[m]; for (let i = 0; i < sr.length; i++) { const s = sr[i] * 2; E[i * 3] += q[s] * k; E[i * 3 + 1] += q[s + 1] * k; } } for (let i = 0; i < sr.length; i++) E[i * 3 + 2] = this.vt[i];
+      const h0 = J.e, E = this.ed, M = this.M, F = this.f, sr = this.src; E.fill(0); for (let m = 0; m < 11; m++) { const k = F[m]; if (Math.abs(k) < 1e-4) continue; const q = M[m]; for (let i = 0; i < sr.length; i++) { const s = sr[i] * 2; E[i * 3] += q[s] * k; E[i * 3 + 1] += q[s + 1] * k; } } const zz = J.zz, ry = x.yw / (h0 * 0.62), rp = x.pt / (h0 * 0.62); for (let i = 0; i < sr.length; i++) { const d = zz[sr[i]]; E[i * 3] += d * ry; E[i * 3 + 1] += d * rp; E[i * 3 + 2] = this.vt[i]; } // boshning 3D burilishi
       const py = (i, f) => { const D = this.D, o = i * 16; let q = D[o + 1]; for (let j = 0; j < 3; j++) q += D[o + 15 - 5] * W[j] * (D[o + 3 + j * 2] - D[o + 1]); return q + E[i * 3 + 1]; }, yu = py(this.ix.u), yl = py(this.ix.l), op = Math.max(0, yl - yu), aa = this.D[this.ix.l * 16 + 3], og = J.og, h = J.e;
       const jil = gap ? 0 : Math.min(1, Math.max(0, (W[2] - 0.05) * 6)) * Math.max(0, 1 - (W[0] + W[1]) * 5); this.jk = (this.jk || 0) + (jil - (this.jk || 0)) * 0.2;
-      g.bindFramebuffer(g.FRAMEBUFFER, this.fb); g.viewport(0, 0, S * 2, S * 2); g.useProgram(this.p1); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, this.tex); g.uniform4fv(U.a.w, W); g.uniform1f(U.a.S, S); g.uniform2f(U.a.A, J.w, J.h); for (let i = 1; i < 5; i++) g.uniform2f(U.a["o" + i], J.o[i][0], J.o[i][1]);
-      const tj = og[7] + h * 0.012 - og[6]; g.uniform4f(U.a.T, og[0], og[1], og[2], og[3]); g.uniform1f(U.a.Z, og[5]); g.uniform4f(U.a.sh, tj, yl - aa + h * 0.02, Math.min(0.55, 0.12 + (h * 0.07) / Math.max(1, op)), og[4]); g.uniform4f(U.a.fr, this.gl[0], this.gl[1], 0.9 + 0.1 * Math.min(1, op / (h * 0.16)), this.gw * 1.5); g.uniform4fv(U.a.e1, this.e1); g.uniform4fv(U.a.e2, this.e2); g.uniform3f(U.a.gz, x.gx, x.gy, this.jk);
+      g.bindFramebuffer(g.FRAMEBUFFER, this.fb); g.viewport(0, 0, S * this.ss, S * this.ss); g.useProgram(this.p1); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, this.tex); g.uniform4fv(U.a.w, W); g.uniform1f(U.a.S, S); g.uniform2f(U.a.A, J.w, J.h); for (let i = 1; i < 5; i++) g.uniform2f(U.a["o" + i], J.o[i][0], J.o[i][1]);
+      const tj = og[7] + h * 0.012 - og[6]; g.uniform4f(U.a.T, og[0], og[1], og[2], og[3]); g.uniform1f(U.a.Z, og[5]); g.uniform4f(U.a.sh, tj, yl - aa + h * 0.02, Math.min(0.55, 0.12 + (h * 0.07) / Math.max(1, op)), og[4]); g.uniform4f(U.a.fr, this.gl[0], this.gl[1], 0.9 + 0.1 * Math.min(1, op / (h * 0.16)), this.gw * 1.5); g.uniform4fv(U.a.e1, this.e1); g.uniform4fv(U.a.e2, this.e2); g.uniform4fv(U.a.l1, this.l1); g.uniform4fv(U.a.l2, this.l2); g.uniform3fv(U.a.i1, this.i1); g.uniform3fv(U.a.i2, this.i2); g.uniform3f(U.a.gz, x.gx, x.gy, this.jk);
       if (this.lx >= 0) { g.disableVertexAttribArray(this.lx); g.vertexAttrib3f(this.lx, 0, 0, 0); } at(this.bb); g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
       if (this.lx >= 0) { g.bindBuffer(g.ARRAY_BUFFER, this.eb); g.bufferData(g.ARRAY_BUFFER, E, g.DYNAMIC_DRAW); g.enableVertexAttribArray(this.lx); g.vertexAttribPointer(this.lx, 3, g.FLOAT, false, 12, 0); } at(this.vb); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, this.ib); g.uniform1f(U.a.frk, x.fr); g.drawElements(g.TRIANGLES, this.ni, g.UNSIGNED_SHORT, 0); if (this.lx >= 0) g.disableVertexAttribArray(this.lx);
-      g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, this.c.width, this.c.height); g.useProgram(this.p2); this.L.forEach((l) => l >= 0 && g.disableVertexAttribArray(l)); g.bindTexture(g.TEXTURE_2D, this.ft); g.bindBuffer(g.ARRAY_BUFFER, this.qb); g.enableVertexAttribArray(this.la); g.vertexAttribPointer(this.la, 2, g.FLOAT, false, 0, 0);
-      g.uniform4f(U.b.f, J.f[0], J.f[1], J.f[2], J.f[3]); g.uniform2f(U.b.n, J.n[0], J.n[1]); g.uniform4f(U.b.h, x.r, x.bx, x.by, naf); g.uniform3f(U.b.g, x.yw, x.pt, 1 / this.c.width); g.uniform1f(U.b.S, S); g.uniform3f(U.b.z, J.k[0], J.k[1], J.k[2]); g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+      g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, this.c.width, this.c.height); g.useProgram(this.p2); this.L.forEach((l) => l >= 0 && g.disableVertexAttribArray(l)); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, this.tex); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, this.ft); g.uniform1i(U.b.t, 0); g.uniform1i(U.b.at, 1); g.uniform4f(U.b.F, J.w, J.h, J.fo[0], x.el); g.bindBuffer(g.ARRAY_BUFFER, this.qb); g.enableVertexAttribArray(this.la); g.vertexAttribPointer(this.la, 2, g.FLOAT, false, 0, 0);
+      g.uniform4f(U.b.f, J.f[0], J.f[1], J.f[2], J.f[3]); g.uniform4f(U.b.h, x.r, x.bx, x.by, naf); g.uniform3f(U.b.g, x.yw * 0.62, x.pt * 0.6, 1 / this.c.width); g.uniform1f(U.b.S, S); g.uniform3f(U.b.z, J.k[0], J.k[1], J.k[2]); g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
     }
     yop() { this.g.getExtension("WEBGL_lose_context")?.loseContext(); }
   }
@@ -128,7 +140,7 @@ p/=S;vec2 k=vec2(z.z/S*g.z*.27,z.z/S*g.z*.09);gl_FragColor=(texture2D(t,p+k)+tex
   const kech = (c) => Math.min(0.35, c?.outputLatency || c?.baseLatency || 0);
   let joriy = null; // {au, y: yo'l, n, sav}
   /** yozuv uchun tayyor lab yo'lini beradi (s: belgilar qatori) */
-  function yol(au, s, sav) { joriy = s ? { au, y: yolYasa(s), n: s.length, sav, ct: 0, pt: 0 } : null; }
+  function yol(au, s, sav) { joriy = s && au ? { au, y: yolYasa(s), n: s.length, sav, ct: 0, pt: 0 } : null; }
   function oqi() {
     lab.qosh = 0;
     for (const [c, q] of JQ) { if (c.state === "closed") { JQ.delete(c); continue; } const t = c.currentTime - kech(c) + 0.03; while (q.r.length > 1 && q.r[1][0] <= t) q.r.shift(); if (q.r.length && q.r[0][0] <= t + 0.02) { const a = q.r[0], b = q.r[1], k = b ? Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0]))) : t - a[0] > 0.06 ? 1 : 0, w = b ? b[1] : [0, 0, 0]; if (b && b[0] - a[0] > 0.2) return t - a[0] > 0.05 ? qoy(0, 0, 0) : qoy(...a[1]); return qoy(a[1][0] + (w[0] - a[1][0]) * k, a[1][1] + (w[1] - a[1][1]) * k, a[1][2] + (w[2] - a[1][2]) * k); } }
@@ -160,6 +172,9 @@ p/=S;vec2 k=vec2(z.z/S*g.z*.27,z.z/S*g.z*.09);gl_FragColor=(texture2D(t,p+k)+tex
     ["happy", /(to'g'ri|salom|xursand|yaxshi|rahmat|правильно|привет|рад|хорошо|correct|right|hello|welcome|glad|good|좋아요|맞아요|안녕|반가워|merhaba|hallo|bonjour|hola|你好|こんにちは|مرحبا)/],
     ["thinking", /(o'ylab|keling, ko'r|подума|let me think|let's see|생각)/]];
   const hol = (t) => { const q = String(t || "").toLowerCase().replace(/[\u2018\u2019\u02bb\u02bc`]/g, "'").trim().split(/(?<=[.!?。？！؟])\s*/).filter(Boolean), u = q.pop() || ""; for (const [k, r] of QOI) if (r.test(u)) return k; return null; };
-  window.Ustoz = { hol, rasm: (c) => BASE + c + "_s.webp" + VER, _oqi: oqi, html: (c, k = "") => `<div class="ujon ${k}" data-u="${c}" style="background-image:url(${BASE}${c}_s.webp${VER})"></div>`, tahlil, media, yol, pcm, toxta, _bel: bel, _lm: lm, _past: past, ula, ol, Yuz };
+  /** Matn -> taxminiy lab yo'li (telefon ovozi uchun, 30 ms qadam) */
+  const HARF = { a: "A", e: "E", i: "I", o: "O", u: "U", y: "I", "ö": "Y", "ü": "Y", "ä": "E", "ı": "X", m: "P", b: "P", p: "P", f: "F", v: "F", w: "W", s: "S", z: "S", c: "S", j: "S", "ş": "S", "ç": "S", k: "K", g: "K", q: "K", h: "H", x: "K", "а": "A", "я": "A", "э": "E", "е": "E", "и": "I", "ы": "X", "о": "O", "ё": "O", "у": "U", "ю": "U", "м": "P", "б": "P", "п": "P", "в": "F", "ф": "F", "с": "S", "з": "S", "ш": "S", "ж": "S", "ч": "S", "ц": "S" }, KV = "AEAEOEOEOAEEOUOEIUXXI", KL = "KKTTTTPPPSS SSSKTPH";
+  const matnL = (t) => { let o = "__"; const x = String(t).toLowerCase().replace(/o['‘’ʻ]/g, "u").replace(/g['‘’ʻ]/g, "g"); for (const c of x) { const n = c.charCodeAt(0) - 0xac00; if (n >= 0 && n < 11172) { const l = KL[Math.floor(n / 588)], b = n % 28; o += (l === " " ? "" : l.repeat(2)) + KV[Math.floor((n % 588) / 28)].repeat(4) + (b === 16 || b === 17 ? "PP" : b ? "T" : ""); } else if (/[.!?。？！؟]/.test(c)) o += "__________"; else if (/[,;:、，]/.test(c)) o += "_____"; else if (/\s/.test(c)) o += "T"; else if (/[\u4e00-\u9fff\u3040-\u30ff]/.test(c)) o += "SAAAIIT"[0] + "AEOUI"[c.charCodeAt(0) % 5].repeat(5); else if (/[\u0600-\u06ff]/.test(c)) o += "بمفو".includes(c) ? "PP" : "اآ".includes(c) ? "AAAA" : "TE"; else if (/[\p{L}\d]/u.test(c)) { const v = HARF[c] || HARF[c.normalize("NFD")[0]] || "T"; o += "AEIOUYX".includes(v) ? v.repeat(3) : v.repeat(2); } } return o + "__"; };
+  window.Ustoz = { matn: matnL, hol, rasm: (c) => BASE + c + "_s.webp" + VER, _oqi: oqi, html: (c, k = "") => `<div class="ujon ${k}" data-u="${c}" style="background-image:url(${BASE}${c}_s.webp${VER})"></div>`, tahlil, media, yol, pcm, toxta, _bel: bel, _lm: lm, _past: past, ula, ol, Yuz };
   if (document.readyState !== "loading") ula(); else addEventListener("DOMContentLoaded", () => ula());
 })();

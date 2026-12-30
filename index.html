@@ -12,7 +12,7 @@
 <script src="./vendor/fx.js"></script>
 <script src="./vendor/lugatbil.js"></script>
 <script src="./vendor/lugatjuft.js?v=2"></script>
-<script src="./vendor/ustoz.js?v=2"></script>
+<script src="./vendor/ustoz.js?v=3"></script>
 <style>
 /* GreenBooks — ko'k-yashil (zumrad → moviy) dizayn tizimi; Telegram yorug'/qorong'i mavzusiga moslashadi */
 :root{
@@ -263,6 +263,7 @@ function home() {
     <h2>GreenBooks</h2><div class="grid">
     <div class="tile wide" onclick="go('tutor')"><b>👨‍🏫 Ustoz AI</b><span>${t("tutorIntro")}</span></div>
     <div class="tile wide" onclick="openTil()"><div class="tm"><span><b>${TT("Til maktabi", "Школа языков", "Language school")}</b><span>${TT("Koreys, ingliz, rus va yana 8 ta til noldan. Ustoz gapiradi, tinglaydi va talaffuzingizni tuzatadi", "Корейский, английский, русский и ещё 8 языков с нуля. Учитель говорит, слушает и исправляет произношение", "Korean, English, Russian and 8 more from zero. The teacher talks, listens and corrects you")}</span></span><i>${["ko", "en", "ru"].map((x) => `<img src="${Ustoz.rasm(x)}" alt="">`).join("")}</i></div></div>
+    <div class="tile wide" onclick="openFan()"><div class="tm"><span><b>${TT("Fan maktabi", "Школа предметов", "Subject school")}</b><span>${TT("Matematika, fizika, kimyo, biologiya, tarix, ona tili, dasturlash, arxitektura: 191 dars. Ustoz ovoz bilan tushuntiradi va siz bilan gaplashadi", "Математика, физика, химия, биология, история, узбекский, программирование, архитектура: 191 урок (на узбекском)", "Maths, physics, chemistry, biology, history, Uzbek, coding, architecture: 191 lessons (in Uzbek)")}</span></span><i>${["m", "f"].map((x) => `<img src="${Ustoz.rasm(x)}" alt="">`).join("")}</i></div></div>
     <div class="tile wide" onclick="go('exam')"><b>📝 ${TT("Imtihonlar", "Экзамены", "Exams")}</b><span>${TT("Haqiqiy imtihon muhiti: vaqt, savollar xaritasi, natija va tahlil", "Как настоящий экзамен: таймер, карта вопросов, результат", "A real exam setting: timer, question map, result and review")}</span></div>
     <div class="tile wide" onclick="openKids()" style="background:linear-gradient(100deg,#ffd04f,#ffaed2 55%,#93ccff);color:#1c2a52"><b style="color:#1c2a52">🧸 GreenBooks Kids <small style="font-size:12px;background:#fff;border-radius:99px;padding:2px 8px;vertical-align:middle">${TT("Yangi", "Новое", "New")}</small></b><span style="color:#1c2a52">${TT("3–12 yosh: jonli ustoz bilan 6 til, alifbo, ertaklar, o'yinlar va dasturlar. Bepul, reklamasiz", "3–12 лет: узбекская азбука, счёт, сказки, 4 языка, игры. Бесплатно и без рекламы", "Ages 3–12: Uzbek alphabet, numbers, tales, 4 languages, games. Free, no ads")}</span></div>
     <div class="tile wide" onclick="openEps()"><b>🇰🇷 EPS-TOPIK</b><span>${TT("Koreyaga ishga borish imtihoni: Ustoz Min 0 dan o'qitadi, 3 bosqich (0 dan, o'rtacha, mukammal) va UBT sinov imtihoni — 40 savol, 50 daqiqa", "Подготовка к EPS-TOPIK: учитель с нуля, 3 уровня и пробный UBT — 40 вопросов, 50 минут", "EPS-TOPIK prep: a teacher from zero, 3 levels and a UBT mock exam — 40 questions, 50 minutes")}</span></div>
@@ -1610,6 +1611,7 @@ function go(tab) {
 document.querySelectorAll("nav button").forEach((b) => b.onclick = () => { haptic(); go(b.dataset.t); });
 const START = new URLSearchParams(location.search).get("v");
 function openTil(l) { haptic(); location.href = "til.html" + (l ? "?til=" + l : "") + gHash(); }
+function openFan() { haptic(); location.href = "fan.html" + gHash(); }
 function openKids() { haptic(); location.href = "kids.html" + gHash(); }
 function openEps() { location.href = "eps.html" + gHash(); }
 function openHisob(t) { location.href = "hisob.html" + (t ? "?t=" + t : "") + gHash(); }
