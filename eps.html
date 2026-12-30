@@ -15,6 +15,7 @@
 <script src="./vendor/lugatjuft.js?v=2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script src="./vendor/ustoz.js?v=2"></script>
 <style>
 :root{--bg:#eef1f5;--panel:#fff;--ink:#13233a;--mute:#5f6e82;--line:#d4dbe5;--red:#c8302e;--blue:#1f4fa3;--blue2:#e3ebf8;--ok:#1f8a4c;--okbg:#e2f3e8;--bad:#c0392b;--badbg:#fbe6e3;
   --f:"Onest",system-ui,sans-serif;--k:"Noto Sans KR","Apple SD Gothic Neo",sans-serif;--safe:env(safe-area-inset-bottom,0px)}
@@ -136,6 +137,7 @@ img.wp{display:block;width:100%;height:100%;object-fit:contain;border-radius:6px
 /* ovozli jonli dars */
 .vl{display:flex;flex-direction:column;align-items:center;gap:10px;padding-bottom:310px}
 .orb{width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a86,var(--red) 55%,#7d1715);display:grid;place-items:center;font-size:56px;box-shadow:0 0 0 0 rgba(200,48,46,.4);transition:transform .2s}
+.orb:has(.ujon){width:min(46vw,190px);height:auto;aspect-ratio:1;border-radius:26px;background:none;animation:none!important}.orb:has(.ujon) .ujon{width:100%;border-radius:26px}.orb.listen .ujon{box-shadow:0 0 0 4px var(--blue)}
 .orb.talk{animation:pulse 1s ease-in-out infinite}
 .orb.listen{background:radial-gradient(circle at 35% 30%,#8fb4ff,var(--blue) 55%,#0f2b63)}
 @keyframes pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(200,48,46,.35)}50%{transform:scale(1.06);box-shadow:0 0 0 18px rgba(200,48,46,0)}}
@@ -471,7 +473,7 @@ async function home() {
   const nx = nextLesson();
   V.innerHTML = `<div class="top"><button class="back" onclick="toGB()" aria-label="GreenBooks'ga qaytish">←</button><h2>EPS-TOPIK tayyorlov</h2></div>
   <div class="mast"><span class="yy"></span><p class="big ko">한국어 <i>EPS</i></p>
-    <p>Ustoz Min faqat EPS-TOPIK uchun o'qitadi. UBT sinovi asl imtihon ekrani kabi: 20 o'qish + 20 tinglash, 50 daqiqa, 200 ball.</p>
+    <img src="${Ustoz.rasm("ep")}" alt="Ustoz Min" style="width:84px;height:84px;border-radius:20px;object-fit:cover;float:right;margin:0 0 8px 12px"><p>AI ustoz Min faqat EPS-TOPIK uchun o'qitadi. UBT sinovi asl imtihon ekrani kabi: 20 o'qish + 20 tinglash, 50 daqiqa, 200 ball.</p>
     <div class="stats"><div><b>${PLAN.best ?? "—"}</b><span>eng yaxshi /200</span></div><div><b>${PLAN.tests || 0}</b><span>UBT sinovi</span></div><div><b>${Object.keys(d).length}</b><span>o'tilgan dars</span></div></div></div>
   ${planCard()}
   <div class="act" style="margin-bottom:8px"><button class="btn red" onclick="ubtStart()"><span>🖥 UBT sinov imtihoni<br><small>Asl ekran: kirish, quloqchin, 50 daqiqa, yozuv 2 marta</small></span><span>›</span></button></div>
@@ -685,7 +687,7 @@ const WORKLET = "class M extends AudioWorkletProcessor{process(i){const c=i[0]&&
 function down16(buf, rate) { if (rate === 16000) return buf; const r = rate / 16000, n = Math.floor(buf.length / r), o = new Float32Array(n); for (let i = 0; i < n; i++) { const a = Math.floor(i * r), b = Math.max(a + 1, Math.floor((i + 1) * r)); let s = 0; for (let j = a; j < b; j++) s += buf[j]; o[i] = s / (b - a); } return o; }
 function pcmB64(f) { const i16 = new Int16Array(f.length); for (let i = 0; i < f.length; i++) { const v = Math.max(-1, Math.min(1, f[i])); i16[i] = v < 0 ? v * 32768 : v * 32767; } const u = new Uint8Array(i16.buffer); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
 function vState(st) {
-  const o = document.getElementById("VO"), h = document.getElementById("VS"); if (o) o.className = "orb " + st;
+  const o = document.getElementById("VO"), h = document.getElementById("VS"); if (o) o.className = "orb " + st + (VL.kay ? " m-" + VL.kay : "");
   if (h) h.textContent = st === "talk" ? "Ustoz gapiryapti…" : st === "listen" ? (VL.muted ? "Mikrofon o'chiq" : VL.ptt ? (VL.hold ? "Gapiring… (qo'yib yuborsangiz yuboriladi)" : "Tugmani bosib turib gapiring") : "Sizni tinglayapti — gapiring") : "Ulanmoqda…";
 }
 function vPlay(b64) {
@@ -693,12 +695,12 @@ function vPlay(b64) {
   if (VL.outCtx.state === "suspended") VL.outCtx.resume().catch(() => {});
   const buf = VL.outCtx.createBuffer(1, n, 24000), ch = buf.getChannelData(0);
   for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; ch[i] = v / 32768; }
-  const src = VL.outCtx.createBufferSource(); src.buffer = buf; src.connect(VL.outCtx.destination);
-  const at = Math.max(VL.outCtx.currentTime + 0.03, VL.playT); src.start(at); VL.playT = at + buf.duration;
+  const src = VL.outCtx.createBufferSource(); src.buffer = buf; src.connect(Ustoz.tahlil(VL.outCtx));
+  const at = Math.max(VL.outCtx.currentTime + 0.03, VL.playT); src.start(at); VL.playT = at + buf.duration; Ustoz.pcm(VL.outCtx, ch, 24000, at);
   VL.srcs.push(src); src.onended = () => { VL.srcs = VL.srcs.filter((x) => x !== src); if (!VL.srcs.length) vState("listen"); };
   vState("talk");
 }
-function vStopPlay() { VL.srcs.forEach((s) => { try { s.stop(); } catch {} }); VL.srcs = []; VL.playT = 0; }
+function vStopPlay() { VL.srcs.forEach((s) => { try { s.stop(); } catch {} }); VL.srcs = []; VL.playT = 0; Ustoz.toxta(VL.outCtx); }
 function vSend(o) { if (VL.ws && VL.ws.readyState === 1) VL.ws.send(JSON.stringify(o)); }
 function vKick(text) { vSend({ clientContent: { turns: [{ role: "user", parts: [{ text }] }], turnComplete: true } }); }
 function vLine(role, text) {
@@ -761,7 +763,7 @@ function vConnect(info) {
       if (sc.interrupted) { vStopPlay(); vState("listen"); }
       for (const p of sc.modelTurn?.parts ?? []) if (p.inlineData?.data) vPlay(p.inlineData.data);
       if (sc.inputTranscription?.text) vLine("u", sc.inputTranscription.text);
-      if (sc.outputTranscription?.text) vLine("t", sc.outputTranscription.text);
+      if (sc.outputTranscription?.text) { vLine("t", sc.outputTranscription.text); const k = Ustoz.hol(VL.cur?.x || sc.outputTranscription.text); if (k) { VL.kay = k; vState("talk"); clearTimeout(VL.kt); VL.kt = setTimeout(() => { VL.kay = ""; vState(VL.srcs.length ? "talk" : "listen"); }, 6500); } }
       if (sc.turnComplete) VL.cur = null;
     };
     ws.onclose = (e) => { if (VL.ws !== ws) return; if (!ok) resolve(e.reason || String(e.code)); else if (!VL.ended) vReconnect(); };
@@ -833,7 +835,7 @@ async function vLive(k, n, onDone) {
     kick: mode === "diag" ? "(Qo'ng'iroq boshlandi. O'quvchi bilan o'zbekcha salomlashing va darajani aniqlash suhbatini boshlang.)" : mode === "lesson" ? "(Qo'ng'iroq boshlandi. O'quvchi bilan o'zbekcha salomlashing, bugungi mavzuni ayting va darsni boshlang.)" : "(Qo'ng'iroq boshlandi. O'quvchi bilan o'zbekcha salomlashing va bugun nimani mashq qilmoqchiligini so'rang.)" });
   const ttl = mode === "diag" ? "🎯 Darajani aniqlash suhbati" : t ? "🎙 " + esc(t.lessons[n]) : "📞 Ustoz Min bilan erkin suhbat";
   V.innerHTML = `<div class="top"><button class="back" onclick="vEndAsk()">←</button><h2>${ttl}</h2></div>
-  <div class="vl"><div class="orb" id="VO">👨‍🏫</div><div class="vst" id="VS">Tayyorlanmoqda…</div><div class="vtm" id="VM">00:00</div>
+  <div class="vl"><div class="orb rl" id="VO">${Ustoz.html("ep")}</div><div class="vst" id="VS">Tayyorlanmoqda…</div><div class="vtm" id="VM">00:00</div>
   <div class="vboard" id="VB" style="max-height:220px;overflow:auto"><div class="bt">📋 Doska</div><p style="opacity:.7">Ustoz har bir koreyscha so'zni shu yerga yozadi</p></div>
   <div class="vtx" id="VT"><p class="r">Ustoz va siz aytgan gaplar shu yerda matn bo'lib chiqadi. Sizning gapingiz noto'g'ri yozilsa — "🔁 Qayta ayting" yoki pastdan yozib yuboring.</p></div>
   <p class="note" style="margin:0">💡 Shovqinli joyda "✋ Bosib gapirish" rejimi aniqroq ishlaydi.</p></div>
@@ -1291,7 +1293,7 @@ let HIST = LS.get("eps_chat", []), BUSY = false, BACK = null;
 function chat(pre, ctx, back) {
   stopAll(); BACK = back || null; scrollTo(0, 0); document.body.classList.remove("ubtmode"); V.className = "wrap";
   const chips = ["Imtihonga 2 hafta qoldi, nimaga e'tibor beray?", "EPS'da eng ko'p uchraydigan 10 so'z", "-아서/어서 va -니까 farqi", "Tinglashda qanday taktika qo'llay?", "Xavfsizlik belgilari so'zlari"];
-  V.innerHTML = `<div class="top"><button class="back" onclick="BACK?BACK():home()">←</button><h2>👨‍🏫 Ustoz Min <small class="ko" style="color:var(--mute);font-weight:500">EPS 선생님</small></h2><button class="say" onclick="HIST=[];LS.set('eps_chat',[]);chat()">Tozalash</button></div>
+  V.innerHTML = `<div class="top"><button class="back" onclick="BACK?BACK():home()">←</button><img src="${Ustoz.rasm("ep")}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover"><h2>Ustoz Min <small class="ko" style="color:var(--mute);font-weight:500">EPS 선생님</small></h2><button class="say" onclick="HIST=[];LS.set('eps_chat',[]);chat()">Tozalash</button></div>
   <div class="chat" id="CH"></div>
   <div class="dock"><div class="row" style="display:block"><div class="chipx">${chips.map((c) => `<button onclick="send(${J(c)})">${esc(c)}</button>`).join("")}</div>
   <div class="inp" style="display:flex;gap:8px"><textarea id="TX" rows="1" placeholder="EPS-TOPIK bo'yicha savol yozing…" aria-label="Savol"></textarea><button class="send" onclick="send()" aria-label="Yuborish">➤</button></div></div></div>`;
