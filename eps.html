@@ -15,7 +15,7 @@
 <script src="./vendor/lugatjuft.js?v=2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
-<script src="./vendor/ustoz.js?v=9"></script>
+<script src="./vendor/ustoz.js?v=10"></script>
 <style>
 :root{--bg:#eef1f5;--panel:#fff;--ink:#13233a;--mute:#5f6e82;--line:#d4dbe5;--red:#c8302e;--blue:#1f4fa3;--blue2:#e3ebf8;--ok:#1f8a4c;--okbg:#e2f3e8;--bad:#c0392b;--badbg:#fbe6e3;
   --f:"Onest",system-ui,sans-serif;--k:"Noto Sans KR","Apple SD Gothic Neo",sans-serif;--safe:env(safe-area-inset-bottom,0px)}
@@ -253,19 +253,19 @@ const done = () => LS.get("eps_done", {});
 const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|\n)\s*[*-] /g, "$1• ").replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<i>$2</i>");
 
 // ============================================================ 🔊 ovoz: server yozuvlari → telefon ovozi
-let CL = null, AU = null, STOP = 0;
+let CL = null, AU = Ustoz.ruxsat(new Audio()), STOP = 0;
 async function clips() { if (CL) return CL; const r = await api("clips"); CL = r && !r.error ? r : { base: "", w: {}, g: {} }; return CL; }
 try { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); } catch {}
 const koVoice = () => { try { return speechSynthesis.getVoices().find((v) => /^ko/i.test(v.lang)) || null; } catch { return null; } };
-function stopAll() { STOP++; try { AU?.pause(); } catch {} try { speechSynthesis.cancel(); } catch {} }
-function playUrl(u) { return new Promise((res) => { try { AU = new Audio(u); AU.onended = () => res(true); AU.onerror = () => res(false); AU.play().catch(() => res(false)); } catch { res(false); } }); }
+function stopAll() { STOP++; Ustoz.bas(AU); Ustoz.telAyt.k = (Ustoz.telAyt.k || 0) + 1; try { speechSynthesis.cancel(); } catch {} }
+function playUrl(u) { return new Promise((res) => { AU.onended = () => res(true); AU.onerror = null; Ustoz.ijro(AU, u).catch((e) => { if (e?.name === "AbortError") return; if (!/^http/.test(u)) return res(false); AU.onerror = () => res(false); AU.src = u; AU.play().catch(() => res(false)); }); }); }
 function speakLocal(text, rate = .85) {
   return new Promise((res) => {
     const v = koVoice(); if (!v) return res(false);
     try {
       let er = null; const parts = String(text).split(/\n+/).map((l) => { const q = /^(남|여)자?\s*:\s*/.exec(l); if (q) er = q[1] === "남"; return [l.slice(q ? q[0].length : 0), er]; }).filter((x) => x[0]);
-      speechSynthesis.cancel(); let n = 0;
-      parts.forEach(([p, g]) => { const u = new SpeechSynthesisUtterance(p), tv = g === null ? { voice: v, pitch: 1 } : Ustoz.tel("ko", g); u.lang = "ko-KR"; u.voice = tv.voice || v; u.pitch = tv.pitch; u.rate = rate; u.onend = u.onerror = () => { if (++n === parts.length) res(true); }; speechSynthesis.speak(u); });
+      speechSynthesis.cancel(); const s0 = STOP; let n = 0;
+      parts.forEach(([p, g]) => { const u = new SpeechSynthesisUtterance(p), tv = g === null ? { voice: v, pitch: 1 } : Ustoz.tel("ko", g); u.lang = "ko-KR"; u.voice = tv.voice || v; u.pitch = tv.pitch; u.rate = rate; u.onend = u.onerror = () => { if (++n === parts.length) res(true); }; setTimeout(() => { if (s0 === STOP) speechSynthesis.speak(u); }, 140); });
     } catch { res(false); }
   });
 }
@@ -699,7 +699,7 @@ function vPlay(b64) {
   const buf = VL.outCtx.createBuffer(1, n, 24000), ch = buf.getChannelData(0);
   for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; ch[i] = v / 32768; }
   const src = VL.outCtx.createBufferSource(); src.buffer = buf; src.connect(Ustoz.tahlil(VL.outCtx));
-  const at = Math.max(VL.outCtx.currentTime + 0.03, VL.playT); src.start(at); VL.playT = at + buf.duration; Ustoz.pcm(VL.outCtx, ch, 24000, at);
+  const at = VL.playT > VL.outCtx.currentTime + 0.01 ? VL.playT : VL.outCtx.currentTime + 0.22; src.start(at); VL.playT = at + buf.duration; Ustoz.pcm(VL.outCtx, ch, 24000, at);
   VL.srcs.push(src); src.onended = () => { VL.srcs = VL.srcs.filter((x) => x !== src); if (!VL.srcs.length) vState("listen"); };
   vState("talk");
 }
@@ -738,7 +738,7 @@ function vClean() {
   clearInterval(VL.timer); clearTimeout(VL.wd); VL.ready = false;
   try { VL.ws && VL.ws.close(); } catch {} try { VL.stream && VL.stream.getTracks().forEach((x) => x.stop()); } catch {} try { VL.inCtx && VL.inCtx.close(); } catch {}
   vStopPlay(); try { VL.outCtx && VL.outCtx.close(); } catch {}
-  VL.ws = VL.inCtx = VL.outCtx = VL.stream = VL.node = null;
+  Ustoz.sess("auto"); VL.ws = VL.inCtx = VL.outCtx = VL.stream = VL.node = null;
   try { tg?.disableClosingConfirmation(); } catch {}
 }
 function vConnect(info) {
@@ -846,7 +846,7 @@ async function vLive(k, n, onDone) {
   vControls();
   if (mode === "lesson") { await getLesson(k, n); if (VL.ended) return; }
   try { tg?.enableClosingConfirmation(); tg?.disableVerticalSwipes?.(); } catch {}
-  VL.outCtx = new (window.AudioContext || window.webkitAudioContext)(); try { await VL.outCtx.resume(); } catch {}
+  VL.outCtx = new (window.AudioContext || window.webkitAudioContext)(); Ustoz.uygot(VL.outCtx); Ustoz.sess("play-and-record"); try { await VL.outCtx.resume(); } catch {}
   const fail = (msg) => { vClean(); VL.ended = true; V.innerHTML = `<div class="top"><button class="back" onclick="home()">←</button><h2>🎙 Jonli dars</h2></div><div class="card"><p>${msg}</p></div><div class="act">${mode === "lesson" ? `<button class="btn" onclick="live('${k}',${n})"><span>💬 Yozma jonli darsni o'tish</span><span>›</span></button>` : mode === "diag" ? `<button class="btn" onclick="diagTest()"><span>📝 Test orqali aniqlash</span><span>›</span></button>` : ""}<button class="btn alt c" onclick="vLive('${k}',${n})">Qayta urinish</button></div>`; };
   if (!navigator.mediaDevices?.getUserMedia) return fail("Bu qurilmada mikrofon ishlamayapti. Telegram'ni yangilang yoki yozma rejimdan foydalaning.");
   try { await vMic(); } catch (e) { return fail("Mikrofonga ruxsat berilmadi. Telegram sozlamalarida mikrofonga ruxsat bering va qayta urining."); }

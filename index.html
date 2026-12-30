@@ -12,7 +12,7 @@
 <script src="./vendor/fx.js"></script>
 <script src="./vendor/lugatbil.js"></script>
 <script src="./vendor/lugatjuft.js?v=2"></script>
-<script src="./vendor/ustoz.js?v=9"></script>
+<script src="./vendor/ustoz.js?v=10"></script>
 <style>
 /* GreenBooks — ko'k-yashil (zumrad → moviy) dizayn tizimi; Telegram yorug'/qorong'i mavzusiga moslashadi */
 :root{
@@ -505,7 +505,7 @@ function pointAt(el, board) {
 /** Ustoz gapidan kayfiyat (jonli darsda vosita chaqirilmasa ham). */
 const moodFromText = (t) => Ustoz.hol(t);
 // 👄 lab harakati: ustoz ovozi tahlilchi orqali karnayga o'tadi
-const lipAn = (ctx) => Ustoz.tahlil(ctx), lipMedia = (audio) => Ustoz.media(audio);
+const lipAn = (ctx) => Ustoz.tahlil(ctx), lipMedia = (audio) => Ustoz.tingla(audio);
 // ------------------------------------------------------------------ 🎙 Jonli dars (Gemini Live, real vaqt)
 const L = { ws: null, inCtx: null, outCtx: null, stream: null, node: null, playT: 0, srcs: [], muted: false, log: [], cur: null, t0: 0, timer: null, course: 0, ended: false, ready: false, max: 900, warned: false };
 const WORKLET = "class M extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('mic',M)";
@@ -530,7 +530,7 @@ function playPcm(b64) {
   const buf = L.outCtx.createBuffer(1, n, 24000), ch = buf.getChannelData(0);
   for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; ch[i] = v / 32768; }
   const src = L.outCtx.createBufferSource(); src.buffer = buf; src.connect(lipAn(L.outCtx));
-  const at = Math.max(L.outCtx.currentTime + 0.03, L.playT); src.start(at); L.playT = at + buf.duration; Ustoz.pcm(L.outCtx, ch, 24000, at);
+  const at = L.playT > L.outCtx.currentTime + 0.01 ? L.playT : L.outCtx.currentTime + 0.22; src.start(at); L.playT = at + buf.duration; Ustoz.pcm(L.outCtx, ch, 24000, at);
   L.srcs.push(src); src.onended = () => { L.srcs = L.srcs.filter((x) => x !== src); if (!L.srcs.length) setState("listen"); };
   setState("talk");
 }
@@ -617,7 +617,7 @@ function cleanupLive() {
   try { L.inCtx && L.inCtx.close(); } catch {}
   stopPlayback();
   try { L.outCtx && L.outCtx.close(); } catch {}
-  L.ws = L.inCtx = L.outCtx = L.stream = L.node = null;
+  Ustoz.sess("auto"); L.ws = L.inCtx = L.outCtx = L.stream = L.node = null;
   try { tg?.disableClosingConfirmation(); } catch {}
 }
 async function endLive(silent) {
@@ -741,7 +741,7 @@ async function liveCall(mode) {
   };
   $("#lmute").onclick = () => { L.muted = !L.muted; $("#lmute").textContent = L.muted ? t("micOff") : t("mic"); $("#lmute").className = L.muted ? "off" : ""; };
   try { tg?.enableClosingConfirmation(); tg?.disableVerticalSwipes?.(); } catch {}
-  L.outCtx = new (window.AudioContext || window.webkitAudioContext)();
+  L.outCtx = new (window.AudioContext || window.webkitAudioContext)(); Ustoz.uygot(L.outCtx); Ustoz.sess("play-and-record");
   try { await L.outCtx.resume(); } catch {}
   if (!navigator.mediaDevices?.getUserMedia) { cleanupLive(); return V.innerHTML = `<div class="ok"><b>🎙</b><h2>${t("micErr")}</h2>${mode.fail}</div>`; }
   try { await startMic(); } catch (e) { console.log("mic", e && (e.name + ": " + e.message)); cleanupLive(); return V.innerHTML = `<div class="ok"><b>🎙</b><h2>${t("micErr")}</h2><p class="hint">${esc(e && e.name || "")}</p>${mode.fail}</div>`; }
@@ -791,7 +791,7 @@ async function liveCall(mode) {
 
 // ------------------------------------------------------------------ 🗣 Jonli nutq (gaplashishni o'rganish): tillar, vaziyatlar, dars, talaffuz, jonli dars
 const SP = { on: false, menu: null, les: null, aud: {}, player: null, rec: null, i: 0, scores: [], t: 0 };
-function spStop() { SP.on = false; clearTimeout(SP.t); try { SP.player && SP.player.pause(); } catch {} try { SP.rec && SP.rec.stop(); } catch {} SP.rec = null; }
+function spStop() { SP.on = false; clearTimeout(SP.t); SP.player && Ustoz.bas(SP.player); try { SP.rec && SP.rec.stop(); } catch {} SP.rec = null; }
 const spBack = (fn) => `<button class="back" onclick="${fn}">${t("back")}</button>`;
 function spErr(e) {
   // 🔐 tekin davr tugagan: EPS-TOPIK va Gaplashish umumiy obunasi
@@ -919,7 +919,7 @@ async function speakBil(fromLesson, game) {
 async function spPlay(kind, i, slow, btn) {
   haptic();
   const key = `${SP.les.id}:${kind}:${i}:${slow ? 1 : 0}`;
-  try { SP.player && SP.player.pause(); } catch {}
+  SP.player && Ustoz.bas(SP.player);
   let src = SP.aud[key];
   if (!src) {
     const old = btn ? btn.textContent : ""; if (btn) { btn.disabled = true; btn.textContent = "⏳"; }
@@ -927,7 +927,7 @@ async function spPlay(kind, i, slow, btn) {
     catch (e) { if (btn) { btn.disabled = false; btn.textContent = old; } return e.message === "premium" ? spErr(e) : toast(TT("🔇 Ovoz hozir ishlamadi, birozdan keyin urinib ko'ring.", "🔇 Озвучка недоступна, попробуйте позже.", "🔇 Audio unavailable, try again later.")); }
     if (btn) { btn.disabled = false; btn.textContent = old; }
   }
-  SP.player = new Audio(src); SP.player.play().catch(() => {});
+  SP.player = SP.player || Ustoz.ruxsat(new Audio()); Ustoz.ijro(SP.player, src).catch(() => {});
 }
 function speakDrill(i) {
   haptic(); spStop(); SP.on = true;
@@ -945,7 +945,7 @@ function speakDrill(i) {
 }
 async function spRecStart() {
   haptic(); SP.starting = true;
-  try { SP.player && SP.player.pause(); } catch {}
+  SP.player && Ustoz.bas(SP.player);
   try {
     const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     const type = ["audio/ogg;codecs=opus", "audio/webm;codecs=opus", "audio/mp4", "audio/webm"].find((x) => window.MediaRecorder?.isTypeSupported?.(x)) || "";

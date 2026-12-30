@@ -17,7 +17,7 @@
   const yoz = (r, t) => { if (!t) return; if (!H.cur || H.cur.r !== r) { H.cur = { r, t: "" }; H.log.push(H.cur); } H.cur.t += t; matn(); };
 
   // ---------------------------------------------------------------- umumiy ovoz chiqarish
-  function chal(f, rate) { const c = H.out; if (!c || !f.length) return 0; if (c.state === "suspended") c.resume().catch(() => {}); const b = c.createBuffer(1, f.length, rate); b.getChannelData(0).set(f); const s = c.createBufferSource(); s.buffer = b; s.connect(Ustoz.tahlil(c)); const at = Math.max(c.currentTime + 0.04, H.pt || 0); s.start(at); H.pt = at + b.duration; Ustoz.pcm(c, f, rate, at); H.src.push(s); holat("gap"); s.onended = () => { if (!H) return; H.src = H.src.filter((x) => x !== s); if (!H.src.length) H.tugadi?.(); }; return b.duration; }
+  function chal(f, rate) { const c = H.out; if (!c || !f.length) return 0; if (c.state === "suspended") c.resume().catch(() => {}); const b = c.createBuffer(1, f.length, rate); b.getChannelData(0).set(f); const s = c.createBufferSource(); s.buffer = b; s.connect(Ustoz.tahlil(c)); const at = (H.pt || 0) > c.currentTime + 0.01 ? H.pt : c.currentTime + 0.22; s.start(at); H.pt = at + b.duration; Ustoz.pcm(c, f, rate, at); H.src.push(s); holat("gap"); s.onended = () => { if (!H) return; H.src = H.src.filter((x) => x !== s); if (!H.src.length) H.tugadi?.(); }; return b.duration; }
   function jim() { if (!H) return; H.src.forEach((s) => { try { s.onended = null; s.stop(); } catch {} }); H.src = []; H.pt = 0; if (H.out) Ustoz.toxta(H.out); try { speechSynthesis.cancel(); } catch {} Ustoz.yol(null, null); }
 
   // ---------------------------------------------------------------- 1) jonli dars
@@ -39,17 +39,17 @@
         const c = m.serverContent; if (!c) { if (m.goAway) qayta(h); return; }
         if (c.interrupted) { jim(); holat("tin"); }
         for (const p of c.modelTurn?.parts ?? []) if (p.inlineData?.data) { h.bor = 1; chal(pcmf(p.inlineData.data), 24000); }
-        if (c.inputTranscription?.text) yoz("u", c.inputTranscription.text);
+        if (c.inputTranscription?.text) h.oxg = Date.now(), h.jims = 0, yoz("u", c.inputTranscription.text);
         if (c.outputTranscription?.text) { yoz("a", c.outputTranscription.text); if (Date.now() - (h.km || 0) > 7000) { const k = Ustoz.hol(h.cur?.t); if (k) kay(k); } }
         if (c.turnComplete) h.cur = null;
       };
       ws.onclose = () => { clearTimeout(tm); if (!t) return ok(false); if (H === h && h.ws === ws && !h.tam) qayta(h); }; ws.onerror = () => {};
     });
   }
-  const sorov = (h, act, x = {}) => h.o.srv({ act, lang: h.o.lang, fan: h.o.fan, nom: h.o.nom, erkak: !!h.o.erkak, dars: h.o.dars, mat: h.o.mat, dar: h.o.dar, ...x });
+  const sorov = (h, act, x = {}) => h.o.srv({ act, lang: h.o.lang, fan: h.o.fan, nom: h.o.nom, erkak: !!h.o.erkak, dars: h.o.dars, mat: h.o.mat, dar: h.o.dar, tur: h.o.tur, ...x });
   async function jonli(h) { for (let alt = h.alt || 0; alt < 3; alt++) { const i = await sorov(h, "jonli", { alt }); if (H !== h) return null; if (i.e === "limit" || i.e === "auth" || i.e === "net") return i.e; if (!i.ok) continue; h.alt = alt; if (await ulan(i, h)) return "ok"; if (H !== h) return null; } return "band"; }
   async function qayta(h) { if (H !== h || h.qy || h.tam) return; h.qy = 1; h.tayyor = false; jim(); holat("ul", "Aloqa tiklanmoqda…"); try { h.ws?.close(); } catch {} const r = (h.rc = (h.rc || 0) + 1) > 4 ? "band" : await jonli(h); h.qy = 0; if (H !== h) return; if (r !== "ok") return navbat(h, "Jonli aloqa uzildi. Suhbatni shu yerda davom ettiramiz."); turt(`(Connection restored. Continue the lesson from where it stopped, do not greet again. Last lines:\n${h.log.slice(-8).map((x) => (x.r === "u" ? "STUDENT: " : "TEACHER: ") + x.t.slice(0, 200)).join("\n")})`); holat("tin"); }
-  function yopish(h) { if (!h) return; h.el?.parentElement?.classList.remove("sbq"); document.querySelector(".sbq")?.classList.remove("sbq"); h.tam = 1; clearInterval(h.tm); clearTimeout(h.kt); clearTimeout(h.wd); jim(); try { h.rec?.state === "recording" && h.rec.stop(); } catch {} try { h.ws?.close(); } catch {} try { h.st?.getTracks().forEach((x) => x.stop()); } catch {} try { h.inn?.close(); } catch {} try { h.out?.close(); } catch {} try { tg?.disableClosingConfirmation?.(); } catch {} if (H === h) H = null; }
+  function yopish(h) { if (!h) return; h.el?.parentElement?.classList.remove("sbq"); document.querySelector(".sbq")?.classList.remove("sbq"); h.tam = 1; Ustoz.sess("auto"); clearInterval(h.tm); clearTimeout(h.kt); clearTimeout(h.wd); jim(); try { h.rec?.state === "recording" && h.rec.stop(); } catch {} try { h.ws?.close(); } catch {} try { h.st?.getTracks().forEach((x) => x.stop()); } catch {} try { h.inn?.close(); } catch {} try { h.out?.close(); } catch {} try { tg?.disableClosingConfirmation?.(); } catch {} if (H === h) H = null; }
   function tamom() { const h = H; if (!h) return; const m = h.log.filter((x) => x.r === "u").length; yopish(h); h.o.tugadi ? h.o.tugadi(m) : h.o.orqa(); }
 
   function chiz(h, ich) { h.o.ekr(`<div class="h"><button class="x" onclick="orqaga()" aria-label="Orqaga">‹</button><h1 style="font-size:19px">${esc(h.o.dars)}</h1></div><div class="sb">${Ustoz.html(h.o.u)}<div class="hl" role="status"></div><div class="dk" hidden></div><div class="mt" aria-live="polite"></div>${ich}</div>`, () => { yopish(h); h.o.orqa(); }); h.el = document.querySelector(".sb"); h.el.parentElement.classList.add("sbq"); h.el.classList.toggle("nv", h.rej === "n"); if (h.dk) doska("", []); matn(); }
@@ -57,13 +57,13 @@
   const YZ = `<div class="yz"><textarea placeholder="Yoki shu yerga yozing" maxlength="400" aria-label="Ustozga yozish"></textarea><button aria-label="Yuborish">➤</button></div>`;
 
   async function och(o) {
-    yopish(H); const h = (H = { o, log: [], src: [], alt: 0 }); h.out = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 }); h.out.resume().catch(() => {}); h.tugadi = () => holat(h.tayyor && h.rej === "j" ? "tin" : "kut"); h.rej = "j";
+    yopish(H); const h = (H = { o, log: [], src: [], alt: 0 }); h.out = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 }); h.out.resume().catch(() => {}); Ustoz.uygot(h.out); Ustoz.sess("play-and-record"); h.tugadi = () => holat(h.tayyor && h.rej === "j" ? "tin" : "kut"); h.rej = "j";
     chiz(h, `<div class="tg"><button data-m>Mikrofonni o‘chirish</button><button class="q" data-t>Tugatish</button></div>${YZ}`); holat("ul"); kay("happy"); try { tg?.enableClosingConfirmation?.(); } catch {}
     $("[data-t]").onclick = tamom; $("[data-m]").onclick = (e) => { h.ovozsiz = !h.ovozsiz; e.target.textContent = h.ovozsiz ? "Mikrofonni yoqish" : "Mikrofonni o‘chirish"; e.target.classList.toggle("on", h.ovozsiz); if (!h.src.length) holat("tin"); }; yozuv((q) => { jim(); h.cur = null; yoz("u", q); h.cur = null; turt(q); holat("oy"); });
     try { await mik(); } catch { return navbat(h, "Mikrofonga ruxsat yo‘q. Yozib suhbatlashsangiz ham bo‘ladi."); }
     const r = await jonli(h); if (H !== h || r === null) return;
     if (r !== "ok") return navbat(h, r === "limit" ? "Bugungi jonli dars limiti tugadi. Oddiy suhbatda davom etamiz." : r === "auth" ? "Suhbat faqat Telegram ichida ishlaydi." : "Jonli aloqa hozir band. Oddiy suhbatda davom etamiz.");
-    turt("(The student has joined the lesson. Start now.)"); holat("oy", "Ustoz kelyapti…"); h.wd = setTimeout(() => { if (H === h && !h.bor) { h.alt++; qayta(h); } }, 11000); h.t0 = Date.now(); h.tm = setInterval(() => { if (Date.now() - h.t0 > 13.5 * 60e3 && !h.og) { h.og = 1; turt("(About one minute left: summarise what was learned, give a tiny homework, say goodbye, then call end_call.)"); } if (Date.now() - h.t0 > 15.5 * 60e3) tamom(); }, 5000);
+    turt("(The student has joined the lesson. Start now.)"); holat("oy", "Ustoz kelyapti…"); h.wd = setTimeout(() => { if (H === h && !h.bor) { h.alt++; qayta(h); } }, 11000); h.t0 = h.oxg = Date.now(); h.tm = setInterval(() => { if (h.src.length || !h.tayyor || h.ovozsiz) h.oxg = Date.now(); else if (h.bor && Date.now() - h.oxg > 16000 && (h.jims = (h.jims || 0) + 1) < 4) { h.oxg = Date.now(); turt("(The student has been silent for a while. Help: say it more simply or give a hint, then ask one easy question.)"); } if (Date.now() - h.t0 > 13.5 * 60e3 && !h.og) { h.og = 1; turt("(About one minute left: summarise what was learned, give a tiny homework, say goodbye, then call end_call.)"); } if (Date.now() - h.t0 > 15.5 * 60e3) tamom(); }, 5000);
   }
 
   // ---------------------------------------------------------------- 2) navbatma-navbat suhbat
@@ -90,7 +90,7 @@
     const o = h.tts === 0 ? {} : await sorov(h, "ovoz", { text: t, kay: k }); if (H !== h) return; if (o.pcm) { chal(pcmf(o.pcm), o.rate || 24000); return; } if (o.e) h.tts = 0;
     const l = h.o.fan ? "uz" : h.o.lang; const tv = Ustoz.tel(l, h.o.erkak), v = tv.voice;
     const son = () => { if (H === h) { Ustoz.yol(null, null); holat("kut", "Navbat sizniki"); } }; if (!v) return son();
-    const u = new SpeechSynthesisUtterance(t), s = Ustoz.matn(t), f = { get currentTime() { return (performance.now() - f.t0) / 1000 + f.sil; }, t0: 0, sil: 0, playbackRate: 1, paused: false, ended: false }; u.voice = v; u.pitch = tv.pitch; u.lang = v.lang; u.rate = 0.95; u.onstart = () => { if (H !== h) return; f.t0 = performance.now(); Ustoz.yol(f, s, /[?？؟]$/.test(t)); holat("gap"); }; u.onboundary = (e) => { if (e.charIndex > 0) { const q = (e.charIndex / t.length) * s.length * 0.03; f.sil += q - f.currentTime; } }; u.onend = u.onerror = son; speechSynthesis.speak(u);
+    const u = new SpeechSynthesisUtterance(t), s = Ustoz.matn(t), f = { get currentTime() { return (performance.now() - f.t0) / 1000 + f.sil; }, t0: 0, sil: 0, playbackRate: 1, paused: false, ended: false }; u.voice = v; u.pitch = tv.pitch; u.lang = v.lang; u.rate = 0.95; u.onstart = () => { if (H !== h) return; f.t0 = performance.now(); Ustoz.yol(f, s, /[?？؟]$/.test(t)); holat("gap"); }; u.onboundary = (e) => { if (e.charIndex > 0) { const q = (e.charIndex / t.length) * s.length * 0.03; f.sil += q - f.currentTime; } }; u.onend = u.onerror = son; (u._uz = l === "uz", Ustoz.telAyt(u));
   }
   addEventListener("pagehide", () => yopish(H)); window.Suhbat = { och, yop: () => yopish(H) };
 })();
