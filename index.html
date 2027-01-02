@@ -181,6 +181,25 @@ body.xroom nav{display:none}body.xroom{padding-bottom:24px}
 .tch.rl .stick{position:absolute;left:66%;bottom:4%;width:66%;height:38%;transform-origin:0% 100%;transform:rotate(30deg);opacity:0;transition:transform .45s cubic-bezier(.3,1.4,.5,1),opacity .3s;pointer-events:none;overflow:visible}.tch.rl.point .stick{transform:rotate(-18deg);opacity:1}
 .tm{display:flex;align-items:center;gap:12px}.tm>span{flex:1}.tm i{display:flex;flex:none}.tm img{width:46px;height:46px;border-radius:50%;border:2px solid var(--card);margin-left:-14px;object-fit:cover}.tm img:first-child{margin-left:0}
 .spg.us{gap:10px}.spg.us button{display:flex;align-items:center;gap:10px;text-align:left}.spg.us img{width:44px;height:44px;border-radius:12px;object-fit:cover;flex:none}
+
+/* --- 2027: yangi ko'rinish --- */
+@font-face{font-family:Baloo;font-weight:500;src:url(vendor/kids/b5.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Baloo;font-weight:800;src:url(vendor/kids/b8.woff2) format("woff2");font-display:swap}
+:root{--bg:#f3f6f1;--card:#fff;--tx:#17302b;--hint:#566d65;--line:#d9e3dc;--acc:#0c7a63;--acc2:#0c7a63;--grad:linear-gradient(#0c7a63,#0b6f5a);--grad-soft:linear-gradient(#e1efe8,#e1efe8);--shadow:0 8px 26px rgba(20,50,40,.12);--shadow-s:none}
+:root[data-theme="dark"]{--bg:#0e1b18;--card:#172925;--card2:#1f3a33;--tx:#e8f2ed;--hint:#9db5ac;--line:#2a403a;--acc:#3ec79f;--acc2:#3ec79f;--grad-soft:linear-gradient(#1f3a33,#1f3a33)}
+body,:root[data-theme="dark"] body{background-image:none}
+h1,h2,.btn,.tile b,nav button,.seg button{font-family:Baloo,system-ui,sans-serif}h1{font-weight:800;font-size:24px;letter-spacing:0;line-height:1.15}h2{font-weight:800;font-size:20px;letter-spacing:0;margin:26px 2px 10px}h2::before{display:none}
+.tile::before{display:none}.tile b{font-size:17px;font-weight:800;line-height:1.2}.tile.wide{border-color:var(--line)}.tile.wide b,:root[data-theme="dark"] .tile.wide b{background:none;color:var(--tx);font-size:19px}.tile span{font-size:14px}.hint{font-size:14px}
+.top{box-shadow:none}.top::after{display:none}.btn{font-weight:800;font-size:18px;box-shadow:none}nav button{font-weight:800;font-size:13px}nav button b{filter:none}button:focus-visible{outline:3px solid #f0b429;outline-offset:2px}
+.uy2{max-width:600px;margin:0 auto;font-family:Baloo,system-ui,sans-serif;font-weight:500}.uy2 button{font:inherit;color:inherit;border:0;background:none;padding:0;text-align:left;cursor:pointer;touch-action:manipulation}.uy2 b{font-weight:800}.uy2 small{font-size:15px;color:var(--hint);line-height:1.25}
+.uy2 header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 2px 14px}.uy2 header p{margin:2px 0 0;color:var(--hint);font-size:15px}.hal{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:22px;background:radial-gradient(closest-side,var(--card) 82%,transparent 84%),conic-gradient(var(--acc) calc(var(--p)*1%),var(--line) 0)}
+.uy2 .us2{position:relative;display:block;width:100%;height:min(64vw,290px);border-radius:28px;overflow:hidden;background:#14463a}.us2 img{position:absolute;right:-7%;top:0;width:70%;height:100%;object-fit:cover;object-position:50% 12%;-webkit-mask:linear-gradient(90deg,transparent,#000 46%);mask:linear-gradient(90deg,transparent,#000 46%)}.us2 span{position:absolute;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:18px;color:#fff}.us2 b{font-size:32px;line-height:1}.uy2 .us2 small{color:#e3f0ea;margin:6px 0 14px;max-width:21ch;text-shadow:0 1px 8px #0b2a22}.us2 em{font-style:normal;font-weight:800;font-size:17px;background:#f0b429;color:#2a1f03;border-radius:14px;padding:9px 18px}
+.sr{display:flex;align-items:baseline;justify-content:space-between}.sr button{min-height:44px;color:var(--acc);font-weight:800;font-size:16px;padding:0 4px}
+.jv{display:flex;gap:10px;overflow-x:auto;margin:0 -14px;padding:0 14px 4px;scroll-snap-type:x proximity;scrollbar-width:none}.jv::-webkit-scrollbar{display:none}.jv button{flex:none;width:104px;scroll-snap-align:start;scroll-margin-left:14px}.jv img{display:block;width:104px;height:124px;object-fit:cover;border-radius:20px;background:var(--line)}.jv b{display:block;text-align:center;margin-top:5px;font-size:16px}
+.ml{display:flex;width:100%;align-items:center;gap:14px;background:#dfe9f3;color:#1d2b3a;border-radius:24px;padding:12px;margin-top:20px}.uy2 .ml{background:#dfe9f3;color:#1d2b3a;padding:12px}.ml img{flex:none;width:78px;height:78px;border-radius:18px;object-fit:cover}.ml b{display:block;font-size:20px;line-height:1.1;margin-bottom:3px}.uy2 .ml small{color:#47596b}:root[data-theme="dark"] .uy2 .ml{background:#1d3145;color:#e9f0f6}:root[data-theme="dark"] .uy2 .ml small{color:#a9bccd}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.uy2 .k2{display:flex;flex-direction:column;justify-content:flex-end;min-height:128px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px;min-width:0}.k2 i{font-style:normal;font-size:30px;line-height:1;margin-bottom:auto}.k2 b{font-size:18px;line-height:1.15;margin-top:10px}.uy2 .k2:active,.rl button:active{background:var(--line)}.uy2 .yn{background:#f0e2cd;border-color:#e2d1b5;color:#2a211a}.uy2 .yn small{color:#6b5a48}.uy2 .kd{background:#ffd866;border-color:#f0c444;color:#3a2b00}.uy2 .kd small{color:#5e4a10}.uy2 .oy{background:#2b2a4c;border-color:#2b2a4c;color:#fff}.uy2 .oy small{color:#c9c7ea}
+.rl{background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden}.rl button{display:block;width:100%;min-height:54px;padding:12px 16px!important;border-bottom:1px solid var(--line)!important}.rl button:last-child{border-bottom:0!important}.rl b{display:block;font-size:17px;line-height:1.2}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
@@ -255,25 +274,27 @@ function done(msg) {
 }
 
 function home() {
-  const p = ME, pct = Math.min(100, Math.round(100 * p.ai_used / Math.max(1, p.ai_limit)));
-  V.innerHTML = `<div class="top"><div class="ava">${esc((p.name || "G")[0])}</div><div style="flex:1">
-    <h1>${t("hello")}, ${esc(p.name || "")}!</h1>
-    <div class="chips"><span class="chip">⭐ Lv ${p.level}</span><span class="chip">${p.premium ? "💎 " + p.premium : "Free"}</span></div>
-    <div class="hint" style="margin-top:6px">${t("today")}: ${p.ai_used}/${p.ai_limit}</div><div class="bar"><i style="width:${pct}%"></i></div></div></div>
-    <h2>GreenBooks</h2><div class="grid">
-    <div class="tile wide" onclick="go('tutor')"><b>👨‍🏫 Ustoz AI</b><span>${t("tutorIntro")}</span></div>
-    <div class="tile wide" onclick="openTil()"><div class="tm"><span><b>${TT("Til maktabi", "Школа языков", "Language school")}</b><span>${TT("Koreys, ingliz, rus va yana 8 ta til noldan. Ustoz gapiradi, tinglaydi va talaffuzingizni tuzatadi", "Корейский, английский, русский и ещё 8 языков с нуля. Учитель говорит, слушает и исправляет произношение", "Korean, English, Russian and 8 more from zero. The teacher talks, listens and corrects you")}</span></span><i>${["ko", "en", "ru"].map((x) => `<img src="${Ustoz.rasm(x)}" alt="">`).join("")}</i></div></div>
-    <div class="tile wide" onclick="openFan()"><div class="tm"><span><b>${TT("Fan maktabi", "Школа предметов", "Subject school")}</b><span>${TT("Matematika, fizika, kimyo, biologiya, tarix, ona tili, dasturlash, arxitektura: 191 dars. Ustoz ovoz bilan tushuntiradi va siz bilan gaplashadi", "Математика, физика, химия, биология, история, узбекский, программирование, архитектура: 191 урок (на узбекском)", "Maths, physics, chemistry, biology, history, Uzbek, coding, architecture: 191 lessons (in Uzbek)")}</span></span><i>${["m", "f"].map((x) => `<img src="${Ustoz.rasm(x)}" alt="">`).join("")}</i></div></div>
-    <div class="tile wide" onclick="go('exam')"><b>📝 ${TT("Imtihonlar", "Экзамены", "Exams")}</b><span>${TT("Haqiqiy imtihon muhiti: vaqt, savollar xaritasi, natija va tahlil", "Как настоящий экзамен: таймер, карта вопросов, результат", "A real exam setting: timer, question map, result and review")}</span></div>
-    <div class="tile wide" onclick="openKids()" style="background:linear-gradient(100deg,#ffd04f,#ffaed2 55%,#93ccff);color:#1c2a52"><b style="color:#1c2a52">🧸 GreenBooks Kids <small style="font-size:12px;background:#fff;border-radius:99px;padding:2px 8px;vertical-align:middle">${TT("Yangi", "Новое", "New")}</small></b><span style="color:#1c2a52">${TT("3–12 yosh: jonli ustoz bilan 6 til, alifbo, ertaklar, o'yinlar va dasturlar. Bepul, reklamasiz", "3–12 лет: узбекская азбука, счёт, сказки, 4 языка, игры. Бесплатно и без рекламы", "Ages 3–12: Uzbek alphabet, numbers, tales, 4 languages, games. Free, no ads")}</span></div>
-    <div class="tile wide" onclick="openEps()"><b>🇰🇷 EPS-TOPIK</b><span>${TT("Koreyaga ishga borish imtihoni: Ustoz Min 0 dan o'qitadi, 3 bosqich (0 dan, o'rtacha, mukammal) va UBT sinov imtihoni — 40 savol, 50 daqiqa", "Подготовка к EPS-TOPIK: учитель с нуля, 3 уровня и пробный UBT — 40 вопросов, 50 минут", "EPS-TOPIK prep: a teacher from zero, 3 levels and a UBT mock exam — 40 questions, 50 minutes")}</span></div>
-    <div class="tile" onclick="openHisob()"><b>💳 ${TT("Hisob", "Оплата", "Payments")}</b><span>${TT("EPS-TOPIK va Gaplashish: to'lov va cheklar", "EPS-TOPIK и Разговор: оплата и чеки", "EPS-TOPIK and Speaking: payment and receipts")}</span></div>
-    <div class="tile" onclick="openHisob('fikr')"><b>💬 ${TT("Taklif va talablar", "Предложения", "Suggestions")}</b><span>${TT("GreenBooks rahbariga yozing", "Напишите руководству GreenBooks", "Write to the GreenBooks team")}</span></div>
-    <div class="tile wide" onclick="openYoz()"><b>⌨️ ${TT("Yozishni o'rganish", "Учимся печатать", "Learn to type")}</b><span>${TT("Har til uchun o'z klaviaturasi va uslublari (QWERTY, ЙЦУКЕН, 두벌식, 천지인…), bosqichli mashqlar va «Harf hujumi» o'yini", "Своя клавиатура для каждого языка, упражнения по шагам и игра «Атака букв»", "A keyboard for every language, step-by-step practice and the Letter attack game")}</span></div>
-    <div class="tile wide" onclick="games()"><b>🎮 ${TT("O'yinlar", "Игры", "Games")}</b><span>${TT("Boshqotirmalar (krossvord, sudoku, so'z o'yinlari) va 30 dan ortiq o'yin: shaxmat, bilyard, tank, penalti, jang, poyga… Tekin, haftaning g'olibiga 7 kunlik Pro", "Кроссворды-миссии, онлайн-дуэль, рейтинг недели. Бесплатно — лучшему 7 дней Pro", "Crossword missions, online duels, weekly leaderboard. Free — the top player gets 7 days of Pro")}</span></div>
-    <div class="tile" onclick="link('student')"><b>${t("student")}</b><span>${t("studentSub")}</span></div>
-    ${p.sections.map((s) => `<div class="tile" onclick="section('${s.key}')"><b>${esc(s.title)}</b><span>${esc(s.intro)}</span></div>`).join("")}
-    </div>`;
+  const p = ME, pct = Math.min(100, Math.round(100 * p.ai_used / Math.max(1, p.ai_limit))), q = (ic, n, d, f, k = "") => `<button class="k2 ${k}" onclick="${f}"><i>${ic}</i><b>${n}</b><small>${d}</small></button>`;
+  const TLS = [["ko", "Koreys", "Корейский", "Korean"], ["en", "Ingliz", "Английский", "English"], ["ru", "Rus", "Русский", "Russian"], ["fr", "Fransuz", "Французский", "French"], ["es", "Ispan", "Испанский", "Spanish"], ["de", "Nemis", "Немецкий", "German"], ["tr", "Turk", "Турецкий", "Turkish"], ["zh", "Xitoy", "Китайский", "Chinese"], ["ja", "Yapon", "Японский", "Japanese"], ["ar", "Arab", "Арабский", "Arabic"], ["it", "Italyan", "Итальянский", "Italian"]], oxg = (() => { try { return localStorage.getItem("gbtil"); } catch { return null; } })(); TLS.sort((x, y) => Number(y[0] === oxg) - Number(x[0] === oxg));
+  V.innerHTML = `<div class="uy2"><header><div><h1>${t("hello")}, ${esc(p.name || "")}!</h1><p>${p.premium ? esc(p.premium) : TT("Bepul tarif", "Бесплатный тариф", "Free plan")} · ${TT("daraja", "уровень", "level")} ${p.level} · AI ${p.ai_used}/${p.ai_limit}</p></div><div class="hal" style="--p:${pct}" aria-hidden="true">${esc((p.name || "G")[0])}</div></header>
+    <button class="us2" onclick="go('tutor')"><img src="./vendor/ustoz/m_katta.webp" alt=""><span><b>Ustoz AI</b><small>${t("tutorIntro")}</small><em>${TT("Darsni boshlash", "Начать урок", "Start a lesson")}</em></span></button>
+    <div class="sr"><h2>${TT("Til maktabi", "Школа языков", "Language school")}</h2><button onclick="openTil()">${TT("Hammasi", "Все", "All")}</button></div>
+    <div class="jv">${TLS.map((l) => `<button onclick="openTil('${l[0]}')"><img src="${Ustoz.rasm(l[0])}" alt="" loading="lazy"><b>${TT(l[1], l[2], l[3])}</b></button>`).join("")}</div>
+    <button class="ml" onclick="openSah('maslahat')"><img src="${Ustoz.rasm("f")}" alt=""><span><b>${TT("Maslahatchi", "Советник", "Counsellor")}</b><small>${TT("Og‘ir bo‘lsa gaplashing, o‘zingizni va yo‘lingizni toping", "Поговорить, когда тяжело, и найти свой путь (на узбекском)", "Talk when it is hard and find your way (in Uzbek)")}</small></span></button>
+    <h2>${TT("O‘qish", "Учёба", "Study")}</h2><div class="g2">
+      ${q("🔬", TT("Fan maktabi", "Школа предметов", "Subjects"), TT("8 ta fan, 191 dars", "8 предметов, 191 урок", "8 subjects, 191 lessons"), "openFan()")}
+      ${q("🧮", TT("Tez hisob", "Быстрый счёт", "Mental maths"), TT("Abakus va 12 ta usul", "Абакус и 12 приёмов", "Abacus and 12 tricks"), "openSah('mental')", "yn")}
+      ${q("📝", TT("Imtihonlar", "Экзамены", "Exams"), TT("Vaqt, natija, tahlil", "Таймер, результат, разбор", "Timer, result, review"), "go('exam')")}
+      ${q("🇰🇷", "EPS-TOPIK", TT("UBT: 40 savol, 50 daqiqa", "UBT: 40 вопросов, 50 минут", "UBT: 40 questions, 50 min"), "openEps()")}
+      ${q("🎓", t("student").replace(/^\P{L}+/u, ""), t("studentSub"), "link('student')")}
+      ${q("⌨️", TT("Yozishni o‘rganish", "Печать вслепую", "Typing"), TT("Har til klaviaturasi", "Клавиатура каждого языка", "Every keyboard"), "openYoz()")}
+    </div>
+    <h2>${TT("Bolalar va o‘yinlar", "Детям и игры", "Kids and games")}</h2><div class="g2">
+      <button class="k2 kd" onclick="openKids()"><i>🧸</i><b>Kids</b><small>${TT("3–12 yosh, bepul", "3–12 лет, бесплатно", "Ages 3–12, free")}</small></button>
+      <button class="k2 oy" onclick="games()"><i>🎮</i><b>${TT("O‘yinlar", "Игры", "Games")}</b><small>${TT("30 dan ortiq, haftalik sovrin", "Более 30, приз недели", "30+, weekly prize")}</small></button>
+    </div>
+    ${p.sections.length ? `<h2>${TT("Yana", "Ещё", "More")}</h2><div class="rl">${p.sections.map((x) => `<button onclick="section('${x.key}')"><b>${esc(x.title)}</b><small>${esc(x.intro)}</small></button>`).join("")}</div>` : ""}
+    <div class="rl" style="margin-top:14px"><button onclick="openHisob()"><b>💳 ${TT("Hisob va to‘lovlar", "Оплата", "Payments")}</b></button><button onclick="openHisob('fikr')"><b>💬 ${TT("GreenBooks rahbariga yozish", "Написать руководству", "Write to the team")}</b></button></div></div>`;
 }
 const CW_API = "https://zupzvekirthvknydjjga.supabase.co/functions/v1/krossvord/api/";
 /** 🎮 O'yinlar bo'limi: tekin, obunasiz. Haftaning g'olibi shu yerda e'lon qilinadi. */
@@ -1612,6 +1633,7 @@ document.querySelectorAll("nav button").forEach((b) => b.onclick = () => { hapti
 const START = new URLSearchParams(location.search).get("v");
 function openTil(l) { haptic(); location.href = "til.html" + (l ? "?til=" + l : "") + gHash(); }
 function openFan() { haptic(); location.href = "fan.html" + gHash(); }
+function openSah(x) { haptic(); location.href = x + ".html" + gHash(); }
 function openKids() { haptic(); location.href = "kids.html" + gHash(); }
 function openEps() { location.href = "eps.html" + gHash(); }
 function openHisob(t) { location.href = "hisob.html" + (t ? "?t=" + t : "") + gHash(); }
